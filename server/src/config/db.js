@@ -1,10 +1,10 @@
-import mysql from "mysql2/promise";
+// import mysql from "mysql2/promise";
 
-const db = mysql.createPool({
-  host: "localhost",
-  user: "root",
-  password: "",
-  database: "job",
-});
+// const db = mysql.createPool({
+//   host: "localhost",
+//   user: "root",
+//   password: "",
+//   database: "job",
+// });
 
-export default db;
+// export default db;
