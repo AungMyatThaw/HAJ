@@ -1,0 +1,5 @@
+[
+  { "id": 1, "companyId": 1, "createdAt": "2026-06-01T09:00:00.000Z" },
+  { "id": 2, "companyId": 2, "createdAt": "2026-06-10T09:00:00.000Z" },
+  { "id": 3, "companyId": 3, "createdAt": "2026-07-13T09:00:00.000Z" }
+]
