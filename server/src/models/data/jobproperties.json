@@ -5,7 +5,7 @@
   { "id": 4, "jobPostId": 2, "jobPropertyKey": "title", "title": null, "body": "Backend Developer" },
   { "id": 5, "jobPostId": 2, "jobPropertyKey": "description", "title": null, "body": "Node.js developer needed for our team." },
   { "id": 6, "jobPostId": 3, "jobPropertyKey": "requirement", "title": "Requirements", "body": "3+ years Node.js experience" },
-  { "id": 7, "jobPostId": 3, "jobPropertyKey": "title", "title": "title", "body": "Node.js develoer" },
+  { "id": 7, "jobPostId": 3, "jobPropertyKey": "title", "title": "title", "body": "Node.js developer" },
   { "id": 8, "jobPostId": 1, "jobPropertyKey": "Bonus", "title": "Bonus", "body": "Performance bonus available" },
   { "id": 9, "jobPostId": 1, "jobPropertyKey": "benefits", "title": "Benefits", "body": "Health insurance and paid time off" }
 ]

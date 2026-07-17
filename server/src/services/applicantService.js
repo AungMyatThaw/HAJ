@@ -1,3 +1,4 @@
+// Dummy service to create an applicant, not in current use.
 export async function createApplicant(req) {
 
     const {
@@ -5,10 +6,6 @@ export async function createApplicant(req) {
         applicant_email,
         applicant_phno
     } = req.body;
-
-    // upload file
-
-    // save database
 
     return {
         applicant_name,

@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "jobPostId": 1,
+    "name": "Full-time"
+  },
+  {
+    "id": 2,
+    "jobPostId": 2,
+    "name": "Full-time"
+  },
+  {
+    "id": 3,
+    "jobPostId": 3,
+    "name": "Part-time"
+  }
+]
