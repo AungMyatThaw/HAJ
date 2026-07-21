@@ -37,9 +37,9 @@ function JobDetails() {
         <Text mb="md">{job.description}</Text>
 
         <Stack gap="md">
-        {job.properties.map((prop, index) => (
-            <Card key={index} shadow="xs" padding="md" radius="md" withBorder>
-            <Title order={4}>{prop.title}</Title>
+        {job.properties.map((prop) => (
+            <Card key={prop.id} shadow="xs" padding="md" radius="md" withBorder>
+            <Title order={4}>{prop.jobPropertyKey}</Title>
             <Text mt="xs">{prop.body}</Text>
             </Card>
         ))}

@@ -211,7 +211,7 @@ function Jobs() {
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.transform = 'translateY(-5px)';
-                    e.currentTarget.style.shadow = 'var(--mantine-shadow-md)';
+                    e.currentTarget.style.boxShadow = 'var(--mantine-shadow-md)';
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.transform = 'none';
