@@ -16,7 +16,7 @@ const theme = createTheme({
   defaultRadius: "md",
 });
 
-createRoot(document.getElementById("root")).render(
+createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <MantineProvider theme={theme}>
       <App />

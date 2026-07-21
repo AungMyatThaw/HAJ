@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Card, Text, Title, Loader, Stack, Divider } from "@mantine/core";
+import type { JobDetail } from "../types/job";
 
 function JobDetails() {
   const { id } = useParams();
-  const [job, setJob] = useState(null);
+  const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch(`http://localhost:5000/api/jobs/${id}`)
       .then(response => response.json())
-      .then(data => {
+      .then((data: JobDetail) => {
         setJob(data);
         setLoading(false);
       })

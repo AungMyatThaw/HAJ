@@ -21,6 +21,7 @@ import {
   rem,
 } from "@mantine/core";
 import { useNavigate } from "react-router-dom";
+import type { JobListItem } from "../types/job";
 
 // Note: In a real project, you'd install @tabler/icons-react
 // For this example, I'll use text-based icons or simple Mantine components
@@ -32,7 +33,7 @@ const FILTERS = ["All", "Frontend", "Backend", "Full-stack"];
 function Jobs() {
   const navigate = useNavigate();
 
-  const [jobs, setJobs] = useState([]);
+  const [jobs, setJobs] = useState<JobListItem[]>([]);
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
   const [page, setPage] = useState(1);
@@ -41,7 +42,7 @@ function Jobs() {
         // Assuming the API is running as per user's original code
         fetch("http://localhost:5000/api/jobs")
         .then((response) => response.json())
-        .then((data) => setJobs(data))
+        .then((data: JobListItem[]) => setJobs(data))
         .catch((error) => console.log(error));
     }, []);
 
@@ -249,7 +250,7 @@ function Jobs() {
 
                     <Group gap="xs">
                         <Text size="sm" fw={600} c="dark">
-                        💰 ${job.salary_min.toLocaleString()} - ${job.salary_max.toLocaleString()}
+                        💰 ${job.salary_min?.toLocaleString() ?? "N/A"} - ${job.salary_max?.toLocaleString() ?? "N/A"}
                         </Text>
 
                         <Text size="xs" c="dimmed">
