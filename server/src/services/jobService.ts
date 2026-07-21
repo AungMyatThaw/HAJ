@@ -1,6 +1,17 @@
 import { readTable } from "../utils/jsonDB.js";
+import type {
+  JobPostRow,
+  CompanyRow,
+  LocationRow,
+  JobLocationRow,
+  JobSalaryRow,
+  JobPropertyRow,
+  JobEmploymentTypeRow,
+  JobListItem,
+  JobDetail,
+} from "../types/job.js";
 
-export async function getJobs() {
+export async function getJobs(): Promise<JobListItem[]> {
   const [
     jobposts,
     companies,
@@ -10,13 +21,13 @@ export async function getJobs() {
     jobproperties,
     jobemploymenttypes,
   ] = await Promise.all([
-    readTable("jobposts"),
-    readTable("companies"),
-    readTable("locations"),
-    readTable("joblocations"),
-    readTable("jobsalaries"),
-    readTable("jobproperties"),
-    readTable("jobemploymenttypes"),
+    readTable<JobPostRow>("jobposts"),
+    readTable<CompanyRow>("companies"),
+    readTable<LocationRow>("locations"),
+    readTable<JobLocationRow>("joblocations"),
+    readTable<JobSalaryRow>("jobsalaries"),
+    readTable<JobPropertyRow>("jobproperties"),
+    readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
   ]);
 
   return jobposts.map((jp) => {
@@ -50,8 +61,8 @@ export async function getJobs() {
   });
 }
 
-export async function getJobById(id) {
-  const jobId = parseInt(id);
+export async function getJobById(id: string | number): Promise<JobDetail | null> {
+  const jobId = typeof id === "string" ? parseInt(id) : id;
 
   const [
     jobposts,
@@ -62,13 +73,13 @@ export async function getJobById(id) {
     jobproperties,
     jobemploymenttypes,
   ] = await Promise.all([
-    readTable("jobposts"),
-    readTable("companies"),
-    readTable("locations"),
-    readTable("joblocations"),
-    readTable("jobsalaries"),
-    readTable("jobproperties"),
-    readTable("jobemploymenttypes"),
+    readTable<JobPostRow>("jobposts"),
+    readTable<CompanyRow>("companies"),
+    readTable<LocationRow>("locations"),
+    readTable<JobLocationRow>("joblocations"),
+    readTable<JobSalaryRow>("jobsalaries"),
+    readTable<JobPropertyRow>("jobproperties"),
+    readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
   ]);
 
   const jp = jobposts.find((j) => j.id === jobId);
