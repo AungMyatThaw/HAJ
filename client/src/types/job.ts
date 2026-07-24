@@ -1,24 +1,66 @@
-export interface JobListItem {
+export interface JobPostRow {
   id: number;
-  title: string | null;
-  description: string | null;
-  company: string | null;
-  location: string | null;
-  salary_min: number | null;
-  salary_max: number | null;
-  type: string | null;
-  created_at: string;
+  companyId: number;
+  createdAt: string;
 }
 
-export interface JobProperty {
+export interface CompanyRow {
+  id: number;
+  name: string;
+  logo: string;
+  companyPhone: string;
+}
+
+export interface LocationRow {
+  id: number;
+  address: string;
+}
+
+export interface JobLocationRow {
+  jobPostId: number;
+  locationId: number;
+}
+
+export interface JobSalaryRow {
+  jobPostId: number;
+  salaryMin: number;
+  salaryMax: number;
+  salaryType: string;
+}
+
+export interface JobPropertyRow {
   id: number;
   jobPostId: number;
   jobPropertyKey: string;
   body: string;
 }
 
-export interface JobDetail extends Omit<JobListItem, "title"> {
-  title: string;
-  salary_type: string | null;
-  properties: JobProperty[];
+export interface JobEmploymentTypeRow {
+  jobPostId: number;
+  name: string;
 }
+
+export interface JobListItem {
+  id: number;
+  title: string | null;
+  description: string | null;
+  company: string | null;
+  logo?: string | null;
+  companyPhone?: string | null;
+  companyURL?: string | null;
+  location: string | null;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  type: string | null;
+  createdAt: string;
+}
+
+// Updated to type intersection for unambiguous property resolution
+export type JobDetail = Omit<JobListItem, "title"> & {
+  title: string;
+  salaryType: string | null;
+  properties: JobPropertyRow[];
+  logo?: string | null;
+  companyPhone?: string | null;
+  createdAt: string;
+};

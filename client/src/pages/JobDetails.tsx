@@ -20,15 +20,17 @@ import {
 
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+// Added icons for location, salary & phone number from @tabler/icons-react
+import { IconMapPin, IconCurrencyDollar, IconPhone} from "@tabler/icons-react";
 
-// 1. Import central types from types/job.ts
+// Import from types/job.ts
 import { JobDetail } from "../types/job";
 
 function JobDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  // 2. Use JobDetail type in useState
+  // Use JobDetail type in useState
   const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -63,21 +65,19 @@ function JobDetails() {
       </Container>
     );
 
+  const companyName = job.company ?? "Unknown Company";
+
   return (
     <AppShell
       header={{ height: 70 }}
       footer={{ height: "auto" }}
       padding="md"
     >
-      {/* --- HEADER --- */}
+      {/* Header */}
       <AppShell.Header withBorder>
         <Container size="lg" h="100%">
           <Group h="100%" justify="space-between">
-            {/* Logo / Brand */}
-            <Group
-              style={{ cursor: "pointer" }}
-              onClick={() => navigate("/")}
-            >
+            <Group>
               <Box
                 component="span"
                 style={{
@@ -95,27 +95,16 @@ function JobDetails() {
                 JobPortal
               </Text>
             </Group>
-
-            {/* Navigation Links */}
+            
             <Group gap="xl" visibleFrom="sm">
-              <Anchor component="button" size="sm" fw={500} c="dimmed" onClick={() => navigate("/")}>
-                Home
-              </Anchor>
-              <Anchor component="button" size="sm" fw={500} c="dimmed">
-                About
-              </Anchor>
-              <Anchor component="button" size="sm" fw={500} c="dimmed">
-                Companies
-              </Anchor>
+              <Anchor component="button" size="sm" fw={500} c="dimmed">Home</Anchor>
+              <Anchor component="button" size="sm" fw={500} c="dimmed">About</Anchor>
+              <Anchor component="button" size="sm" fw={500} c="dimmed">Companies</Anchor>
             </Group>
 
-            {/* Action Buttons */}
             <Group gap="md">
-              <Button variant="subtle" color="gray" size="sm" fw={600}>
-                Log In
-              </Button>
-              <Button variant="filled" color="green" size="sm" radius="md">
-                Post a Job
+              <Button variant="filled" color="green" size="sm" radius="md" onClick={() => navigate("/")}>
+                Browse Jobs
               </Button>
             </Group>
           </Group>
@@ -129,13 +118,13 @@ function JobDetails() {
           <Paper shadow="sm" p="xl" radius="md" withBorder bg="white">
             <Group justify="space-between">
               <Group>
-                <Avatar size="60" color="green" radius="md">
-                  {job.company ? job.company[0] : "C"}
+                <Avatar size="60" color="green" radius="md" src={job.logo ?? undefined}>
+                  {companyName.slice(0, 2).toUpperCase()}
                 </Avatar>
 
                 <div>
                   <Title order={1}>{job.title}</Title>
-                  <Text c="dimmed">{job.company ?? "Unknown Company"}</Text>
+                  <Text c="dimmed">{companyName}</Text>
                 </div>
               </Group>
 
@@ -144,17 +133,25 @@ function JobDetails() {
               </Button>
             </Group>
 
-            <Group mt="lg">
-              <Badge variant="light" color="gray" size="lg">
-                📍 {job.location ?? "N/A"}
-              </Badge>
-              <Badge variant="light" color="green" size="lg">
-                💰 ${job.salary_min?.toLocaleString() ?? 0} - ${job.salary_max?.toLocaleString() ?? 0}
-              </Badge>
-              <Badge variant="light" color="blue" size="lg">
-                {job.type ?? "Full Time"}
-              </Badge>
-            </Group>
+            <Stack gap="xs" mt="md">
+              <Group gap="xs">
+                <IconMapPin size={16} color="var(--mantine-color-dimmed)" />
+                <Text size="sm" c="dimmed">
+                  {job.location}
+                </Text>
+              </Group>
+
+              <Group gap="xs">
+                <IconCurrencyDollar size={16} color="var(--mantine-color-dark-4)" />
+                <Text size="sm" fw={600} c="dark">
+                  ${job.salaryMin?.toLocaleString() ?? "N/A"} - ${job.salaryMax?.toLocaleString() ?? "N/A"}
+                </Text>
+
+                <Text size="xs" c="dimmed">
+                  {job.type === "Full-time" ? "/ year" : "/ hour"}
+                </Text>
+              </Group>
+            </Stack>
           </Paper>
 
           {/* Grid Layout */}
@@ -164,10 +161,7 @@ function JobDetails() {
               <Stack gap="xl">
                 {/* 1. Job Description */}
                 <Paper p="xl" radius="md" withBorder bg="white">
-                  <Title order={2}>Job Description</Title>
-                  <Text mt="md" style={{ lineHeight: 1.6 }}>
-                    {job.description ?? "No description provided."}
-                  </Text>
+                  <Title order={2}>Job Descriptions</Title>
                 </Paper>
 
                 {/* 2. Job Properties */}
@@ -192,25 +186,49 @@ function JobDetails() {
                 <Title order={3}>About Company</Title>
                 <Divider my="md" />
 
-                <Text fw={600}>{job.company ?? "Unknown Company"}</Text>
-                <Text mt="sm" size="sm" c="dimmed">
-                  Posted on {new Date(job.created_at).toLocaleDateString()}
-                </Text>
+                {/* Company Logo & Name */}
+                <Group gap="sm" mb="md">
+                  <Avatar
+                    src={job.logo ?? undefined}
+                    alt={companyName}
+                    radius="md"
+                    size="lg"
+                    color="blue"
+                  >
+                    {companyName.slice(0, 2).toUpperCase()}
+                  </Avatar>
 
-                <Button variant="light" color="green" fullWidth mt="xl" radius="md">
-                  View Company Profile
-                </Button>
+                  <div>
+                    <Text fw={600} size="md">
+                      {companyName}
+                    </Text>
+
+                    {job.companyPhone && (
+                      <Group gap={4} wrap="nowrap">
+                        <IconPhone size={14} color="var(--mantine-color-dimmed)" />
+                        <Text size="xs" c="dimmed">
+                          {job.companyPhone}
+                        </Text>
+                      </Group>
+                    )}
+                  </div>
+                </Group>
+
+                {/* Posted Date */}
+                <Text size="sm" c="dimmed">
+                  Posted on {job.createdAt ? new Date(job.createdAt).toLocaleDateString() : "N/A"}
+                </Text>
               </Card>
             </Grid.Col>
           </Grid>
         </Container>
       </AppShell.Main>
 
-      {/* --- FOOTER --- */}
+      {/* Footer */}
       <AppShell.Footer pos="static">
-        <Box bg="white" style={{ borderTop: "1px solid var(--mantine-color-gray-2)" }}>
+        <Box bg="white" style={{ borderTop: '1px solid var(--mantine-color-gray-2)' }}>
           <Container size="lg" py={60}>
-            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing={50}>
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={50}>
               <Stack gap="md">
                 <Group>
                   <Box
@@ -225,49 +243,21 @@ function JobDetails() {
                   >
                     J
                   </Box>
-                  <Text fw={800} size="lg">
-                    JobPortal
-                  </Text>
+                  <Text fw={800} size="lg">JobPortal</Text>
                 </Group>
                 <Text size="sm" c="dimmed" lh={1.6}>
-                  The world's leading job board for developers and creative professionals.
+                  The world's leading job board for developers and creative professionals. 
                   Connecting talent with opportunity since 2024.
                 </Text>
               </Stack>
 
-              <Stack gap="md">
-                <Text fw={700}>Platform</Text>
-                <Stack gap="xs">
-                  <Anchor component="button" size="sm" c="dimmed" onClick={() => navigate("/")}>
-                    Browse Jobs
-                  </Anchor>
-                  <Anchor component="button" size="sm" c="dimmed">
-                    Companies
-                  </Anchor>
-                  <Anchor component="button" size="sm" c="dimmed">
-                    Salaries
-                  </Anchor>
-                  <Anchor component="button" size="sm" c="dimmed">
-                    Post a Job
-                  </Anchor>
-                </Stack>
-              </Stack>
-
-              <Stack gap="md">
+              <Stack gap="md" align="center">
                 <Text fw={700}>Support</Text>
-                <Stack gap="xs">
-                  <Anchor component="button" size="sm" c="dimmed">
-                    Help Center
-                  </Anchor>
-                  <Anchor component="button" size="sm" c="dimmed">
-                    Terms of Service
-                  </Anchor>
-                  <Anchor component="button" size="sm" c="dimmed">
-                    Privacy Policy
-                  </Anchor>
-                  <Text size="xs" c="dimmed" mt="md">
-                    © 2026 JobPortal Inc. All rights reserved.
-                  </Text>
+                <Stack gap="xs" align="center">
+                  <Anchor component="button" size="sm" c="dimmed">Help Center</Anchor>
+                  <Anchor component="button" size="sm" c="dimmed">Terms of Service</Anchor>
+                  <Anchor component="button" size="sm" c="dimmed">Privacy Policy</Anchor>
+                  <Text size="xs" c="dimmed" mt="md" ta="center">© 2026 JobPortal Inc. All rights reserved.</Text>
                 </Stack>
               </Stack>
             </SimpleGrid>
