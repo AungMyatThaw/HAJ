@@ -6,7 +6,6 @@ import {
   Title,
   Text,
   TextInput,
-  PasswordInput,
   Button,
   Select,
   SegmentedControl,
@@ -234,7 +233,7 @@ export default function RegisterPage() {
 
       <Container size={500} my={40} style={{ position: "relative", zIndex: 1 }}>
         <Title
-          align="center"
+          ta="center"
           style={{
             fontFamily: "Greycliff CF, sans-serif",
             fontWeight: 900,
@@ -243,7 +242,7 @@ export default function RegisterPage() {
         >
           Admin Registration
         </Title>
-        <Text size="sm" align="center" mt={5} style={{ color: "#DCFCE7" }}>
+        <Text size="sm" ta="center" mt={5} style={{ color: "#DCFCE7" }}>
           Register a new administration profile and company profile
         </Text>
 

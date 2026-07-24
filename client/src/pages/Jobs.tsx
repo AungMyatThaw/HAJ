@@ -183,7 +183,7 @@ function Jobs() {
                   checked={activeFilter === label}
                   onChange={() => {
                     setActiveFilter(label);
-                    setPage(page === 1 ? 1 : 1); // Reset to page 1
+                    setPage(1); // Reset to page 1
                   }}
                   color="green"
                   variant="outline"

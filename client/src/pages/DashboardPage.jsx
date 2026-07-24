@@ -52,12 +52,12 @@ export default function DashboardPage() {
       {/* Top Header Panel */}
       <Box style={{ backgroundColor: "#FFFFFF", borderBottom: "1px solid #E2E8F0", padding: "15px 30px" }}>
         <Container size="xl">
-          <Group position="apart" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <Group justify="space-between" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <Box>
               <Title order={2} style={{ color: "#1E293B", fontWeight: 800 }}>
                 Job Portal Admin Console
               </Title>
-              <Text size="xs" color="dimmed">
+              <Text size="xs" c="dimmed">
                 Control panel & overview
               </Text>
             </Box>
@@ -94,19 +94,19 @@ export default function DashboardPage() {
           <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: "sm", cols: 1 }]}>
             <Box>
               <Text size="sm" color="dimmed">Admin Username</Text>
-              <Text size="md" fw={600} color="#334155">{admin.username}</Text>
+              <Text size="md" fw={600} c="#334155">{admin.username}</Text>
             </Box>
             <Box>
               <Text size="sm" color="dimmed">Admin Email</Text>
-              <Text size="md" fw={600} color="#334155">{admin.email}</Text>
+              <Text size="md" fw={600} c="#334155">{admin.email}</Text>
             </Box>
             <Box style={{ marginTop: "15px" }}>
               <Text size="sm" color="dimmed">Unique ID (PK)</Text>
-              <Text size="md" fw={600} color="#334155">{admin.id}</Text>
+              <Text size="md" fw={600} c="#334155">{admin.id}</Text>
             </Box>
             <Box style={{ marginTop: "15px" }}>
               <Text size="sm" color="dimmed">Company ID (FK)</Text>
-              <Text size="md" fw={600} color="#334155">{admin.companyId}</Text>
+              <Text size="md" fw={600} c="#334155">{admin.companyId}</Text>
             </Box>
           </SimpleGrid>
         </Paper>

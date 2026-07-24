@@ -6,14 +6,12 @@ import {
   Title,
   Text,
   TextInput,
-  PasswordInput,
   Button,
   Group,
   Anchor,
   Modal,
   Box,
   Alert,
-  ThemeIcon,
   CloseButton,
 } from "@mantine/core";
 import { loginAdmin, forgotPassword, resetPassword } from "../services/authService";
@@ -249,7 +247,7 @@ export default function LoginPage() {
 
       <Container size={420} my={40} style={{ position: "relative", zIndex: 1 }}>
         <Title
-          align="center"
+          ta="center"
           style={{
             fontFamily: "Greycliff CF, sans-serif",
             fontWeight: 900,
@@ -258,7 +256,7 @@ export default function LoginPage() {
         >
           Welcome Back, Admin!
         </Title>
-        <Text size="sm" align="center" mt={5} style={{ color: "#DCFCE7" }}>
+        <Text size="sm" ta="center" mt={5} style={{ color: "#DCFCE7" }}>
           Job Portal Administration Console
         </Text>
 
@@ -358,7 +356,7 @@ export default function LoginPage() {
               }
               rightSectionWidth={password ? 64 : 0}
             />
-            <Group position="apart" mt="lg" style={{ display: "flex", justifyContent: "flex-end" }}>
+            <Group justify="space-between" mt="lg" style={{ display: "flex", justifyContent: "flex-end" }}>
               <Anchor
                 component="button"
                 type="button"
@@ -399,7 +397,7 @@ export default function LoginPage() {
         radius="md"
       >
         <Box p={5}>
-          <Text size="sm" color="dimmed" mb={20}>
+          <Text size="sm" c="dimmed" mb={20}>
             Enter the email address associated with your admin account.
           </Text>
 
@@ -482,7 +480,7 @@ export default function LoginPage() {
             </Box>
           ) : (
             <>
-              <Text size="sm" color="dimmed" mb={20}>
+              <Text size="sm" c="dimmed" mb={20}>
                 Please enter a new password for your account (<strong>{verifiedEmail}</strong>).
               </Text>
 
