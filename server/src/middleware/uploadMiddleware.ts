@@ -13,8 +13,8 @@ const storage = multer.diskStorage({
     try {
       await fs.mkdir(imagesDir, { recursive: true });
       cb(null, imagesDir);
-    } catch (error) {
-      cb(error);
+    } catch (error: any) {
+      cb(error, imagesDir);
     }
   },
   filename: (_req, file, cb) => {

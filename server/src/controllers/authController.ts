@@ -1,6 +1,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
+import type { Request, Response } from "express";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -9,8 +10,24 @@ const __dirname = path.dirname(__filename);
 const companiesPath = path.resolve(__dirname, "../../../data/companies.json");
 const adminsPath = path.resolve(__dirname, "../../../data/admins.json");
 
+export interface CompanyData {
+  id: number;
+  name: string;
+  phoneNumber?: string;
+  logo?: string;
+}
+
+export interface AdminData {
+  id: number;
+  companyId: number | null;
+  name: string;
+  username: string;
+  email: string;
+  passwordHash: string;
+}
+
 // Helper: Read companies
-async function readCompanies() {
+async function readCompanies(): Promise<CompanyData[]> {
   try {
     const data = await fs.readFile(companiesPath, "utf-8");
     return JSON.parse(data);
@@ -20,12 +37,12 @@ async function readCompanies() {
 }
 
 // Helper: Write companies
-async function writeCompanies(companies) {
+async function writeCompanies(companies: CompanyData[]): Promise<void> {
   await fs.writeFile(companiesPath, JSON.stringify(companies, null, 2), "utf-8");
 }
 
 // Helper: Read admins
-async function readAdmins() {
+async function readAdmins(): Promise<AdminData[]> {
   try {
     const data = await fs.readFile(adminsPath, "utf-8");
     return JSON.parse(data);
@@ -35,26 +52,26 @@ async function readAdmins() {
 }
 
 // Helper: Write admins
-async function writeAdmins(admins) {
+async function writeAdmins(admins: AdminData[]): Promise<void> {
   await fs.writeFile(adminsPath, JSON.stringify(admins, null, 2), "utf-8");
 }
 
-function getLogoPathFromFile(file) {
+function getLogoPathFromFile(file?: Express.Multer.File): string {
   return file ? `/images/${file.filename}` : "";
 }
 
 // GET /companies
-export async function getCompanies(req, res) {
+export async function getCompanies(_req: Request, res: Response): Promise<void> {
   try {
     const companies = await readCompanies();
     res.json(companies);
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
 }
 
 // POST /companies
-export async function createCompany(req, res) {
+export async function createCompany(req: Request, res: Response): Promise<void | Response> {
   try {
     const { name, phoneNumber } = req.body;
     if (!name) {
@@ -62,8 +79,8 @@ export async function createCompany(req, res) {
     }
 
     const companies = await readCompanies();
-    const newId = companies.length > 0 ? Math.max(...companies.map(c => c.id)) + 1 : 1;
-    const newCompany = {
+    const newId = companies.length > 0 ? Math.max(...companies.map((c) => c.id)) + 1 : 1;
+    const newCompany: CompanyData = {
       id: newId,
       name,
       phoneNumber: phoneNumber || "",
@@ -74,25 +91,25 @@ export async function createCompany(req, res) {
     await writeCompanies(companies);
 
     res.status(201).json(newCompany);
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
 }
 
 // GET /admins
-export async function getAdmins(req, res) {
+export async function getAdmins(_req: Request, res: Response): Promise<void> {
   try {
     const admins = await readAdmins();
     // Exclude passwordHash in output for safety
     const safeAdmins = admins.map(({ passwordHash, ...rest }) => rest);
     res.json(safeAdmins);
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
 }
 
 // POST /admins (Handles Admin Registration)
-export async function registerAdmin(req, res) {
+export async function registerAdmin(req: Request, res: Response): Promise<void | Response> {
   try {
     const {
       companyType,
@@ -102,12 +119,17 @@ export async function registerAdmin(req, res) {
       username,
       email,
       password,
-      confirmPassword
+      confirmPassword,
     } = req.body;
 
     // Validate Input fields
     if (!username || !email || !password || !confirmPassword) {
       return res.status(400).json({ message: "All admin fields are required." });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(String(email).trim())) {
+      return res.status(400).json({ message: "Invalid email address format." });
     }
 
     if (password !== confirmPassword) {
@@ -118,35 +140,39 @@ export async function registerAdmin(req, res) {
     const companies = await readCompanies();
 
     // Check if Username or Email is taken
-    const usernameTaken = admins.some(a => a.username?.toLowerCase() === username.toLowerCase());
+    const usernameTaken = admins.some(
+      (a) => a.username?.toLowerCase() === String(username).toLowerCase()
+    );
     if (usernameTaken) {
       return res.status(400).json({ message: "Username is already taken." });
     }
 
-    const emailTaken = admins.some(a => a.email?.toLowerCase() === email.toLowerCase());
+    const emailTaken = admins.some(
+      (a) => a.email?.toLowerCase() === String(email).toLowerCase()
+    );
     if (emailTaken) {
       return res.status(400).json({ message: "Email is already registered." });
     }
 
-    let finalCompanyId = null;
+    let finalCompanyId: number | null = null;
 
     if (companyType === "existing") {
       if (!companyId) {
         return res.status(400).json({ message: "Please select an existing company." });
       }
-      const companyExists = companies.some(c => c.id === parseInt(companyId));
+      const companyExists = companies.some((c) => c.id === parseInt(String(companyId)));
       if (!companyExists) {
         return res.status(404).json({ message: "Selected company does not exist." });
       }
-      finalCompanyId = parseInt(companyId);
+      finalCompanyId = parseInt(String(companyId));
     } else if (companyType === "new") {
       if (!companyName) {
         return res.status(400).json({ message: "Company name is required for new companies." });
       }
-      
+
       // Generate companyId
-      const newCompanyId = companies.length > 0 ? Math.max(...companies.map(c => c.id)) + 1 : 1;
-      const newCompany = {
+      const newCompanyId = companies.length > 0 ? Math.max(...companies.map((c) => c.id)) + 1 : 1;
+      const newCompany: CompanyData = {
         id: newCompanyId,
         name: companyName,
         phoneNumber: phoneNumber || "",
@@ -161,14 +187,14 @@ export async function registerAdmin(req, res) {
     }
 
     // Generate adminId
-    const newAdminId = admins.length > 0 ? Math.max(...admins.map(a => a.id)) + 1 : 1;
-    const newAdmin = {
+    const newAdminId = admins.length > 0 ? Math.max(...admins.map((a) => a.id)) + 1 : 1;
+    const newAdmin: AdminData = {
       id: newAdminId,
       companyId: finalCompanyId,
-      name: username, // Full Name is not needed, store username
+      name: username,
       username,
       email,
-      passwordHash: password // plain text mock password
+      passwordHash: password, // plain text mock password
     };
 
     admins.push(newAdmin);
@@ -178,15 +204,15 @@ export async function registerAdmin(req, res) {
     const { passwordHash, ...safeAdmin } = newAdmin;
     res.status(201).json({
       message: "Admin registered successfully.",
-      admin: safeAdmin
+      admin: safeAdmin,
     });
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
 }
 
 // POST /login
-export async function loginAdmin(req, res) {
+export async function loginAdmin(req: Request, res: Response): Promise<void | Response> {
   try {
     const { username, password } = req.body;
 
@@ -196,7 +222,7 @@ export async function loginAdmin(req, res) {
 
     const admins = await readAdmins();
     const admin = admins.find(
-      a => a.username?.toLowerCase() === username.toLowerCase()
+      (a) => a.username?.toLowerCase() === String(username).toLowerCase()
     );
 
     if (!admin || admin.passwordHash !== password) {
@@ -208,15 +234,15 @@ export async function loginAdmin(req, res) {
     res.json({
       success: true,
       message: "Login successful.",
-      admin: safeAdmin
+      admin: safeAdmin,
     });
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
 }
 
 // POST /forgot-password
-export async function forgotPassword(req, res) {
+export async function forgotPassword(req: Request, res: Response): Promise<void | Response> {
   try {
     const { email } = req.body;
 
@@ -225,10 +251,10 @@ export async function forgotPassword(req, res) {
     }
 
     const admins = await readAdmins();
-    const searchStr = email.trim().toLowerCase();
+    const searchStr = String(email).trim().toLowerCase();
 
     // Find admin by exact email only
-    const admin = admins.find(a => {
+    const admin = admins.find((a) => {
       const adminEmail = a.email?.toLowerCase().trim() || "";
       return adminEmail === searchStr;
     });
@@ -241,15 +267,15 @@ export async function forgotPassword(req, res) {
       success: true,
       message: "User verified. You can now reset your password.",
       email: admin.email,
-      username: admin.username
+      username: admin.username,
     });
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
 }
 
 // POST /reset-password
-export async function resetPassword(req, res) {
+export async function resetPassword(req: Request, res: Response): Promise<void | Response> {
   try {
     const { email, password } = req.body;
 
@@ -258,9 +284,9 @@ export async function resetPassword(req, res) {
     }
 
     const admins = await readAdmins();
-    const searchStr = email.trim().toLowerCase();
+    const searchStr = String(email).trim().toLowerCase();
 
-    const admin = admins.find(a => {
+    const admin = admins.find((a) => {
       const adminEmail = a.email?.toLowerCase().trim() || "";
       return adminEmail === searchStr;
     });
@@ -274,10 +300,9 @@ export async function resetPassword(req, res) {
 
     res.json({
       success: true,
-      message: "Password reset successful."
+      message: "Password reset successful.",
     });
-  } catch (error) {
+  } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
 }
-

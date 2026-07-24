@@ -6,13 +6,13 @@ import {
   registerAdmin,
   loginAdmin,
   forgotPassword,
-  resetPassword
+  resetPassword,
 } from "../controllers/authController.js";
 import { uploadCompanyLogo } from "../middleware/uploadMiddleware.js";
 
 const router = express.Router();
 
-// Define routes (accessible as /api/auth/* or directly)
+// Define routes
 router.get("/companies", getCompanies);
 router.post("/companies", uploadCompanyLogo, createCompany);
 router.get("/admins", getAdmins);

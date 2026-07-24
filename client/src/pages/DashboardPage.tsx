@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Container,
@@ -11,10 +11,11 @@ import {
   SimpleGrid,
   Divider,
 } from "@mantine/core";
+import type { AdminUser } from "../services/authService";
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const [admin, setAdmin] = useState(null);
+  const [admin, setAdmin] = useState<AdminUser | null>(null);
 
   useEffect(() => {
     // Check authentication state
@@ -62,7 +63,7 @@ export default function DashboardPage() {
               </Text>
             </Box>
             <Group>
-              <Text size="sm" fw={600} color="#475569">
+              <Text size="sm" fw={600} c="#475569">
                 Logged in: <span style={{ color: "#16A34A" }}>@{admin.username}</span>
               </Text>
               <Button
@@ -91,21 +92,21 @@ export default function DashboardPage() {
           </Title>
           <Divider mb={20} />
 
-          <SimpleGrid cols={2} spacing="md" breakpoints={[{ maxWidth: "sm", cols: 1 }]}>
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
             <Box>
-              <Text size="sm" color="dimmed">Admin Username</Text>
+              <Text size="sm" c="dimmed">Admin Username</Text>
               <Text size="md" fw={600} c="#334155">{admin.username}</Text>
             </Box>
             <Box>
-              <Text size="sm" color="dimmed">Admin Email</Text>
+              <Text size="sm" c="dimmed">Admin Email</Text>
               <Text size="md" fw={600} c="#334155">{admin.email}</Text>
             </Box>
             <Box style={{ marginTop: "15px" }}>
-              <Text size="sm" color="dimmed">Unique ID (PK)</Text>
+              <Text size="sm" c="dimmed">Unique ID (PK)</Text>
               <Text size="md" fw={600} c="#334155">{admin.id}</Text>
             </Box>
             <Box style={{ marginTop: "15px" }}>
-              <Text size="sm" color="dimmed">Company ID (FK)</Text>
+              <Text size="sm" c="dimmed">Company ID (FK)</Text>
               <Text size="md" fw={600} c="#334155">{admin.companyId}</Text>
             </Box>
           </SimpleGrid>

@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   Container,
   Paper,
@@ -15,10 +14,10 @@ import {
   CloseButton,
   FileInput,
 } from "@mantine/core";
-import { getCompanies, registerAdmin } from "../services/authService";
+import { getCompanies, registerAdmin, type Company } from "../services/authService";
 
 // Custom Eye Icons for Password Visibility Toggle
-const EyeIcon = ({ size = 16 }) => (
+const EyeIcon = ({ size = 16 }: { size?: number }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     width={size}
@@ -35,7 +34,7 @@ const EyeIcon = ({ size = 16 }) => (
   </svg>
 );
 
-const EyeOffIcon = ({ size = 16 }) => (
+const EyeOffIcon = ({ size = 16 }: { size?: number }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     width={size}
@@ -54,18 +53,26 @@ const EyeOffIcon = ({ size = 16 }) => (
   </svg>
 );
 
-export default function RegisterPage() {
-  const navigate = useNavigate();
+interface RegisterFormErrors {
+  selectedCompanyId?: string | null;
+  companyName?: string | null;
+  username?: string | null;
+  email?: string | null;
+  password?: string | null;
+  confirmPassword?: string | null;
+  general?: string | null;
+}
 
+export default function RegisterPage() {
   // Form selections
-  const [companyType, setCompanyType] = useState("existing"); // "existing" or "new"
-  const [companies, setCompanies] = useState([]);
+  const [companyType, setCompanyType] = useState<string>("existing"); // "existing" or "new"
+  const [companies, setCompanies] = useState<Company[]>([]);
   const [fetchingCompanies, setFetchingCompanies] = useState(false);
 
   // Input states
-  const [selectedCompanyId, setSelectedCompanyId] = useState("");
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>("");
   const [companyName, setCompanyName] = useState("");
-  const [companyLogo, setCompanyLogo] = useState(null);
+  const [companyLogo, setCompanyLogo] = useState<File | null>(null);
   const [phoneNumber, setPhoneNumber] = useState("");
 
   const [username, setUsername] = useState("");
@@ -75,7 +82,7 @@ export default function RegisterPage() {
 
   // UI state
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState({});
+  const [errors, setErrors] = useState<RegisterFormErrors>({});
   const [success, setSuccess] = useState(false);
 
   // Password visibility states
@@ -99,12 +106,12 @@ export default function RegisterPage() {
     loadCompanies();
   }, []);
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
     setSuccess(false);
 
-    let clientErrors = {};
+    const clientErrors: RegisterFormErrors = {};
 
     if (password !== confirmPassword) {
       clientErrors.confirmPassword = "Passwords do not match.";
@@ -122,8 +129,11 @@ export default function RegisterPage() {
       clientErrors.username = "Username is required.";
     }
 
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!email.trim()) {
       clientErrors.email = "Email address is required.";
+    } else if (!emailRegex.test(email.trim())) {
+      clientErrors.email = "Please enter a valid email address.";
     }
 
     if (!password) {
@@ -139,7 +149,7 @@ export default function RegisterPage() {
 
     const payload = {
       companyType,
-      companyId: companyType === "existing" ? parseInt(selectedCompanyId) : null,
+      companyId: companyType === "existing" && selectedCompanyId ? parseInt(selectedCompanyId) : null,
       companyName: companyType === "new" ? companyName.trim() : null,
       phoneNumber: companyType === "new" ? phoneNumber.trim() : null,
       username: username.trim(),
@@ -162,10 +172,10 @@ export default function RegisterPage() {
       setSelectedCompanyId("");
       setPasswordVisible(false);
       setConfirmPasswordVisible(false);
-      
+
       // Reload companies to update the dropdown list with the new company
       await loadCompanies();
-    } catch (err) {
+    } catch (err: any) {
       const msg = err.message || "";
       if (msg.toLowerCase().includes("username is already taken")) {
         setErrors({ username: msg });
@@ -175,7 +185,10 @@ export default function RegisterPage() {
         setErrors({ confirmPassword: msg });
       } else if (msg.toLowerCase().includes("company name is required")) {
         setErrors({ companyName: msg });
-      } else if (msg.toLowerCase().includes("select an existing company") || msg.toLowerCase().includes("company does not exist")) {
+      } else if (
+        msg.toLowerCase().includes("select an existing company") ||
+        msg.toLowerCase().includes("company does not exist")
+      ) {
         setErrors({ selectedCompanyId: msg });
       } else {
         setErrors({ general: msg });
@@ -322,7 +335,7 @@ export default function RegisterPage() {
                   required
                   mb="md"
                   rightSection={
-                    companyName && (
+                    companyName ? (
                       <CloseButton
                         aria-label="Clear company name"
                         onClick={() => {
@@ -332,7 +345,7 @@ export default function RegisterPage() {
                           }
                         }}
                       />
-                    )
+                    ) : null
                   }
                 />
                 <FileInput
@@ -351,12 +364,12 @@ export default function RegisterPage() {
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   mb="md"
                   rightSection={
-                    phoneNumber && (
+                    phoneNumber ? (
                       <CloseButton
                         aria-label="Clear phone number"
                         onClick={() => setPhoneNumber("")}
                       />
-                    )
+                    ) : null
                   }
                 />
               </>
@@ -381,7 +394,7 @@ export default function RegisterPage() {
               required
               mb="md"
               rightSection={
-                username && (
+                username ? (
                   <CloseButton
                     aria-label="Clear username"
                     onClick={() => {
@@ -391,7 +404,7 @@ export default function RegisterPage() {
                       }
                     }}
                   />
-                )
+                ) : null
               }
             />
 
@@ -410,7 +423,7 @@ export default function RegisterPage() {
               required
               mb="md"
               rightSection={
-                email && (
+                email ? (
                   <CloseButton
                     aria-label="Clear email"
                     onClick={() => {
@@ -420,7 +433,7 @@ export default function RegisterPage() {
                       }
                     }}
                   />
-                )
+                ) : null
               }
             />
 
@@ -439,7 +452,7 @@ export default function RegisterPage() {
               required
               mb="md"
               rightSection={
-                password && (
+                password ? (
                   <div style={{ display: "flex", alignItems: "center", gap: "4px", paddingRight: "4px" }}>
                     <button
                       type="button"
@@ -470,7 +483,7 @@ export default function RegisterPage() {
                       }}
                     />
                   </div>
-                )
+                ) : null
               }
               rightSectionWidth={password ? 64 : 0}
             />
@@ -490,7 +503,7 @@ export default function RegisterPage() {
               required
               mb="lg"
               rightSection={
-                confirmPassword && (
+                confirmPassword ? (
                   <div style={{ display: "flex", alignItems: "center", gap: "4px", paddingRight: "4px" }}>
                     <button
                       type="button"
@@ -521,7 +534,7 @@ export default function RegisterPage() {
                       }}
                     />
                   </div>
-                )
+                ) : null
               }
               rightSectionWidth={confirmPassword ? 64 : 0}
             />

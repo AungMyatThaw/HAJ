@@ -17,7 +17,7 @@ import {
 import { loginAdmin, forgotPassword, resetPassword } from "../services/authService";
 
 // Custom Eye Icons for Password Visibility Toggle
-const EyeIcon = ({ size = 16 }) => (
+const EyeIcon = ({ size = 16 }: { size?: number }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     width={size}
@@ -34,7 +34,7 @@ const EyeIcon = ({ size = 16 }) => (
   </svg>
 );
 
-const EyeOffIcon = ({ size = 16 }) => (
+const EyeOffIcon = ({ size = 16 }: { size?: number }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     width={size}
@@ -53,6 +53,14 @@ const EyeOffIcon = ({ size = 16 }) => (
   </svg>
 );
 
+interface FormErrors {
+  username?: string | null;
+  password?: string | null;
+  email?: string | null;
+  confirmPassword?: string | null;
+  general?: string | null;
+}
+
 export default function LoginPage() {
   const navigate = useNavigate();
 
@@ -60,13 +68,13 @@ export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState({});
+  const [errors, setErrors] = useState<FormErrors>({});
 
   // Forgot password states
   const [forgotOpened, setForgotOpened] = useState(false);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotLoading, setForgotLoading] = useState(false);
-  const [forgotErrors, setForgotErrors] = useState({});
+  const [forgotErrors, setForgotErrors] = useState<FormErrors>({});
 
   // Reset password states
   const [resetOpened, setResetOpened] = useState(false);
@@ -75,14 +83,14 @@ export default function LoginPage() {
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [resetLoading, setResetLoading] = useState(false);
   const [resetSuccess, setResetSuccess] = useState(false);
-  const [resetErrors, setResetErrors] = useState({});
+  const [resetErrors, setResetErrors] = useState<FormErrors>({});
 
   // Password visibility states
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [newPasswordVisible, setNewPasswordVisible] = useState(false);
   const [confirmNewPasswordVisible, setConfirmNewPasswordVisible] = useState(false);
 
-  const handleLoginSubmit = async (e) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
     setLoading(true);
@@ -90,7 +98,7 @@ export default function LoginPage() {
     const trimmedUsername = username.trim();
     const trimmedPassword = password.trim();
 
-    let clientErrors = {};
+    const clientErrors: FormErrors = {};
     if (!trimmedUsername) {
       clientErrors.username = "Username is required.";
     }
@@ -106,15 +114,16 @@ export default function LoginPage() {
 
     try {
       const response = await loginAdmin(trimmedUsername, trimmedPassword);
-      // Store session info
-      sessionStorage.setItem("adminUser", JSON.stringify(response.admin));
+      if (response.admin) {
+        sessionStorage.setItem("adminUser", JSON.stringify(response.admin));
+      }
       navigate("/dashboard");
-    } catch (err) {
+    } catch (err: any) {
       const msg = err.message || "";
       if (msg.toLowerCase().includes("username") && msg.toLowerCase().includes("password")) {
         setErrors({
           username: msg,
-          password: msg
+          password: msg,
         });
       } else if (msg.toLowerCase().includes("username")) {
         setErrors({ username: msg });
@@ -128,14 +137,19 @@ export default function LoginPage() {
     }
   };
 
-  const handleForgotSubmit = async (e) => {
+  const handleForgotSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setForgotErrors({});
     setForgotLoading(true);
 
     const trimmedEmail = forgotEmail.trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!trimmedEmail) {
       setForgotErrors({ email: "Email address is required." });
+      setForgotLoading(false);
+      return;
+    } else if (!emailRegex.test(trimmedEmail)) {
+      setForgotErrors({ email: "Please enter a valid email address." });
       setForgotLoading(false);
       return;
     }
@@ -149,21 +163,21 @@ export default function LoginPage() {
       setConfirmNewPassword("");
       setResetErrors({});
       setResetSuccess(false);
-    } catch (err) {
+    } catch (err: any) {
       setForgotErrors({ email: err.message || "Email address not found." });
     } finally {
       setForgotLoading(false);
     }
   };
 
-  const handleResetSubmit = async (e) => {
+  const handleResetSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setResetErrors({});
 
     const trimmedPassword = newPassword;
     const trimmedConfirmPassword = confirmNewPassword;
 
-    let clientErrors = {};
+    const clientErrors: FormErrors = {};
     if (!trimmedPassword) {
       clientErrors.password = "New password is required.";
     }
@@ -182,7 +196,7 @@ export default function LoginPage() {
     try {
       await resetPassword(verifiedEmail, trimmedPassword);
       setResetSuccess(true);
-    } catch (err) {
+    } catch (err: any) {
       setResetErrors({ general: err.message || "Failed to reset password." });
     } finally {
       setResetLoading(false);
@@ -293,7 +307,7 @@ export default function LoginPage() {
               error={errors.username}
               required
               rightSection={
-                username && (
+                username ? (
                   <CloseButton
                     aria-label="Clear username"
                     onClick={() => {
@@ -303,7 +317,7 @@ export default function LoginPage() {
                       }
                     }}
                   />
-                )
+                ) : null
               }
             />
             <TextInput
@@ -321,7 +335,7 @@ export default function LoginPage() {
               required
               mt="md"
               rightSection={
-                password && (
+                password ? (
                   <div style={{ display: "flex", alignItems: "center", gap: "4px", paddingRight: "4px" }}>
                     <button
                       type="button"
@@ -352,7 +366,7 @@ export default function LoginPage() {
                       }}
                     />
                   </div>
-                )
+                ) : null
               }
               rightSectionWidth={password ? 64 : 0}
             />
@@ -422,7 +436,7 @@ export default function LoginPage() {
               error={forgotErrors.email}
               required
               rightSection={
-                forgotEmail && (
+                forgotEmail ? (
                   <CloseButton
                     aria-label="Clear email"
                     onClick={() => {
@@ -432,7 +446,7 @@ export default function LoginPage() {
                       }
                     }}
                   />
-                )
+                ) : null
               }
             />
             <Group mt="xl" style={{ display: "flex", justifyContent: "flex-end" }}>
@@ -491,107 +505,107 @@ export default function LoginPage() {
               )}
 
               <form onSubmit={handleResetSubmit} noValidate>
-                 <TextInput
-                   label="New Password"
-                   placeholder="Enter new password"
-                   type={newPasswordVisible ? "text" : "password"}
-                   value={newPassword}
-                   onChange={(e) => {
-                     setNewPassword(e.target.value);
-                     if (resetErrors.password) {
-                       setResetErrors({ ...resetErrors, password: null });
-                     }
-                   }}
-                   error={resetErrors.password}
-                   required
-                   mb="md"
-                   rightSection={
-                     newPassword && (
-                       <div style={{ display: "flex", alignItems: "center", gap: "4px", paddingRight: "4px" }}>
-                         <button
-                           type="button"
-                           onClick={() => setNewPasswordVisible(!newPasswordVisible)}
-                           style={{
-                             background: "none",
-                             border: "none",
-                             padding: "4px",
-                             cursor: "pointer",
-                             color: "#94A3B8",
-                             display: "flex",
-                             alignItems: "center",
-                             justifyContent: "center",
-                             borderRadius: "4px",
-                           }}
-                           onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#F1F5F9")}
-                           onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                         >
-                           {newPasswordVisible ? <EyeOffIcon /> : <EyeIcon />}
-                         </button>
-                         <CloseButton
-                           aria-label="Clear new password"
-                           onClick={() => {
-                             setNewPassword("");
-                             if (resetErrors.password) {
-                               setResetErrors({ ...resetErrors, password: null });
-                             }
-                           }}
-                         />
-                       </div>
-                     )
-                   }
-                   rightSectionWidth={newPassword ? 64 : 0}
-                 />
- 
-                 <TextInput
-                   label="Confirm New Password"
-                   placeholder="Verify new password"
-                   type={confirmNewPasswordVisible ? "text" : "password"}
-                   value={confirmNewPassword}
-                   onChange={(e) => {
-                     setConfirmNewPassword(e.target.value);
-                     if (resetErrors.confirmPassword) {
-                       setResetErrors({ ...resetErrors, confirmPassword: null });
-                     }
-                   }}
-                   error={resetErrors.confirmPassword}
-                   required
-                   mb="xl"
-                   rightSection={
-                     confirmNewPassword && (
-                       <div style={{ display: "flex", alignItems: "center", gap: "4px", paddingRight: "4px" }}>
-                         <button
-                           type="button"
-                           onClick={() => setConfirmNewPasswordVisible(!confirmNewPasswordVisible)}
-                           style={{
-                             background: "none",
-                             border: "none",
-                             padding: "4px",
-                             cursor: "pointer",
-                             color: "#94A3B8",
-                             display: "flex",
-                             alignItems: "center",
-                             justifyContent: "center",
-                             borderRadius: "4px",
-                           }}
-                           onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#F1F5F9")}
-                           onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                         >
-                           {confirmNewPasswordVisible ? <EyeOffIcon /> : <EyeIcon />}
-                         </button>
-                         <CloseButton
-                           aria-label="Clear confirm password"
-                           onClick={() => {
-                             setConfirmNewPassword("");
-                             if (resetErrors.confirmPassword) {
-                               setResetErrors({ ...resetErrors, confirmPassword: null });
-                             }
-                           }}
-                         />
-                       </div>
-                     )
-                   }
-                   rightSectionWidth={confirmNewPassword ? 64 : 0}
-                 />
+                <TextInput
+                  label="New Password"
+                  placeholder="Enter new password"
+                  type={newPasswordVisible ? "text" : "password"}
+                  value={newPassword}
+                  onChange={(e) => {
+                    setNewPassword(e.target.value);
+                    if (resetErrors.password) {
+                      setResetErrors({ ...resetErrors, password: null });
+                    }
+                  }}
+                  error={resetErrors.password}
+                  required
+                  mb="md"
+                  rightSection={
+                    newPassword ? (
+                      <div style={{ display: "flex", alignItems: "center", gap: "4px", paddingRight: "4px" }}>
+                        <button
+                          type="button"
+                          onClick={() => setNewPasswordVisible(!newPasswordVisible)}
+                          style={{
+                            background: "none",
+                            border: "none",
+                            padding: "4px",
+                            cursor: "pointer",
+                            color: "#94A3B8",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            borderRadius: "4px",
+                          }}
+                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#F1F5F9")}
+                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                        >
+                          {newPasswordVisible ? <EyeOffIcon /> : <EyeIcon />}
+                        </button>
+                        <CloseButton
+                          aria-label="Clear new password"
+                          onClick={() => {
+                            setNewPassword("");
+                            if (resetErrors.password) {
+                              setResetErrors({ ...resetErrors, password: null });
+                            }
+                          }}
+                        />
+                      </div>
+                    ) : null
+                  }
+                  rightSectionWidth={newPassword ? 64 : 0}
+                />
+
+                <TextInput
+                  label="Confirm New Password"
+                  placeholder="Verify new password"
+                  type={confirmNewPasswordVisible ? "text" : "password"}
+                  value={confirmNewPassword}
+                  onChange={(e) => {
+                    setConfirmNewPassword(e.target.value);
+                    if (resetErrors.confirmPassword) {
+                      setResetErrors({ ...resetErrors, confirmPassword: null });
+                    }
+                  }}
+                  error={resetErrors.confirmPassword}
+                  required
+                  mb="xl"
+                  rightSection={
+                    confirmNewPassword ? (
+                      <div style={{ display: "flex", alignItems: "center", gap: "4px", paddingRight: "4px" }}>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmNewPasswordVisible(!confirmNewPasswordVisible)}
+                          style={{
+                            background: "none",
+                            border: "none",
+                            padding: "4px",
+                            cursor: "pointer",
+                            color: "#94A3B8",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            borderRadius: "4px",
+                          }}
+                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#F1F5F9")}
+                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                        >
+                          {confirmNewPasswordVisible ? <EyeOffIcon /> : <EyeIcon />}
+                        </button>
+                        <CloseButton
+                          aria-label="Clear confirm password"
+                          onClick={() => {
+                            setConfirmNewPassword("");
+                            if (resetErrors.confirmPassword) {
+                              setResetErrors({ ...resetErrors, confirmPassword: null });
+                            }
+                          }}
+                        />
+                      </div>
+                    ) : null
+                  }
+                  rightSectionWidth={confirmNewPassword ? 64 : 0}
+                />
 
                 <Group style={{ display: "flex", justifyContent: "flex-end" }}>
                   <Button variant="default" onClick={resetForgotAndResetStates}>
