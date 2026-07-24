@@ -1,0 +1,187 @@
+{
+  "databaseSchema": {
+    "tables": [
+      {
+        "tableName": "admins",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "companyId", "key": "FK" },
+          { "name": "name" },
+          { "name": "email" },
+          { "name": "passwordHash" }
+        ]
+      },
+      {
+        "tableName": "assignments",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "companyId", "key": "FK" },
+          { "name": "adminId", "key": "FK" },
+          { "name": "startsAt" },
+          { "name": "endsAt" }
+        ]
+      },
+      {
+        "tableName": "companies",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "name" },
+          { "name": "url" },
+          { "name": "phoneNumber" }
+        ]
+      },
+      {
+        "tableName": "jobGroups",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "adminId", "key": "FK" },
+          { "name": "companyId", "key": "FK" },
+          { "name": "name" }
+        ]
+      },
+      {
+        "tableName": "jobStatus",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "typeName" }
+        ]
+      },
+      {
+        "tableName": "jobImages",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "jobPostId", "key": "FK" },
+          { "name": "url" },
+          { "name": "imageType" },
+          { "name": "sortOrder" }
+        ]
+      },
+      {
+        "tableName": "jobSalaries",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "jobPostId", "key": "FK" },
+          { "name": "salaryMin" },
+          { "name": "salaryMax" },
+          { "name": "salaryType" }
+        ]
+      },
+      {
+        "tableName": "locations",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "title" },
+          { "name": "postalCodes" },
+          { "name": "country" },
+          { "name": "address" },
+          { "name": "latitude" },
+          { "name": "longitude" },
+          { "name": "createdAt" },
+          { "name": "updatedAt" }
+        ]
+      },
+      {
+        "tableName": "jobLocations",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "jobPostId", "key": "FK" },
+          { "name": "locationId", "key": "FK" }
+        ]
+      },
+      {
+        "tableName": "jobPosts",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "jobStatusId", "key": "FK" },
+          { "name": "jobGroupsId", "key": "FK" },
+          { "name": "companyId", "key": "FK" },
+          { "name": "createdAt" },
+          { "name": "updatedAt" },
+          { "name": "createdBy" }
+        ]
+      },
+      {
+        "tableName": "jobProperties",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "jobPostId", "key": "FK" },
+          { "name": "jobPropertyKey" },
+          { "name": "title" },
+          { "name": "body" }
+        ]
+      },
+      {
+        "tableName": "skillSets",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "jobPostId", "key": "FK" },
+          { "name": "skillKeyId", "key": "FK" },
+          { "name": "importanceLevel" }
+        ]
+      },
+      {
+        "tableName": "skillKey",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "skillCategoryId", "key": "FK" },
+          { "name": "name" }
+        ]
+      },
+      {
+        "tableName": "skillCategory",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "name" }
+        ]
+      },
+      {
+        "tableName": "jobEmploymentTypes",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "jobPostId", "key": "FK" },
+          { "name": "name" }
+        ]
+      },
+      {
+        "tableName": "jobPublicationPeriods",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "jobPostId", "key": "FK" },
+          { "name": "startDate" },
+          { "name": "endDate" }
+        ]
+      },
+      {
+        "tableName": "jobApplications",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "jobPostId", "key": "FK" },
+          { "name": "candidateId", "key": "FK" },
+          { "name": "resumeId", "key": "FK" },
+          { "name": "status" },
+          { "name": "appliedAt" }
+        ]
+      },
+      {
+        "tableName": "candidates",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "name" },
+          { "name": "email" },
+          { "name": "phNo" },
+          { "name": "gender" },
+          { "name": "age" }
+        ]
+      },
+      {
+        "tableName": "resume",
+        "columns": [
+          { "name": "id", "key": "PK" },
+          { "name": "candidateId", "key": "FK" },
+          { "name": "fileUrl" },
+          { "name": "uploadedAt" }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,74 @@
+[
+  {
+    "id": 1,
+    "companyId": 1,
+    "name": "milton",
+    "username": "milton",
+    "email": "milton@initech.com",
+    "passwordHash": "redstapler"
+  },
+  {
+    "id": 2,
+    "companyId": 1,
+    "name": "peter",
+    "username": "peter",
+    "email": "peter@initech.com",
+    "passwordHash": "gj"
+  },
+  {
+    "id": 3,
+    "companyId": 1,
+    "name": "robin123",
+    "username": "robin123",
+    "email": "robin123@gmail.com",
+    "passwordHash": "robin456"
+  },
+  {
+    "id": 4,
+    "companyId": 1,
+    "name": "nick",
+    "username": "nick",
+    "email": "nick@gmail.com",
+    "passwordHash": "nick123"
+  },
+  {
+    "id": 5,
+    "companyId": 2,
+    "name": "kevin123",
+    "username": "kevin123",
+    "email": "kevin123@gmail.com",
+    "passwordHash": "kevin123"
+  },
+  {
+    "id": 6,
+    "companyId": 3,
+    "name": "amazingadmin",
+    "username": "amazingadmin",
+    "email": "admin@amazing.com",
+    "passwordHash": "password123"
+  },
+  {
+    "id": 7,
+    "companyId": 4,
+    "name": "superbadmin",
+    "username": "superbadmin",
+    "email": "admin@superbtech.com",
+    "passwordHash": "password123"
+  },
+  {
+    "id": 8,
+    "companyId": 3,
+    "name": "mtk123",
+    "username": "mtk123",
+    "email": "mtk123@gmail.com",
+    "passwordHash": "mtk123"
+  },
+  {
+    "id": 9,
+    "companyId": 4,
+    "name": "as123",
+    "username": "as123",
+    "email": "as1213@gmail.com",
+    "passwordHash": "as123"
+  }
+]

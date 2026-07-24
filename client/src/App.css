@@ -182,3 +182,10 @@
     border-right-color: var(--border);
   }
 }
+
+/* Hide default reveal/clear buttons in Edge and other IE-based browsers to prevent duplicate eye icons */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none !important;
+}
+

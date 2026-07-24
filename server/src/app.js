@@ -14,6 +14,8 @@
 
 import express from "express";
 import cors from "cors";
+import jobRoutes from "./routes/jobRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
 
 const app = express();
 
@@ -23,6 +25,8 @@ app.use(express.json());
 
 // your routes
 app.use("/api/jobs", jobRoutes);
+app.use("/api", authRoutes);
+app.use("/", authRoutes);
 
 app.listen(5000, () => {
   console.log("Server running on port 5000");

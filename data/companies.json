@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "name": "Initech",
+    "phoneNumber": "555-0199",
+    "logo": ""
+  },
+  {
+    "id": 2,
+    "name": "JKT Upskill",
+    "phoneNumber": "",
+    "logo": ""
+  },
+  {
+    "id": 3,
+    "name": "JKT Tech",
+    "phoneNumber": "",
+    "logo": ""
+  },
+  {
+    "id": 4,
+    "name": "ggg",
+    "phoneNumber": "1222213",
+    "logo": "/images/company-logo-1784866296069.jpg"
+  }
+]

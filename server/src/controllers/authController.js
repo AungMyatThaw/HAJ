@@ -1,0 +1,283 @@
+import fs from "fs/promises";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Resolve absolute paths to root data folder
+const companiesPath = path.resolve(__dirname, "../../../data/companies.json");
+const adminsPath = path.resolve(__dirname, "../../../data/admins.json");
+
+// Helper: Read companies
+async function readCompanies() {
+  try {
+    const data = await fs.readFile(companiesPath, "utf-8");
+    return JSON.parse(data);
+  } catch (error) {
+    return [];
+  }
+}
+
+// Helper: Write companies
+async function writeCompanies(companies) {
+  await fs.writeFile(companiesPath, JSON.stringify(companies, null, 2), "utf-8");
+}
+
+// Helper: Read admins
+async function readAdmins() {
+  try {
+    const data = await fs.readFile(adminsPath, "utf-8");
+    return JSON.parse(data);
+  } catch (error) {
+    return [];
+  }
+}
+
+// Helper: Write admins
+async function writeAdmins(admins) {
+  await fs.writeFile(adminsPath, JSON.stringify(admins, null, 2), "utf-8");
+}
+
+function getLogoPathFromFile(file) {
+  return file ? `/images/${file.filename}` : "";
+}
+
+// GET /companies
+export async function getCompanies(req, res) {
+  try {
+    const companies = await readCompanies();
+    res.json(companies);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+}
+
+// POST /companies
+export async function createCompany(req, res) {
+  try {
+    const { name, phoneNumber } = req.body;
+    if (!name) {
+      return res.status(400).json({ message: "Company name is required." });
+    }
+
+    const companies = await readCompanies();
+    const newId = companies.length > 0 ? Math.max(...companies.map(c => c.id)) + 1 : 1;
+    const newCompany = {
+      id: newId,
+      name,
+      phoneNumber: phoneNumber || "",
+      logo: getLogoPathFromFile(req.file),
+    };
+
+    companies.push(newCompany);
+    await writeCompanies(companies);
+
+    res.status(201).json(newCompany);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+}
+
+// GET /admins
+export async function getAdmins(req, res) {
+  try {
+    const admins = await readAdmins();
+    // Exclude passwordHash in output for safety
+    const safeAdmins = admins.map(({ passwordHash, ...rest }) => rest);
+    res.json(safeAdmins);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+}
+
+// POST /admins (Handles Admin Registration)
+export async function registerAdmin(req, res) {
+  try {
+    const {
+      companyType,
+      companyId,
+      companyName,
+      phoneNumber,
+      username,
+      email,
+      password,
+      confirmPassword
+    } = req.body;
+
+    // Validate Input fields
+    if (!username || !email || !password || !confirmPassword) {
+      return res.status(400).json({ message: "All admin fields are required." });
+    }
+
+    if (password !== confirmPassword) {
+      return res.status(400).json({ message: "Passwords do not match." });
+    }
+
+    const admins = await readAdmins();
+    const companies = await readCompanies();
+
+    // Check if Username or Email is taken
+    const usernameTaken = admins.some(a => a.username?.toLowerCase() === username.toLowerCase());
+    if (usernameTaken) {
+      return res.status(400).json({ message: "Username is already taken." });
+    }
+
+    const emailTaken = admins.some(a => a.email?.toLowerCase() === email.toLowerCase());
+    if (emailTaken) {
+      return res.status(400).json({ message: "Email is already registered." });
+    }
+
+    let finalCompanyId = null;
+
+    if (companyType === "existing") {
+      if (!companyId) {
+        return res.status(400).json({ message: "Please select an existing company." });
+      }
+      const companyExists = companies.some(c => c.id === parseInt(companyId));
+      if (!companyExists) {
+        return res.status(404).json({ message: "Selected company does not exist." });
+      }
+      finalCompanyId = parseInt(companyId);
+    } else if (companyType === "new") {
+      if (!companyName) {
+        return res.status(400).json({ message: "Company name is required for new companies." });
+      }
+      
+      // Generate companyId
+      const newCompanyId = companies.length > 0 ? Math.max(...companies.map(c => c.id)) + 1 : 1;
+      const newCompany = {
+        id: newCompanyId,
+        name: companyName,
+        phoneNumber: phoneNumber || "",
+        logo: getLogoPathFromFile(req.file),
+      };
+
+      companies.push(newCompany);
+      await writeCompanies(companies);
+      finalCompanyId = newCompanyId;
+    } else {
+      return res.status(400).json({ message: "Invalid company specification type." });
+    }
+
+    // Generate adminId
+    const newAdminId = admins.length > 0 ? Math.max(...admins.map(a => a.id)) + 1 : 1;
+    const newAdmin = {
+      id: newAdminId,
+      companyId: finalCompanyId,
+      name: username, // Full Name is not needed, store username
+      username,
+      email,
+      passwordHash: password // plain text mock password
+    };
+
+    admins.push(newAdmin);
+    await writeAdmins(admins);
+
+    // Return safe data (exclude passwordHash)
+    const { passwordHash, ...safeAdmin } = newAdmin;
+    res.status(201).json({
+      message: "Admin registered successfully.",
+      admin: safeAdmin
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+}
+
+// POST /login
+export async function loginAdmin(req, res) {
+  try {
+    const { username, password } = req.body;
+
+    if (!username || !password) {
+      return res.status(400).json({ message: "Username and password are required." });
+    }
+
+    const admins = await readAdmins();
+    const admin = admins.find(
+      a => a.username?.toLowerCase() === username.toLowerCase()
+    );
+
+    if (!admin || admin.passwordHash !== password) {
+      return res.status(401).json({ message: "Invalid username or password." });
+    }
+
+    // Return mock success authentication response
+    const { passwordHash, ...safeAdmin } = admin;
+    res.json({
+      success: true,
+      message: "Login successful.",
+      admin: safeAdmin
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+}
+
+// POST /forgot-password
+export async function forgotPassword(req, res) {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({ message: "Email address or username is required." });
+    }
+
+    const admins = await readAdmins();
+    const searchStr = email.trim().toLowerCase();
+
+    // Find admin by exact email only
+    const admin = admins.find(a => {
+      const adminEmail = a.email?.toLowerCase().trim() || "";
+      return adminEmail === searchStr;
+    });
+
+    if (!admin) {
+      return res.status(404).json({ message: "Email address not found." });
+    }
+
+    res.json({
+      success: true,
+      message: "User verified. You can now reset your password.",
+      email: admin.email,
+      username: admin.username
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+}
+
+// POST /reset-password
+export async function resetPassword(req, res) {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and new password are required." });
+    }
+
+    const admins = await readAdmins();
+    const searchStr = email.trim().toLowerCase();
+
+    const admin = admins.find(a => {
+      const adminEmail = a.email?.toLowerCase().trim() || "";
+      return adminEmail === searchStr;
+    });
+
+    if (!admin) {
+      return res.status(404).json({ message: "User not found." });
+    }
+
+    admin.passwordHash = password;
+    await writeAdmins(admins);
+
+    res.json({
+      success: true,
+      message: "Password reset successful."
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+}
+
