@@ -43,6 +43,15 @@ export async function getCompanies(): Promise<Company[]> {
   return await response.json();
 }
 
+export async function getAdmins(): Promise<AdminUser[]> {
+  const response = await fetch(`${API_BASE_URL}/admins`);
+  if (!response.ok) {
+    const errorData = await response.json();
+    throw new Error(errorData.message || "Failed to fetch admins.");
+  }
+  return await response.json();
+}
+
 export async function registerAdmin(
   registrationData: RegistrationData,
   logoFile: File | null = null

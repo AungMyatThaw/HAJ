@@ -132,6 +132,10 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       return res.status(400).json({ message: "Invalid email address format." });
     }
 
+    if (String(password).length < 8) {
+      return res.status(400).json({ message: "Password must be at least 8 characters long." });
+    }
+
     if (password !== confirmPassword) {
       return res.status(400).json({ message: "Passwords do not match." });
     }
@@ -168,6 +172,13 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
     } else if (companyType === "new") {
       if (!companyName) {
         return res.status(400).json({ message: "Company name is required for new companies." });
+      }
+
+      const companyExists = companies.some(
+        (c) => c.name.toLowerCase().trim() === String(companyName).toLowerCase().trim()
+      );
+      if (companyExists) {
+        return res.status(400).json({ message: "Company name already exists." });
       }
 
       // Generate companyId
@@ -225,8 +236,12 @@ export async function loginAdmin(req: Request, res: Response): Promise<void | Re
       (a) => a.username?.toLowerCase() === String(username).toLowerCase()
     );
 
-    if (!admin || admin.passwordHash !== password) {
-      return res.status(401).json({ message: "Invalid username or password." });
+    if (!admin) {
+      return res.status(404).json({ message: "Username does not exist." });
+    }
+
+    if (admin.passwordHash !== password) {
+      return res.status(401).json({ message: "Incorrect password." });
     }
 
     // Return mock success authentication response
@@ -281,6 +296,10 @@ export async function resetPassword(req: Request, res: Response): Promise<void |
 
     if (!email || !password) {
       return res.status(400).json({ message: "Email and new password are required." });
+    }
+
+    if (String(password).length < 8) {
+      return res.status(400).json({ message: "Password must be at least 8 characters long." });
     }
 
     const admins = await readAdmins();

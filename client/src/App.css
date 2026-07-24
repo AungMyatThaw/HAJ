@@ -183,9 +183,68 @@
   }
 }
 
-/* Hide default reveal/clear buttons in Edge and other IE-based browsers to prevent duplicate eye icons */
+/* Hide default reveal/clear buttons in Edge, IE, Chrome, and Safari to prevent duplicate eye icons */
 input::-ms-reveal,
-input::-ms-clear {
+input::-ms-clear,
+input::-webkit-contacts-auto-fill-button,
+input::-webkit-credentials-auto-fill-button {
   display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  position: absolute !important;
+  right: -9999px !important;
 }
+
+/* Completely disable horizontal (X) scrollbars on Select dropdown */
+.mantine-Select-dropdown,
+.mantine-Combobox-dropdown,
+.mantine-Combobox-options,
+.mantine-ScrollArea-root,
+.mantine-ScrollArea-viewport,
+.mantine-ScrollArea-scrollbar[data-orientation="horizontal"] {
+  overflow-x: hidden !important;
+  max-width: 100% !important;
+}
+
+/* Hide Mantine's duplicate overlay scrollbar component */
+.mantine-ScrollArea-scrollbar {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+/* Hide Y scrollbar on outer dropdown containers */
+.mantine-Select-dropdown,
+.mantine-Combobox-dropdown,
+.mantine-Combobox-options,
+.mantine-ScrollArea-root {
+  overflow-y: hidden !important;
+}
+
+/* Single clean Y scrollbar on ScrollArea viewport */
+.mantine-ScrollArea-viewport {
+  overflow-y: auto !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: #cbd5e1 #f1f5f9 !important;
+}
+
+.mantine-ScrollArea-viewport::-webkit-scrollbar {
+  width: 7px !important;
+  height: 0px !important;
+  display: block !important;
+}
+
+.mantine-ScrollArea-viewport::-webkit-scrollbar-track {
+  background: #f1f5f9 !important;
+  border-radius: 4px !important;
+}
+
+.mantine-ScrollArea-viewport::-webkit-scrollbar-thumb {
+  background: #cbd5e1 !important;
+  border-radius: 4px !important;
+}
+
+.mantine-ScrollArea-viewport::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8 !important;
+}
+
 

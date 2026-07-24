@@ -1,3 +1,22 @@
+/**
+ * ============================================================================
+ * JKT RECRUITMENT SITE - ADMIN & COMPANY REGISTRATION PROCESS
+ * ============================================================================
+ * 
+ * NOTE & ARCHITECTURE OVERVIEW:
+ * JKT handles and manages the registration page and account creation.
+ * 
+ * If other companies want to use this Job Portal Management System:
+ * 1. They must provide their information:
+ *    - Company Information: Company Name, Phone Number, Company Logo
+ *    - Admin Information: Admin Name / Username, Email Address
+ * 
+ * 2. JKT will create the Admin Account and set up the Company Profile using this page.
+ * 
+ * 3. JKT will give the Admin Account login information and access to the company's login page (/login).
+ * ============================================================================
+ */
+
 import React, { useState, useEffect } from "react";
 import {
   Container,
@@ -13,8 +32,9 @@ import {
   Divider,
   CloseButton,
   FileInput,
+  Image,
 } from "@mantine/core";
-import { getCompanies, registerAdmin, type Company } from "../services/authService";
+import { getCompanies, getAdmins, registerAdmin, type Company, type AdminUser } from "../services/authService";
 
 // Custom Eye Icons for Password Visibility Toggle
 const EyeIcon = ({ size = 16 }: { size?: number }) => (
@@ -67,18 +87,142 @@ export default function RegisterPage() {
   // Form selections
   const [companyType, setCompanyType] = useState<string>("existing"); // "existing" or "new"
   const [companies, setCompanies] = useState<Company[]>([]);
+  const [admins, setAdmins] = useState<AdminUser[]>([]);
   const [fetchingCompanies, setFetchingCompanies] = useState(false);
 
   // Input states
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>("");
   const [companyName, setCompanyName] = useState("");
   const [companyLogo, setCompanyLogo] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [phoneNumber, setPhoneNumber] = useState("");
 
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+
+  // Create ObjectURL preview for selected company logo
+  useEffect(() => {
+    if (companyLogo) {
+      const url = URL.createObjectURL(companyLogo);
+      setLogoPreview(url);
+      return () => URL.revokeObjectURL(url);
+    } else {
+      setLogoPreview(null);
+    }
+  }, [companyLogo]);
+
+  const handleCompanyNameChange = (value: string) => {
+    setCompanyName(value);
+    const trimmed = value.trim().toLowerCase();
+    if (trimmed) {
+      const exists = companies.some(
+        (c) => c.name.toLowerCase().trim() === trimmed
+      );
+      if (exists) {
+        setErrors((prev) => ({
+          ...prev,
+          companyName: "Company name already exists.",
+        }));
+      } else {
+        setErrors((prev) => ({ ...prev, companyName: null }));
+      }
+    } else {
+      setErrors((prev) => ({ ...prev, companyName: null }));
+    }
+  };
+
+  const handlePhoneNumberChange = (value: string) => {
+    // Only allow numbers, +, -, (), and spaces (disallow letters a-z/A-Z)
+    const sanitized = value.replace(/[^0-9+\s()-]/g, "");
+    setPhoneNumber(sanitized);
+  };
+
+  const handleUsernameChange = (value: string) => {
+    setUsername(value);
+    const trimmed = value.trim().toLowerCase();
+    if (!trimmed) {
+      setErrors((prev) => ({ ...prev, username: null }));
+    } else {
+      const isTaken = admins.some(
+        (a) => a.username?.toLowerCase().trim() === trimmed
+      );
+      if (isTaken) {
+        setErrors((prev) => ({
+          ...prev,
+          username: "Username is already taken.",
+        }));
+      } else {
+        setErrors((prev) => ({ ...prev, username: null }));
+      }
+    }
+  };
+
+  const handleEmailChange = (value: string) => {
+    setEmail(value);
+    const trimmed = value.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!trimmed) {
+      setErrors((prev) => ({ ...prev, email: null }));
+    } else if (!emailRegex.test(trimmed)) {
+      setErrors((prev) => ({
+        ...prev,
+        email: "Please enter a valid email address.",
+      }));
+    } else {
+      const isRegistered = admins.some(
+        (a) => a.email?.toLowerCase().trim() === trimmed
+      );
+      if (isRegistered) {
+        setErrors((prev) => ({
+          ...prev,
+          email: "Email is already registered.",
+        }));
+      } else {
+        setErrors((prev) => ({ ...prev, email: null }));
+      }
+    }
+  };
+
+  const handlePasswordChange = (val: string) => {
+    setPassword(val);
+    if (!val) {
+      setErrors((prev) => ({ ...prev, password: null }));
+    } else if (val.length < 8) {
+      setErrors((prev) => ({
+        ...prev,
+        password: "Password must be at least 8 characters long.",
+      }));
+    } else {
+      setErrors((prev) => ({ ...prev, password: null }));
+    }
+
+    if (confirmPassword) {
+      if (val !== confirmPassword) {
+        setErrors((prev) => ({
+          ...prev,
+          confirmPassword: "Passwords do not match.",
+        }));
+      } else {
+        setErrors((prev) => ({ ...prev, confirmPassword: null }));
+      }
+    }
+  };
+
+  const handleConfirmPasswordChange = (val: string) => {
+    setConfirmPassword(val);
+    if (!val) {
+      setErrors((prev) => ({ ...prev, confirmPassword: null }));
+    } else if (val !== password) {
+      setErrors((prev) => ({
+        ...prev,
+        confirmPassword: "Passwords do not match.",
+      }));
+    } else {
+      setErrors((prev) => ({ ...prev, confirmPassword: null }));
+    }
+  };
 
   // UI state
   const [loading, setLoading] = useState(false);
@@ -89,21 +233,25 @@ export default function RegisterPage() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmPasswordVisible, setConfirmPasswordVisible] = useState(false);
 
-  const loadCompanies = async () => {
+  const loadInitialData = async () => {
     setFetchingCompanies(true);
     try {
-      const data = await getCompanies();
-      setCompanies(data);
+      const [companiesData, adminsData] = await Promise.all([
+        getCompanies(),
+        getAdmins(),
+      ]);
+      setCompanies(companiesData);
+      setAdmins(adminsData);
     } catch (err) {
-      console.error("Failed to load companies:", err);
+      console.error("Failed to load initial data:", err);
     } finally {
       setFetchingCompanies(false);
     }
   };
 
-  // Fetch companies for select input
+  // Fetch companies and admins for validation
   useEffect(() => {
-    loadCompanies();
+    loadInitialData();
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -121,12 +269,26 @@ export default function RegisterPage() {
       clientErrors.selectedCompanyId = "Please select an existing company.";
     }
 
-    if (companyType === "new" && !companyName.trim()) {
-      clientErrors.companyName = "Please enter a company name.";
+    if (companyType === "new") {
+      if (!companyName.trim()) {
+        clientErrors.companyName = "Please enter a company name.";
+      } else if (
+        companies.some(
+          (c) => c.name.toLowerCase().trim() === companyName.trim().toLowerCase()
+        )
+      ) {
+        clientErrors.companyName = "Company name already exists.";
+      }
     }
 
     if (!username.trim()) {
       clientErrors.username = "Username is required.";
+    } else if (
+      admins.some(
+        (a) => a.username?.toLowerCase().trim() === username.trim().toLowerCase()
+      )
+    ) {
+      clientErrors.username = "Username is already taken.";
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -134,10 +296,18 @@ export default function RegisterPage() {
       clientErrors.email = "Email address is required.";
     } else if (!emailRegex.test(email.trim())) {
       clientErrors.email = "Please enter a valid email address.";
+    } else if (
+      admins.some(
+        (a) => a.email?.toLowerCase().trim() === email.trim().toLowerCase()
+      )
+    ) {
+      clientErrors.email = "Email is already registered.";
     }
 
     if (!password) {
       clientErrors.password = "Password is required.";
+    } else if (password.length < 8) {
+      clientErrors.password = "Password must be at least 8 characters long.";
     }
 
     if (Object.keys(clientErrors).length > 0) {
@@ -173,8 +343,8 @@ export default function RegisterPage() {
       setPasswordVisible(false);
       setConfirmPasswordVisible(false);
 
-      // Reload companies to update the dropdown list with the new company
-      await loadCompanies();
+      // Reload companies and admins to update the list for validation
+      await loadInitialData();
     } catch (err: any) {
       const msg = err.message || "";
       if (msg.toLowerCase().includes("username is already taken")) {
@@ -183,7 +353,10 @@ export default function RegisterPage() {
         setErrors({ email: msg });
       } else if (msg.toLowerCase().includes("passwords do not match")) {
         setErrors({ confirmPassword: msg });
-      } else if (msg.toLowerCase().includes("company name is required")) {
+      } else if (
+        msg.toLowerCase().includes("company name is required") ||
+        msg.toLowerCase().includes("company name already exists")
+      ) {
         setErrors({ companyName: msg });
       } else if (
         msg.toLowerCase().includes("select an existing company") ||
@@ -244,7 +417,7 @@ export default function RegisterPage() {
         }}
       />
 
-      <Container size={500} my={40} style={{ position: "relative", zIndex: 1 }}>
+      <Container size={500} my={40} style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: "450px" }}>
         <Title
           ta="center"
           style={{
@@ -270,6 +443,8 @@ export default function RegisterPage() {
             backdropFilter: "blur(12px)",
             WebkitBackdropFilter: "blur(12px)",
             border: "1px solid rgba(255, 255, 255, 0.4)",
+            width: "100%",
+            boxSizing: "border-box",
           }}
         >
           {errors.general && (
@@ -304,7 +479,7 @@ export default function RegisterPage() {
             {companyType === "existing" ? (
               <Select
                 label="Choose Company"
-                placeholder={fetchingCompanies ? "Fetching companies..." : "Select existing company"}
+                placeholder={fetchingCompanies ? "Fetching companies..." : "Search or select company"}
                 data={selectData}
                 value={selectedCompanyId}
                 onChange={(value) => {
@@ -318,19 +493,17 @@ export default function RegisterPage() {
                 required
                 mb="md"
                 clearable={!!selectedCompanyId}
+                searchable
+                nothingFoundMessage="No matching company found"
+                maxDropdownHeight={200}
               />
             ) : (
               <>
                 <TextInput
                   label="Company Name"
-                  placeholder="Acme Corp"
+                  placeholder="New Company Name"
                   value={companyName}
-                  onChange={(e) => {
-                    setCompanyName(e.target.value);
-                    if (errors.companyName) {
-                      setErrors({ ...errors, companyName: null });
-                    }
-                  }}
+                  onChange={(e) => handleCompanyNameChange(e.target.value)}
                   error={errors.companyName}
                   required
                   mb="md"
@@ -338,12 +511,7 @@ export default function RegisterPage() {
                     companyName ? (
                       <CloseButton
                         aria-label="Clear company name"
-                        onClick={() => {
-                          setCompanyName("");
-                          if (errors.companyName) {
-                            setErrors({ ...errors, companyName: null });
-                          }
-                        }}
+                        onClick={() => handleCompanyNameChange("")}
                       />
                     ) : null
                   }
@@ -354,20 +522,39 @@ export default function RegisterPage() {
                   accept="image/png,image/jpeg,image/jpg,image/gif,image/webp,image/svg+xml"
                   value={companyLogo}
                   onChange={setCompanyLogo}
-                  mb="md"
+                  mb={logoPreview ? "xs" : "md"}
                   clearable
                 />
+                {logoPreview && (
+                  <Box mb="md" style={{ display: "flex", alignItems: "center", gap: "12px", padding: "8px 12px", backgroundColor: "#F8FAFC", borderRadius: "8px", border: "1px solid #E2E8F0", width: "100%", boxSizing: "border-box", overflow: "hidden" }}>
+                    <Image
+                      src={logoPreview}
+                      alt="Company logo preview"
+                      w={48}
+                      h={48}
+                      fit="cover"
+                      radius="md"
+                      style={{ border: "1px solid #CBD5E1", flexShrink: 0 }}
+                    />
+                    <Box style={{ minWidth: 0, flex: 1 }}>
+                      <Text size="xs" fw={600} c="#1E293B">Logo Preview</Text>
+                      <Text size="xs" c="dimmed" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {companyLogo?.name}
+                      </Text>
+                    </Box>
+                  </Box>
+                )}
                 <TextInput
                   label="Phone Number"
-                  placeholder="+1 (555) 019-2834"
+                  placeholder="Company Phone Number"
                   value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  onChange={(e) => handlePhoneNumberChange(e.target.value)}
                   mb="md"
                   rightSection={
                     phoneNumber ? (
                       <CloseButton
                         aria-label="Clear phone number"
-                        onClick={() => setPhoneNumber("")}
+                        onClick={() => handlePhoneNumberChange("")}
                       />
                     ) : null
                   }
@@ -384,12 +571,7 @@ export default function RegisterPage() {
               label="Username"
               placeholder="admin_username"
               value={username}
-              onChange={(e) => {
-                setUsername(e.target.value);
-                if (errors.username) {
-                  setErrors({ ...errors, username: null });
-                }
-              }}
+              onChange={(e) => handleUsernameChange(e.target.value)}
               error={errors.username}
               required
               mb="md"
@@ -397,12 +579,7 @@ export default function RegisterPage() {
                 username ? (
                   <CloseButton
                     aria-label="Clear username"
-                    onClick={() => {
-                      setUsername("");
-                      if (errors.username) {
-                        setErrors({ ...errors, username: null });
-                      }
-                    }}
+                    onClick={() => handleUsernameChange("")}
                   />
                 ) : null
               }
@@ -413,12 +590,7 @@ export default function RegisterPage() {
               placeholder="admin@company.com"
               type="email"
               value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (errors.email) {
-                  setErrors({ ...errors, email: null });
-                }
-              }}
+              onChange={(e) => handleEmailChange(e.target.value)}
               error={errors.email}
               required
               mb="md"
@@ -426,12 +598,7 @@ export default function RegisterPage() {
                 email ? (
                   <CloseButton
                     aria-label="Clear email"
-                    onClick={() => {
-                      setEmail("");
-                      if (errors.email) {
-                        setErrors({ ...errors, email: null });
-                      }
-                    }}
+                    onClick={() => handleEmailChange("")}
                   />
                 ) : null
               }
@@ -442,12 +609,7 @@ export default function RegisterPage() {
               placeholder="Create secure password"
               type={passwordVisible ? "text" : "password"}
               value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                if (errors.password) {
-                  setErrors({ ...errors, password: null });
-                }
-              }}
+              onChange={(e) => handlePasswordChange(e.target.value)}
               error={errors.password}
               required
               mb="md"
@@ -475,12 +637,7 @@ export default function RegisterPage() {
                     </button>
                     <CloseButton
                       aria-label="Clear password"
-                      onClick={() => {
-                        setPassword("");
-                        if (errors.password) {
-                          setErrors({ ...errors, password: null });
-                        }
-                      }}
+                      onClick={() => handlePasswordChange("")}
                     />
                   </div>
                 ) : null
@@ -493,12 +650,7 @@ export default function RegisterPage() {
               placeholder="Verify password"
               type={confirmPasswordVisible ? "text" : "password"}
               value={confirmPassword}
-              onChange={(e) => {
-                setConfirmPassword(e.target.value);
-                if (errors.confirmPassword) {
-                  setErrors({ ...errors, confirmPassword: null });
-                }
-              }}
+              onChange={(e) => handleConfirmPasswordChange(e.target.value)}
               error={errors.confirmPassword}
               required
               mb="lg"
@@ -526,12 +678,7 @@ export default function RegisterPage() {
                     </button>
                     <CloseButton
                       aria-label="Clear confirm password"
-                      onClick={() => {
-                        setConfirmPassword("");
-                        if (errors.confirmPassword) {
-                          setErrors({ ...errors, confirmPassword: null });
-                        }
-                      }}
+                      onClick={() => handleConfirmPasswordChange("")}
                     />
                   </div>
                 ) : null

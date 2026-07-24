@@ -120,12 +120,7 @@ export default function LoginPage() {
       navigate("/dashboard");
     } catch (err: any) {
       const msg = err.message || "";
-      if (msg.toLowerCase().includes("username") && msg.toLowerCase().includes("password")) {
-        setErrors({
-          username: msg,
-          password: msg,
-        });
-      } else if (msg.toLowerCase().includes("username")) {
+      if (msg.toLowerCase().includes("username")) {
         setErrors({ username: msg });
       } else if (msg.toLowerCase().includes("password")) {
         setErrors({ password: msg });
@@ -170,6 +165,45 @@ export default function LoginPage() {
     }
   };
 
+  const handleNewPasswordChange = (val: string) => {
+    setNewPassword(val);
+    if (!val) {
+      setResetErrors((prev) => ({ ...prev, password: null }));
+    } else if (val.length < 8) {
+      setResetErrors((prev) => ({
+        ...prev,
+        password: "Password must be at least 8 characters long.",
+      }));
+    } else {
+      setResetErrors((prev) => ({ ...prev, password: null }));
+    }
+
+    if (confirmNewPassword) {
+      if (val !== confirmNewPassword) {
+        setResetErrors((prev) => ({
+          ...prev,
+          confirmPassword: "Passwords do not match.",
+        }));
+      } else {
+        setResetErrors((prev) => ({ ...prev, confirmPassword: null }));
+      }
+    }
+  };
+
+  const handleConfirmNewPasswordChange = (val: string) => {
+    setConfirmNewPassword(val);
+    if (!val) {
+      setResetErrors((prev) => ({ ...prev, confirmPassword: null }));
+    } else if (val !== newPassword) {
+      setResetErrors((prev) => ({
+        ...prev,
+        confirmPassword: "Passwords do not match.",
+      }));
+    } else {
+      setResetErrors((prev) => ({ ...prev, confirmPassword: null }));
+    }
+  };
+
   const handleResetSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setResetErrors({});
@@ -180,6 +214,8 @@ export default function LoginPage() {
     const clientErrors: FormErrors = {};
     if (!trimmedPassword) {
       clientErrors.password = "New password is required.";
+    } else if (trimmedPassword.length < 8) {
+      clientErrors.password = "Password must be at least 8 characters long.";
     }
     if (!trimmedConfirmPassword) {
       clientErrors.confirmPassword = "Confirm new password is required.";
@@ -510,12 +546,7 @@ export default function LoginPage() {
                   placeholder="Enter new password"
                   type={newPasswordVisible ? "text" : "password"}
                   value={newPassword}
-                  onChange={(e) => {
-                    setNewPassword(e.target.value);
-                    if (resetErrors.password) {
-                      setResetErrors({ ...resetErrors, password: null });
-                    }
-                  }}
+                  onChange={(e) => handleNewPasswordChange(e.target.value)}
                   error={resetErrors.password}
                   required
                   mb="md"
@@ -543,12 +574,7 @@ export default function LoginPage() {
                         </button>
                         <CloseButton
                           aria-label="Clear new password"
-                          onClick={() => {
-                            setNewPassword("");
-                            if (resetErrors.password) {
-                              setResetErrors({ ...resetErrors, password: null });
-                            }
-                          }}
+                          onClick={() => handleNewPasswordChange("")}
                         />
                       </div>
                     ) : null
@@ -561,12 +587,7 @@ export default function LoginPage() {
                   placeholder="Verify new password"
                   type={confirmNewPasswordVisible ? "text" : "password"}
                   value={confirmNewPassword}
-                  onChange={(e) => {
-                    setConfirmNewPassword(e.target.value);
-                    if (resetErrors.confirmPassword) {
-                      setResetErrors({ ...resetErrors, confirmPassword: null });
-                    }
-                  }}
+                  onChange={(e) => handleConfirmNewPasswordChange(e.target.value)}
                   error={resetErrors.confirmPassword}
                   required
                   mb="xl"
@@ -594,12 +615,7 @@ export default function LoginPage() {
                         </button>
                         <CloseButton
                           aria-label="Clear confirm password"
-                          onClick={() => {
-                            setConfirmNewPassword("");
-                            if (resetErrors.confirmPassword) {
-                              setResetErrors({ ...resetErrors, confirmPassword: null });
-                            }
-                          }}
+                          onClick={() => handleConfirmNewPasswordChange("")}
                         />
                       </div>
                     ) : null
