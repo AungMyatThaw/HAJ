@@ -3,8 +3,10 @@ import cors from "cors";
 import path from "path";
 import multer from "multer";
 import { fileURLToPath } from "url";
+import type { Request, Response, NextFunction } from "express";
 import jobRoutes from "./routes/jobRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import applicantRoutes from "./routes/applicantRoutes.js";
 import { imagesDir } from "./middleware/uploadMiddleware.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -12,34 +14,29 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
-app.use(
-  cors({
-    origin: "http://localhost:5173",
-  }),
-);
+app.use(cors());
 
 app.use(express.json());
 app.use("/images", express.static(imagesDir));
 
+// API routes
 app.use("/api/jobs", jobRoutes);
+app.use("/api/applicants", applicantRoutes);
 app.use("/api", authRoutes);
-app.use("/", authRoutes);
 
-app.get("/test", (req,res)=>{
-    res.json({
-        cors:"working"
-    });
+app.get("/test", (_req: Request, res: Response) => {
+  res.json({ cors: "working" });
 });
 
-app.use((err, req, res, next) => {
-  if (err instanceof multer.MulterError || err.message === "Only image files are allowed.") {
+// Global error handler
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  if (
+    err instanceof multer.MulterError ||
+    err.message === "Only image files are allowed."
+  ) {
     return res.status(400).json({ message: err.message });
   }
-  next(err);
+  res.status(500).json({ message: err.message || "Internal server error" });
 });
 
-app.listen(5000, () => {
-  console.log("Server running on port 5000");
-});
-
-
+export default app;

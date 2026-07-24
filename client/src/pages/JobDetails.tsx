@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Card, Text, Title, Loader, Stack, Divider } from "@mantine/core";
+import type { JobDetail } from "../types/job";
 
 function JobDetails() {
   const { id } = useParams();
-  const [job, setJob] = useState(null);
+  const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch(`http://localhost:5000/api/jobs/${id}`)
       .then(response => response.json())
-      .then(data => {
+      .then((data: JobDetail) => {
         setJob(data);
         setLoading(false);
       })
@@ -36,9 +37,9 @@ function JobDetails() {
         <Text mb="md">{job.description}</Text>
 
         <Stack gap="md">
-        {job.properties.map((prop, index) => (
-            <Card key={index} shadow="xs" padding="md" radius="md" withBorder>
-            <Title order={4}>{prop.title}</Title>
+        {job.properties.map((prop) => (
+            <Card key={prop.id} shadow="xs" padding="md" radius="md" withBorder>
+            <Title order={4}>{prop.jobPropertyKey}</Title>
             <Text mt="xs">{prop.body}</Text>
             </Card>
         ))}
