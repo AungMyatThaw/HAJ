@@ -1,13 +1,13 @@
 import type { Request, Response } from "express";
 import { getJobs, getJobById } from "../services/jobService.js";
+import { handleError } from "../utils/errorResponse.js";
 
 export async function getAllJobs(req: Request, res: Response) {
   try {
     const jobs = await getJobs();
     res.json(jobs);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    res.status(500).json({ message });
+    handleError(res, error);
   }
 }
 
@@ -20,7 +20,7 @@ export async function getJob(req: Request, res: Response) {
     }
     res.json(job);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    res.status(500).json({ message });
+    handleError(res, error);
   }
 }
+
