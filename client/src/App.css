@@ -1,13 +1,18 @@
-/* --- Change all elements to get 85% of original size --- */
-#root {
+/* --- Change main site pages to get 85% of original size --- */
+.main-scaled {
   transform: scale(0.85);
   transform-origin: top center;
   width: 117.65%; /* Adjusts width (100% / 0.85) so layout doesn't shrink horizontally */
   margin-left: -8.825%; /* Centers the scaled container on screen */
+  min-height: 117.65vh;
 }
 
-html, body, #root {
-  height: 100%;
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
 }
 
 body {
@@ -28,6 +33,7 @@ body {
   &:hover {
     border-color: var(--accent-border);
   }
+
   &:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -59,8 +65,7 @@ body {
     z-index: 1;
     top: 34px;
     height: 28px;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
+    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg) scale(1.4);
   }
 
   .vite {
@@ -68,8 +73,7 @@ body {
     top: 107px;
     height: 26px;
     width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
+    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg) scale(0.8);
   }
 }
 
@@ -92,9 +96,10 @@ body {
   border-top: 1px solid var(--border);
   text-align: left;
 
-  & > div {
+  &>div {
     flex: 1 1 0;
     padding: 32px;
+
     @media (max-width: 1024px) {
       padding: 24px 20px;
     }
@@ -147,6 +152,7 @@ body {
     &:hover {
       box-shadow: var(--shadow);
     }
+
     .button-icon {
       height: 18px;
       width: 18px;
@@ -173,6 +179,7 @@ body {
 #spacer {
   height: 88px;
   border-top: 1px solid var(--border);
+
   @media (max-width: 1024px) {
     height: 48px;
   }
@@ -194,6 +201,7 @@ body {
     left: 0;
     border-left-color: var(--border);
   }
+
   &::after {
     right: 0;
     border-right-color: var(--border);
@@ -263,5 +271,3 @@ input::-webkit-credentials-auto-fill-button {
 .mantine-ScrollArea-viewport::-webkit-scrollbar-thumb:hover {
   background: #94a3b8 !important;
 }
-
-

@@ -262,7 +262,7 @@ export default function LoginPage() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "20px",
+        padding: "40px 20px",
         position: "relative",
         overflow: "hidden",
       }}

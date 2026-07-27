@@ -26,7 +26,7 @@ import {
   TextInput,
   Button,
   Select,
-  SegmentedControl,
+  Group,
   Box,
   Alert,
   Divider,
@@ -384,7 +384,7 @@ export default function RegisterPage() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: "20px",
+        padding: "40px 20px",
         position: "relative",
         overflow: "hidden",
       }}
@@ -417,7 +417,7 @@ export default function RegisterPage() {
         }}
       />
 
-      <Container size={500} my={40} style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: "450px" }}>
+      <Container size={560} style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: "560px" }}>
         <Title
           ta="center"
           style={{
@@ -439,10 +439,8 @@ export default function RegisterPage() {
           mt={30}
           radius="md"
           style={{
-            backgroundColor: "rgba(255, 255, 255, 0.8)",
-            backdropFilter: "blur(12px)",
-            WebkitBackdropFilter: "blur(12px)",
-            border: "1px solid rgba(255, 255, 255, 0.4)",
+            backgroundColor: "#ffffff",
+            border: "1px solid rgba(255, 255, 255, 0.6)",
             width: "100%",
             boxSizing: "border-box",
           }}
@@ -464,17 +462,40 @@ export default function RegisterPage() {
               Company Information
             </Text>
 
-            <SegmentedControl
-              fullWidth
-              mb={20}
-              value={companyType}
-              onChange={setCompanyType}
-              data={[
-                { label: "Select Existing Company", value: "existing" },
-                { label: "Create New Company", value: "new" },
-              ]}
-              color="blue"
-            />
+            <Group grow mb={20} gap={6} style={{ backgroundColor: "#F1F5F9", padding: "4px", borderRadius: "8px" }}>
+              <Button
+                variant={companyType === "existing" ? "filled" : "subtle"}
+                color={companyType === "existing" ? "blue" : "gray"}
+                onClick={() => setCompanyType("existing")}
+                radius="md"
+                size="sm"
+                px="xs"
+                style={{
+                  fontWeight: 600,
+                  whiteSpace: "nowrap",
+                  color: companyType === "existing" ? "#FFFFFF" : "#475569",
+                  backgroundColor: companyType === "existing" ? "#2563EB" : "transparent",
+                }}
+              >
+                Select Existing Company
+              </Button>
+              <Button
+                variant={companyType === "new" ? "filled" : "subtle"}
+                color={companyType === "new" ? "blue" : "gray"}
+                onClick={() => setCompanyType("new")}
+                radius="md"
+                size="sm"
+                px="xs"
+                style={{
+                  fontWeight: 600,
+                  whiteSpace: "nowrap",
+                  color: companyType === "new" ? "#FFFFFF" : "#475569",
+                  backgroundColor: companyType === "new" ? "#2563EB" : "transparent",
+                }}
+              >
+                Create New Company
+              </Button>
+            </Group>
 
             {companyType === "existing" ? (
               <Select

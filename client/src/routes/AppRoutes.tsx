@@ -19,11 +19,11 @@ function AppRoutes(){
 
                 <Route 
                     path="/"
-                    element={<Jobs />}
+                    element={<div className="main-scaled"><Jobs /></div>}
                 />
                 <Route 
                     path="/jobs/:id"
-                    element={<JobDetails />}
+                    element={<div className="main-scaled"><JobDetails /></div>}
                 />
                 <Route 
                     path="/login"
