@@ -1,3 +1,20 @@
+/* --- Change all elements to get 85% of original size --- */
+#root {
+  transform: scale(0.85);
+  transform-origin: top center;
+  width: 117.65%; /* Adjusts width (100% / 0.85) so layout doesn't shrink horizontally */
+  margin-left: -8.825%; /* Centers the scaled container on screen */
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
 .counter {
   font-size: 16px;
   padding: 5px 10px;

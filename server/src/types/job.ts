@@ -7,6 +7,8 @@ export interface JobPostRow {
 export interface CompanyRow {
   id: number;
   name: string;
+  logo: string;
+  companyPhone: string;
 }
 
 export interface LocationRow {
@@ -43,15 +45,22 @@ export interface JobListItem {
   title: string | null;
   description: string | null;
   company: string | null;
+  logo?: string | null;          
+  companyPhone?: string | null;  
+  companyURL?: string | null;    
   location: string | null;
-  salary_min: number | null;
-  salary_max: number | null;
+  salaryMin: number | null;
+  salaryMax: number | null;
   type: string | null;
-  created_at: string;
+  createdAt: string;
 }
 
 export interface JobDetail extends Omit<JobListItem, "title"> {
   title: string;
-  salary_type: string | null;
+  salaryType: string | null;
   properties: JobPropertyRow[];
+  logo?: string | null;          
+  companyPhone?: string | null;  
+  createdAt: string;
 }
+

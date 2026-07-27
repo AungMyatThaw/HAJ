@@ -2,7 +2,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { MantineProvider, createTheme } from "@mantine/core";
 import "@mantine/core/styles.css";
-import "./App.css";
+
+// Import the App component and the CSS file
+import "./App.css"; 
 import App from "./App";
 
 const theme = createTheme({
@@ -16,11 +18,15 @@ const theme = createTheme({
   },
   defaultRadius: "md",
 });
+//Separate creation of Root element and rendering
+const rootElement = document.getElementById("root");
 
-createRoot(document.getElementById("root") as HTMLElement).render(
-  <StrictMode>
-    <MantineProvider theme={theme}>
-      <App />
-    </MantineProvider>
-  </StrictMode>,
-);
+if (rootElement) {
+  createRoot(rootElement).render(
+    <StrictMode>
+      <MantineProvider theme={theme}>
+        <App />
+      </MantineProvider>
+    </StrictMode>
+  );
+}

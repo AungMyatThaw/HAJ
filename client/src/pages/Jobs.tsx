@@ -22,10 +22,8 @@ import {
 } from "@mantine/core";
 import { useNavigate } from "react-router-dom";
 import type { JobListItem } from "../types/job";
-
-// Note: In a real project, you'd install @tabler/icons-react
-// For this example, I'll use text-based icons or simple Mantine components
-// to ensure it works without adding new dependencies.
+// Added icons for location, salary & phone number from @tabler/icons-react
+import { IconMapPin, IconCurrencyDollar } from "@tabler/icons-react";
 
 const PAGE_SIZE = 9;
 const FILTERS = ["All", "Frontend", "Backend", "Full-stack"];
@@ -59,6 +57,7 @@ function Jobs() {
     });
   }, [jobs, search, activeFilter]);
 
+// Pagination
   const totalPages = Math.max(1, Math.ceil(filteredJobs.length / PAGE_SIZE));
   const pagedJobs = filteredJobs.slice(
     (page - 1) * PAGE_SIZE,
@@ -106,8 +105,9 @@ function Jobs() {
             </Group>
 
             <Group gap="md">
-              <Button variant="subtle" color="gray" size="sm" fw={600}>Log In</Button>
-              <Button variant="filled" color="green" size="sm" radius="md">Post a Job</Button>
+              <Button variant="filled" color="green" size="sm" radius="md" onClick={() => navigate("/")}>
+                Browse Jobs
+              </Button>
             </Group>
           </Group>
         </Container>
@@ -219,7 +219,7 @@ function Jobs() {
                 >
                   <Group justify="space-between" mb="xs">
                     <Badge
-                        color={job.type === "Full-time" ? "red" : "blue"}
+                        color={job.type === "Full-time" ? "red" : "yellow"}
                         variant="light"
                         radius="sm"
                     >
@@ -242,21 +242,23 @@ function Jobs() {
                     <Divider mb="md" variant="dashed" />
 
                     <Stack gap="xs" mb="xl">
-                    <Group gap="xs">
+                      <Group gap="xs">
+                        <IconMapPin size={16} color="var(--mantine-color-dimmed)" />
                         <Text size="sm" c="dimmed">
-                        📍 {job.location}
+                          {job.location}
                         </Text>
-                    </Group>
+                      </Group>
 
-                    <Group gap="xs">
+                      <Group gap="xs">
+                        <IconCurrencyDollar size={16} color="var(--mantine-color-dark-4)" />
                         <Text size="sm" fw={600} c="dark">
-                        💰 ${job.salary_min?.toLocaleString() ?? "N/A"} - ${job.salary_max?.toLocaleString() ?? "N/A"}
+                          ${job.salaryMin?.toLocaleString() ?? "N/A"} - ${job.salaryMax?.toLocaleString() ?? "N/A"}
                         </Text>
 
                         <Text size="xs" c="dimmed">
-                        {job.type === "Full-time" ? "/ year" : "/ hour"}
+                          {job.type === "Full-time" ? "/ year" : "/ hour"}
                         </Text>
-                    </Group>
+                      </Group>
                     </Stack>
 
                   <Button 
@@ -284,70 +286,62 @@ function Jobs() {
           )}
 
           {/* Pagination */}
-          <Center mt={60} mb="xl">
-            <Pagination
-              total={totalPages}
-              value={page}
-              onChange={setPage}
-              color="green"
-              radius="md"
-              size="lg"
-              withEdges
-            />
-          </Center>
+          <Box pt={60} pb={60}>
+            <Center>
+              <Pagination
+                total={totalPages}
+                value={page}
+                onChange={setPage}
+                color="green"
+                radius="md"
+                size="lg"
+                withEdges
+              />
+            </Center>
+          </Box>
         </Container>
       </AppShell.Main>
 
-      {/* Footer */}
-      <AppShell.Footer pos="static">
-        <Box bg="white" style={{ borderTop: '1px solid var(--mantine-color-gray-2)' }}>
-          <Container size="lg" py={60}>
-            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing={50}>
-              <Stack gap="md">
-                <Group>
-                  <Box
-                    component="span"
-                    style={{
-                      backgroundColor: "var(--mantine-color-green-filled)",
-                      color: "white",
-                      padding: "4px 8px",
-                      borderRadius: "4px",
-                      fontWeight: 800,
-                    }}
-                  >
-                    J
-                  </Box>
-                  <Text fw={800} size="lg">JobPortal</Text>
-                </Group>
-                <Text size="sm" c="dimmed" lh={1.6}>
-                  The world's leading job board for developers and creative professionals. 
-                  Connecting talent with opportunity since 2024.
-                </Text>
-              </Stack>
+    {/* Footer */}
+    <AppShell.Footer pos="static">
+      <Box bg="white" style={{ borderTop: '1px solid var(--mantine-color-gray-2)' }}>
+        <Container size="lg" py={60}>
+          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={50}>
+            <Stack gap="md">
+              <Group>
+                <Box
+                  component="span"
+                  style={{
+                    backgroundColor: "var(--mantine-color-green-filled)",
+                    color: "white",
+                    padding: "4px 8px",
+                    borderRadius: "4px",
+                    fontWeight: 800,
+                  }}
+                >
+                  J
+                </Box>
+                <Text fw={800} size="lg">JobPortal</Text>
+              </Group>
+              <Text size="sm" c="dimmed" lh={1.6}>
+                The world's leading job board for developers and creative professionals. 
+                Connecting talent with opportunity since 2024.
+              </Text>
+            </Stack>
 
-              <Stack gap="md">
-                <Text fw={700}>Platform</Text>
-                <Stack gap="xs">
-                  <Anchor component="button" size="sm" c="dimmed">Browse Jobs</Anchor>
-                  <Anchor component="button" size="sm" c="dimmed">Companies</Anchor>
-                  <Anchor component="button" size="sm" c="dimmed">Salaries</Anchor>
-                  <Anchor component="button" size="sm" c="dimmed">Post a Job</Anchor>
-                </Stack>
+            <Stack gap="md" align="center">
+              <Text fw={700}>Support</Text>
+              <Stack gap="xs" align="center">
+                <Anchor component="button" size="sm" c="dimmed">Help Center</Anchor>
+                <Anchor component="button" size="sm" c="dimmed">Terms of Service</Anchor>
+                <Anchor component="button" size="sm" c="dimmed">Privacy Policy</Anchor>
+                <Text size="xs" c="dimmed" mt="md" ta="center">© 2026 JobPortal Inc. All rights reserved.</Text>
               </Stack>
-
-              <Stack gap="md">
-                <Text fw={700}>Support</Text>
-                <Stack gap="xs">
-                  <Anchor component="button" size="sm" c="dimmed">Help Center</Anchor>
-                  <Anchor component="button" size="sm" c="dimmed">Terms of Service</Anchor>
-                  <Anchor component="button" size="sm" c="dimmed">Privacy Policy</Anchor>
-                  <Text size="xs" c="dimmed" mt="md">© 2026 JobPortal Inc. All rights reserved.</Text>
-                </Stack>
-              </Stack>
-            </SimpleGrid>
-          </Container>
-        </Box>
-      </AppShell.Footer>
+            </Stack>
+          </SimpleGrid>
+        </Container>
+      </Box>
+    </AppShell.Footer>
     </AppShell>
   );
 }

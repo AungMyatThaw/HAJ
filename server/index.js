@@ -1,19 +1,21 @@
-// NOTE: This root-level index.js is a legacy stub and is NOT the server entry point.
-// The active server entry point is: server/src/server.ts
-// Run the server with: cd server && npm run dev
-
-// Converted from CommonJS to ESM to match package.json "type": "module"
-import express from "express";
-import cors from "cors";
+const express = require("express");
+const cors = require("cors");
+// 1. Import controller
+const { getAllJobs, getJob } = require("./controllers/jobController.js");
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
-app.get("/api", (_req, res) => {
-  res.json({ message: "Hello from backend 🚀" });
+// Test route
+app.get("/api", (req, res) => {
+  res.json({ message: "Hello from backend" });
 });
+
+// 2. Add job API endpoints here!
+app.get("/api/jobs", getAllJobs);
+app.get("/api/jobs/:id", getJob);
 
 const PORT = 5000;
 app.listen(PORT, () => {

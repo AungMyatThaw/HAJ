@@ -53,10 +53,10 @@ export async function getJobs(): Promise<JobListItem[]> {
       description: descRow?.body ?? null,
       company: company?.name ?? null,
       location: location?.address ?? null,
-      salary_min: salary?.salaryMin ?? null,
-      salary_max: salary?.salaryMax ?? null,
+      salaryMin: salary?.salaryMin ?? null,
+      salaryMax: salary?.salaryMax ?? null,
       type: employmentType?.name ?? null,
-      created_at: jp.createdAt,
+      createdAt: jp.createdAt,
     };
   });
 }
@@ -103,16 +103,18 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
   const descriptionRow = propertyRows.find(
     (p) => p.jobPropertyKey === "description"
   );
-
+// Added logo and companyPhone to the returned object
   return {
     id: jp.id,
     company: company?.name ?? null,
+    logo: company?.logo ?? null,
+    companyPhone: company?.companyPhone ?? null,
     location: location?.address ?? null,
-    salary_min: salary?.salaryMin ?? null,
-    salary_max: salary?.salaryMax ?? null,
-    salary_type: salary?.salaryType ?? null,
+    salaryMin: salary?.salaryMin ?? null,
+    salaryMax: salary?.salaryMax ?? null,
+    salaryType: salary?.salaryType ?? null,
     type: employmentType?.name ?? null,
-    created_at: jp.createdAt,
+    createdAt: jp.createdAt,
     title: titleRow?.body ?? "(Untitled)",
     description: descriptionRow?.body ?? "",
     properties: propertyRows.filter(

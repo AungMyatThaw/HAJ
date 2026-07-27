@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@tabler/icons-react": "^3.45.0",
     "mysql2": "^3.22.5"
   }
 }

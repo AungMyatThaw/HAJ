@@ -1,6 +1,20 @@
 [
-  { "id": 1, "name": "Tech Innovators Co." },
-  { "id": 2, "name": "Digital Solutions Ltd." },
-  { "id": 3, "name": "Creative Minds Inc." }
-
+  { 
+    "id": 1, 
+    "name": "Tech Innovators Co.", 
+    "logo": "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-1.png", 
+    "companyPhone": "123-456-7890" 
+  },
+  { 
+    "id": 2, 
+    "name": "Digital Solutions Ltd.", 
+    "logo": "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-2.png", 
+    "companyPhone": "098-765-4321" 
+  },
+  { 
+    "id": 3, 
+    "name": "Creative Minds Inc.", 
+    "logo": "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-3.png", 
+    "companyPhone": "555-0199" 
+  }
 ]
