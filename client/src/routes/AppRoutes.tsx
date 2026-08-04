@@ -6,6 +6,7 @@ import {
 
 import Jobs from "../pages/Jobs";
 import JobDetails from "../pages/JobDetails";
+import ApplyJob from "../pages/applyJob";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
 import DashboardPage from "../pages/DashboardPage";
@@ -24,6 +25,10 @@ function AppRoutes(){
                 <Route 
                     path="/jobs/:id"
                     element={<div className="main-scaled"><JobDetails /></div>}
+                />
+                <Route
+                    path="/jobs/:id/apply"
+                    element={<div className="main-scaled"><ApplyJob /></div>}
                 />
                 <Route 
                     path="/login"

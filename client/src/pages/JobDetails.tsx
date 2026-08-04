@@ -128,7 +128,7 @@ function JobDetails() {
                 </div>
               </Group>
 
-              <Button size="md" color="green" radius="md">
+              <Button size="sm" color="green" radius="md" onClick ={() => navigate(`/jobs/${id}/apply`)}>
                 Apply Now
               </Button>
             </Group>

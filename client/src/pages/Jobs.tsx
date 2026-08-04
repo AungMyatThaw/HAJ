@@ -69,7 +69,11 @@ function Jobs() {
       header={{ height: 70 }}
       footer={{ height: "auto" }}
       padding="md"
+      style={{ minHeight: 'auto'}}
       styles={(theme) => ({
+        root: {
+          minHeight: 'auto',
+        },
         main: {
           backgroundColor: theme.colors.gray[0],
         },
@@ -125,27 +129,27 @@ function Jobs() {
             backgroundSize: "cover",
             backgroundPosition: "center",
           }}
-          py={80}
-          mb={40}
+          py={44}
+          mb={32}
         >
-          <Container size="md">
+          <Container size="sm">
             <Stack align="center" gap="lg">
-              <Badge color="green.4" variant="filled" size="lg" radius="sm">
+              <Badge color="green.4" variant="filled" size="lg" radius="sm" fz="md">
                 TRANSFORM YOUR CAREER
               </Badge>
-              <Title order={1} c="white" ta="center" size={rem(48)} fw={900}>
+              <Title order={1} c="white" ta="center" size="h3" fw={900}>
                 Find Your Dream Job Today
               </Title>
-              <Text c="gray.3" ta="center" size="lg" maw={600}>
+              <Text c="gray.3" ta="center" size="md" maw={600}>
                 Browse through thousands of high-quality job openings from top-tier companies, updated every hour.
               </Text>
 
-              <Card shadow="xl" radius="lg" p="sm" w="100%" maw={700} withBorder mt="md">
+              <Card shadow="xl" radius="lg" p={6} w="100%" maw={700} withBorder mt="md">
                 <Group wrap="nowrap" gap="xs">
                   <TextInput
                     placeholder="Job title, keywords, or company..."
                     radius="md"
-                    size="md"
+                    size="h3"
                     flex={1}
                     variant="unstyled"
                     px="md"
@@ -156,7 +160,7 @@ function Jobs() {
                     }}
                   />
                   <Divider orientation="vertical" />
-                  <Button color="green" radius="md" size="md" px="xl">
+                  <Button color="green" radius="md" size="sm" px="lg">
                     Search
                   </Button>
                 </Group>
@@ -225,13 +229,13 @@ function Jobs() {
                     >
                         {job.type}
                     </Badge>
-
-                    <Text size="xs" c="dimmed" fw={500}>
+                    {/* Later will use this for uploaded time with backend */}
+                    {/* <Text size="xs" c="dimmed" fw={500}>
                         2h ago
-                    </Text>
+                    </Text> */}
                     </Group>
 
-                    <Title order={3} size="h4" mb={4}>
+                    <Title order={3} size="h3" mb={4}>
                     {job.title}
                     </Title>
 
@@ -277,7 +281,7 @@ function Jobs() {
             <Box py={100}>
               <Stack align="center" gap="sm">
                 <Text size="xl" fw={700}>No jobs found</Text>
-                <Text c="dimmed">Try adjusting your search or filters to find what you're looking for.</Text>
+                <Text c="dimmed" size="xl">Try adjusting your search or filters to find what you're looking for.</Text>
                 <Button variant="subtle" color="green" onClick={() => {setSearch(""); setActiveFilter("All")}}>
                   Clear all filters
                 </Button>
@@ -303,43 +307,49 @@ function Jobs() {
       </AppShell.Main>
 
     {/* Footer */}
-    <AppShell.Footer pos="static">
-      <Box bg="white" style={{ borderTop: '1px solid var(--mantine-color-gray-2)' }}>
+    <AppShell.Footer pos="static" style={{height: "auto"}}>
+      <Box
+        bg="white"
+        style={{
+          borderTop: "1px solid var(--mantine-color-gray-2)",
+          alignSelf: "start", // prevent stretching to fill grid row
+        }}
+      >
         <Container size="lg" py={60}>
-          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={50}>
-            <Stack gap="md">
-              <Group>
-                <Box
-                  component="span"
-                  style={{
-                    backgroundColor: "var(--mantine-color-green-filled)",
-                    color: "white",
-                    padding: "4px 8px",
-                    borderRadius: "4px",
-                    fontWeight: 800,
-                  }}
-                >
-                  J
-                </Box>
-                <Text fw={800} size="lg">JobPortal</Text>
-              </Group>
-              <Text size="sm" c="dimmed" lh={1.6}>
-                The world's leading job board for developers and creative professionals. 
-                Connecting talent with opportunity since 2024.
-              </Text>
-            </Stack>
+        <Group justify="space-between" align="flex-start" wrap="wrap">
+          <Stack gap="md" maw={400}>
+            <Group>
+              <Box
+                component="span"
+                style={{
+                  backgroundColor: "var(--mantine-color-green-filled)",
+                  color: "white",
+                  padding: "4px 8px",
+                  borderRadius: "4px",
+                  fontWeight: 800,
+                }}
+              >
+                J
+              </Box>
+              <Text fw={800} size="lg">JobPortal</Text>
+            </Group>
+            <Text size="sm" c="dimmed" lh={1.6}>
+              The world's leading job board for developers and creative professionals. 
+              Connecting talent with opportunity since 2024.
+            </Text>
+          </Stack>
 
-            <Stack gap="md" align="center">
-              <Text fw={700}>Support</Text>
-              <Stack gap="xs" align="center">
-                <Anchor component="button" size="sm" c="dimmed">Help Center</Anchor>
-                <Anchor component="button" size="sm" c="dimmed">Terms of Service</Anchor>
-                <Anchor component="button" size="sm" c="dimmed">Privacy Policy</Anchor>
-                <Text size="xs" c="dimmed" mt="md" ta="center">© 2026 JobPortal Inc. All rights reserved.</Text>
-              </Stack>
+          <Stack gap="md" align="center">
+            <Text fw={700}>Support</Text>
+            <Stack gap="xs" align="center">
+              <Anchor component="button" size="sm" c="dimmed">Help Center</Anchor>
+              <Anchor component="button" size="sm" c="dimmed">Terms of Service</Anchor>
+              <Anchor component="button" size="sm" c="dimmed">Privacy Policy</Anchor>
+              <Text size="xs" c="dimmed" mt="md" ta="center">© 2026 JobPortal Inc. All rights reserved.</Text>
             </Stack>
-          </SimpleGrid>
-        </Container>
+          </Stack>
+        </Group>
+      </Container>
       </Box>
     </AppShell.Footer>
     </AppShell>
