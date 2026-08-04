@@ -17,6 +17,43 @@ const theme = createTheme({
     fontWeight: "700",
   },
   defaultRadius: "md",
+  components: {
+    TextInput: {
+      styles: {
+        input: {
+          "&[data-error]": {
+            borderColor: "var(--mantine-color-gray-4) !important",
+            color: "var(--mantine-color-dark-9) !important",
+          },
+          "&[data-error]::placeholder": {
+            color: "var(--mantine-color-gray-5) !important",
+          },
+        },
+      },
+    },
+    Checkbox: {
+      styles: {
+        input: {
+          "&[data-error]": {
+            borderColor: "var(--mantine-color-gray-4) !important",
+          },
+        },
+      },
+    },
+    FileInput: {
+      styles: {
+        input: {
+          "&[data-error]": {
+            borderColor: "var(--mantine-color-gray-4) !important",
+            color: "var(--mantine-color-dark-9) !important",
+          },
+          "&[data-error]::placeholder": {
+            color: "var(--mantine-color-gray-5) !important",
+          },
+        },
+      },
+    },
+  },
 });
 //Separate creation of Root element and rendering
 const rootElement = document.getElementById("root");

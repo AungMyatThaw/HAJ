@@ -19,11 +19,14 @@ import {
   Divider,
 } from "@mantine/core";
 import { IconUpload, IconFileCheck, IconAlertCircle } from "@tabler/icons-react";
+import {SegmentedControl} from "@mantine/core";
 
 interface FormErrors {
   name?: string | null;
   email?: string | null;
   phone?: string | null;
+  gender?: string | null;
+  age?: string | null;
   terms?: string | null;
   cv?: string | null;
   general?: string | null;
@@ -36,6 +39,8 @@ function ApplyJob() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [gender, setGender] = useState("");
+  const [age, setAge] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [cvFile, setCvFile] = useState<File | null>(null);
 
@@ -60,6 +65,8 @@ function ApplyJob() {
       clientErrors.email = "Please enter a valid email address.";
     }
     if (!trimmedPhone) clientErrors.phone = "Phone number is required.";
+    if (!gender) clientErrors.gender = "Please select a gender"
+    if (!age.trim())clientErrors.age = "Age is required"
     if (!termsAccepted) clientErrors.terms = "You must accept the terms and conditions to continue.";
     if (termsAccepted && !cvFile) clientErrors.cv = "Please upload your CV.";
 
@@ -75,6 +82,8 @@ function ApplyJob() {
       formData.append("name", trimmedName);
       formData.append("email", trimmedEmail);
       formData.append("phone", trimmedPhone);
+      formData.append("gender", gender);
+      formData.append("age", age);
       if (cvFile) formData.append("cv", cvFile);
 
       const response = await fetch("http://localhost:5000/api/applications", {
@@ -207,6 +216,44 @@ function ApplyJob() {
                     required
                   />
 
+                  <Box>
+                    <Text size="sm" fw={500} mb={4}>
+                      Gender <Text component="span" c="red">*</Text>
+                    </Text>
+                    <SegmentedControl 
+                      fullWidth 
+                      color="green"
+                      value={gender}
+                      onChange={(value) => {
+                        setGender(value);
+                        if (errors.gender) setErrors({ ...errors, gender: null});
+                      }}
+                      data={[
+                        { label: "Male", value:"male" },
+                        { label: "Female", value: "female"},
+                      ]}
+                      />
+                      {errors.gender && (
+                        <Text size="xs" c="red" mt={4}>
+                          {errors.gender}
+                        </Text>
+                      )}
+                  </Box>
+
+                  <TextInput
+                    size="sm"
+                    label="Age"
+                    placeholder="18"
+                    type="number"
+                    value={age}
+                    onChange={(e) => {
+                      setAge(e.target.value);
+                      if (errors.age) setErrors({ ...errors, age: null });
+                    }}
+                    error={errors.age}
+                    required
+                  />
+
                   <Divider my="xs" />
 
                   <Checkbox
@@ -239,21 +286,21 @@ function ApplyJob() {
                   />
 
                   <FileInput
-                    size="sm"
-                    label="Upload CV"
-                    placeholder={termsAccepted ? "Choose a file (PDF, DOC, DOCX)" : "Accept the terms above to enable upload"}
-                    leftSection={<IconUpload size={16} />}
-                    accept=".pdf,.doc,.docx"
-                    value={cvFile}
-                    onChange={(file) => {
-                      setCvFile(file);
-                      if (errors.cv) setErrors({ ...errors, cv: null });
-                    }}
-                    error={errors.cv}
-                    disabled={!termsAccepted}
-                    required
-                    clearable
-                  />
+  size="sm"
+  label="Upload CV"
+  placeholder={termsAccepted ? "Choose a file (PDF, DOC, DOCX)" : "Accept the terms above to enable upload"}
+  leftSection={<IconUpload size={16} color="var(--mantine-color-gray-6)" />}
+  accept=".pdf,.doc,.docx"
+  value={cvFile}
+  onChange={(file) => {
+    setCvFile(file);
+    if (errors.cv) setErrors({ ...errors, cv: null });
+  }}
+  error={errors.cv}
+  disabled={!termsAccepted}
+  required
+  clearable
+/>
 
                   <Button
                     type="submit"
