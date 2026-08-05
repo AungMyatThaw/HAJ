@@ -1,12 +1,12 @@
 /* --- Change main site pages to get 85% of original size --- */
 /*New main-scaled removed transform 0.85 */
-.main-scaled {
+/* .main-scaled {
   transform-origin: top center;
   width: 117.65%;
   margin-left: -8.825%;
   min-height: min(117.65vh, 100%);
   
-}
+} */
 
 html,
 body,
