@@ -152,7 +152,7 @@ function ApplyJob() {
                 <IconFileCheck size={48} color="var(--mantine-color-green-6)" />
                 <Title order={2} size="h3" ta="center">Application Submitted</Title>
                 <Text size="sm" c="dimmed" ta="center">
-                  Thanks, {name.split(" ")[0] || "there"}! Your application has been sent to the employer.
+                  Thanks, {name || "there"}! Your application has been sent to the employer.
                   You'll hear back if they'd like to move forward.
                 </Text>
                 <Button color="green" size="sm" mt="md" onClick={() => navigate("/")}>

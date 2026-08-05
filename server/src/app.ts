@@ -21,7 +21,7 @@ app.use("/images", express.static(imagesDir));
 
 // API routes
 app.use("/api/jobs", jobRoutes);
-app.use("/api/applicants", applicantRoutes);
+app.use("/api/applications", applicantRoutes);
 app.use("/api", authRoutes);
 
 app.get("/test", (_req: Request, res: Response) => {
