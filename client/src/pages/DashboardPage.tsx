@@ -230,7 +230,7 @@ export default function DashboardPage() {
           <Divider mb={20} />
 
           <Table.ScrollContainer minWidth={700}>
-            <Table highlightOnHover withTableBorder withColumnBorders radius="md">
+            <Table highlightOnHover withTableBorder withColumnBorders>
               <Table.Thead style={{ backgroundColor: "var(--color-primary-base)" }}>
                 <Table.Tr>
                   <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">#</Table.Th>

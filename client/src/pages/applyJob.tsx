@@ -17,9 +17,9 @@ import {
   SimpleGrid,
   Alert,
   Divider,
+  UnstyledButton,
 } from "@mantine/core";
 import { IconUpload, IconFileCheck, IconAlertCircle } from "@tabler/icons-react";
-import {SegmentedControl} from "@mantine/core";
 
 interface FormErrors {
   name?: string | null;
@@ -92,7 +92,8 @@ function ApplyJob() {
       });
 
       if (!response.ok) {
-        throw new Error("Submission failed. Please try again.");
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || "Submission failed. Please try again.");
       }
 
       setSubmitted(true);
@@ -220,19 +221,60 @@ function ApplyJob() {
                     <Text size="sm" fw={500} mb={4}>
                       Gender <Text component="span" c="red">*</Text>
                     </Text>
-                    <SegmentedControl 
-                      fullWidth 
-                      color="green"
-                      value={gender}
-                      onChange={(value) => {
-                        setGender(value);
-                        if (errors.gender) setErrors({ ...errors, gender: null});
+                    <Box
+                      style={{
+                        display: "flex",
+                        backgroundColor: "#F1F5F9",
+                        padding: "3px",
+                        borderRadius: "8px",
+                        border: "1px solid #E2E8F0",
+                        gap: "4px",
+                        width: "100%",
                       }}
-                      data={[
-                        { label: "Male", value:"male" },
-                        { label: "Female", value: "female"},
-                      ]}
-                      />
+                    >
+                      <UnstyledButton
+                        type="button"
+                        onClick={() => {
+                          setGender("male");
+                          if (errors.gender) setErrors({ ...errors, gender: null });
+                        }}
+                        style={{
+                          flex: 1,
+                          textAlign: "center",
+                          padding: "4px 12px",
+                          borderRadius: "6px",
+                          fontWeight: 600,
+                          fontSize: "0.875rem",
+                          backgroundColor: gender === "male" ? "#16A34A" : "transparent",
+                          color: gender === "male" ? "#FFFFFF" : "#475569",
+                          boxShadow: gender === "male" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                          transition: "all 0.15s ease",
+                        }}
+                      >
+                        Male
+                      </UnstyledButton>
+                      <UnstyledButton
+                        type="button"
+                        onClick={() => {
+                          setGender("female");
+                          if (errors.gender) setErrors({ ...errors, gender: null });
+                        }}
+                        style={{
+                          flex: 1,
+                          textAlign: "center",
+                          padding: "4px 12px",
+                          borderRadius: "6px",
+                          fontWeight: 600,
+                          fontSize: "0.875rem",
+                          backgroundColor: gender === "female" ? "#16A34A" : "transparent",
+                          color: gender === "female" ? "#FFFFFF" : "#475569",
+                          boxShadow: gender === "female" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                          transition: "all 0.15s ease",
+                        }}
+                      >
+                        Female
+                      </UnstyledButton>
+                    </Box>
                       {errors.gender && (
                         <Text size="xs" c="red" mt={4}>
                           {errors.gender}

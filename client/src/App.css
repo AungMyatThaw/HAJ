@@ -387,11 +387,19 @@
 
 /* --- Main Layout Scaling --- */
 .main-scaled {
-  transform: scale(0.85);
-  transform-origin: top center;
-  width: 117.65%;
-  margin-left: -8.825%;
-  min-height: 117.65vh;
+  zoom: 0.85;
+  min-height: 100vh;
+}
+
+@supports not (zoom: 0.85) {
+  .main-scaled {
+    transform: scale(0.85);
+    transform-origin: top center;
+    width: 117.65%;
+    margin-left: -8.825%;
+    min-height: 117.65vh;
+    margin-bottom: -17.65vh;
+  }
 }
 
 html,

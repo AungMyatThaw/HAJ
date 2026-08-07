@@ -37,9 +37,9 @@ export const uploadCompanyLogo = multer({
 }).single("companyLogo");
 
 export const cvsDir = path.resolve(__dirname, "../../../data/uploads/cvs");
-const cvStorage = multer .diskStorage({
-  destination: async (_req, __file, cb)=> {
-    try{
+const cvStorage = multer.diskStorage({
+  destination: async (_req, __file, cb) => {
+    try {
       await fs.mkdir(cvsDir, { recursive: true });
       cb(null, cvsDir);
     }
@@ -56,16 +56,16 @@ const cvStorage = multer .diskStorage({
 
 export const uploadApplicationCV = multer({
   storage: cvStorage,
-  limits: {fileSize: 5 * 1024 * 1024},
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
     const allowedExts = [".pdf", ".doc", ".docx"];
     const ext = path.extname(file.originalname).toLowerCase();
-    if(allowedExts.includes(ext)){
+    if (allowedExts.includes(ext)) {
       cb(null, true);
       return;
     }
-  cb(new Error("Only PDF, DOC, or DOCX files are allowed"));
-    
+    cb(new Error("Only PDF, DOC, or DOCX files are allowed"));
+
   },
 }).single("cv");
 

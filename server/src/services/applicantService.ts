@@ -16,16 +16,7 @@ export interface ApplicationData {
 
 
 
-export async function createApplicant(req: Request<unknown, unknown, ApplicantRequestBody>) {
-  const { applicant_name, applicant_email, applicant_phno } = req.body;
-  return {
-    applicant_name,
-    applicant_email,
-    applicant_phno,
-  };
-}
-
-export async function getApplicantsByJobId(jobId: string): Promise<{ jobTitle: string; applicants: ApplicationItem[] }> {
+export async function getApplicantsByJobId(jobId: string): Promise<{ jobTitle: string; applicants: ApplicationData[] }> {
   const [jobposts, jobproperties] = await Promise.all([
     readTable<JobPostRow>("jobposts"),
     readTable<JobPropertyRow>("jobproperties"),
@@ -37,9 +28,9 @@ export async function getApplicantsByJobId(jobId: string): Promise<{ jobTitle: s
   );
   const jobTitle = titleRow?.body || (jp ? `Job Post #${jp.id}` : `Job Post #${jobId}`);
 
-  let applications: ApplicationItem[] = [];
+  let applications: ApplicationData[] = [];
   try {
-    applications = await readTable<ApplicationItem>("applications");
+    applications = await readTable<ApplicationData>("applications");
   } catch (err) {
     applications = [];
   }
@@ -56,7 +47,8 @@ function getCvPathFromFile(file?: Express.Multer.File): string {
 }
 
 export async function createApplicant(req: Request) {
-  const { jobId, name, email, phone, gender, age } = req.body;
+  const body = req.body || {};
+  const { jobId, name, email, phone, gender, age } = body;
 
   if (!name || !email || !phone || !gender || !age) {
     throw new Error("All applicant fields are required.");
@@ -71,17 +63,23 @@ export async function createApplicant(req: Request) {
     throw new Error("CV upload is required.");
   }
 
-  const applications = await readTable<ApplicationData>("applications");
+  let applications: ApplicationData[] = [];
+  try {
+    applications = await readTable<ApplicationData>("applications");
+  } catch (err) {
+    applications = [];
+  }
+
   const newId = applications.length > 0 ? Math.max(...applications.map((a) => a.id)) + 1 : 1;
 
   const newApplication: ApplicationData = {
     id: newId,
-    jobId: jobId || "",
-    name,
-    email,
-    phone,
-    gender,
-    age,
+    jobId: String(jobId || ""),
+    name: String(name).trim(),
+    email: String(email).trim(),
+    phone: String(phone).trim(),
+    gender: String(gender),
+    age: String(age),
     cvPath: getCvPathFromFile(req.file),
     appliedAt: new Date().toISOString(),
   };
