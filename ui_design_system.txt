@@ -1,0 +1,192 @@
+================================================================================
+              JKT RECRUIT SITE - COMPREHENSIVE UI DESIGN SYSTEM
+================================================================================
+
+1. PROJECT ARCHITECTURE & DIRECTORY STRUCTURE
+--------------------------------------------------------------------------------
+Root Directory: /d:/jkt-recruit-site
+│
+├── client/                     → Frontend Single Page Application (Vite + React)
+│   ├── public/                 → Static public assets
+│   ├── src/
+│   │   ├── assets/             → Images, logos (hero.png, react.svg, vite.svg) and custom CSS
+│   │   ├── components/         → Reusable UI components
+│   │   ├── pages/              → Route page views
+│   │   │   ├── DashboardPage.tsx → Admin Control Panel & Company Profile
+│   │   │   ├── JobDetails.tsx   → Detailed Job Description view with applicant CTAs
+│   │   │   ├── Jobs.tsx         → Public Job Board grid with filters & search
+│   │   │   ├── LoginPage.tsx    → Admin Auth Console (Frosted glass card layout)
+│   │   │   ├── RegisterPage.tsx → New Admin / Employer Registration view
+│   │   │   └── Jobs.css         → Grid & Card layout styles
+│   │   ├── routes/
+│   │   │   └── AppRoutes.tsx   → React Router navigation route mapping
+│   │   ├── services/
+│   │   │   └── authService.ts  → REST API client integration for Auth & Companies
+│   │   ├── types/
+│   │   │   └── job.ts          → TypeScript interfaces (JobListItem, JobDetail)
+│   │   ├── App.css             → Global utility styles, custom scrollbars, scale container
+│   │   ├── App.tsx             → Main router container wrapper
+│   │   └── main.tsx            → App entry point & Mantine Provider theme config
+│   ├── package.json            → React 19, @mantine/core, @tabler/icons-react
+│   └── tsconfig.json           → TypeScript configuration
+│
+├── server/                     → Backend REST API Server (Node.js + Express + TypeScript)
+│   ├── src/
+│   │   └── app.ts              → Express server endpoints (/api/jobs, /api/auth)
+│   └── package.json
+│
+└── data/                       → Backend JSON database / mock storage
+
+--------------------------------------------------------------------------------
+2. DESIGN SYSTEM TOKENS & TYPOGRAPHY
+--------------------------------------------------------------------------------
+- Framework / Library : React 19 + TypeScript + Mantine UI v9 (@mantine/core)
+- Icon Set            : @tabler/icons-react (IconMapPin, IconCurrencyDollar, IconPhone)
+
+[TYPOGRAPHY STACK]
+- Primary Font Family : Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif
+- Display Title Font  : Greycliff CF, sans-serif (Used for Auth Headers)
+- Font Weights        : 500 (Medium), 600 (SemiBold), 700 (Bold), 900 (Black / Heavy)
+
+[FONT SIZE SCALE]
+- xs (12px)           : Subtitles, helper text, muted metadata
+- sm (14px)           : Input text, secondary buttons, navigation link text
+- md (16px)           : Body text, standard descriptions, form labels
+- lg (18px)           : Section headers, card sub-titles
+- xl (20px - 24px)    : Main page titles (h2, h3), brand title ("JobPortal")
+- Display (30px+)     : Auth hero header ("Welcome Back, Admin!")
+
+[BORDER RADII]
+- Small (4px)         : Brand logo icon box, password toggle button, scrollbar thumb
+- Medium / Default (8px - 12px) : Form inputs, action buttons, paper containers, job cards
+- Full (50%)          : Avatar circles, background decorative blur blobs
+
+[SHADOWS & EFFECTS]
+- Card Shadow         : shadow="xl" (Mantine elevated card depth)
+- Backdrop Blur       : backdropFilter: "blur(12px)" (Frosted glass card effect)
+- Border Style        : 1px solid #E2E8F0 / #CBD5E1 / rgba(255, 255, 255, 0.4)
+
+--------------------------------------------------------------------------------
+3. COLOR PALETTE & SYSTEM SPECIFICATION
+--------------------------------------------------------------------------------
+
+[PRIMARY BRAND COLOR - EMERALD GREEN]
+- Base Color          : #16A34A (Mantine Primary Green)
+- Hover Color         : #15803D (Dark Emerald Green)
+- Dark Accent         : #2B8A3E (Green filled background)
+- Light Accent        : #40C057 (Light Green background / subtext)
+- Applied To          : Brand logo badge ("J"), primary sign-in button, logged-in badge
+
+[SECONDARY ACCENT COLOR - ROYAL BLUE]
+- Base Color          : #2563EB (Royal Blue)
+- Light Accent        : #3B82F6 (Action links)
+- Applied To          : Job card action buttons, "Forgot password?" links, active tab filters
+
+[NEUTRAL BACKGROUNDS & SURFACES]
+- Page Background     : #F8FAFC (Slate 50 / Mantine Gray 0)
+- Card / Panel Base   : #FFFFFF (Pure White)
+- Glass Card Surface  : rgba(255, 255, 255, 0.8) with 12px blur
+- Navbar Header       : #FFFFFF with 1px border (#E2E8F0)
+
+[TEXT & TYPOGRAPHY COLORS]
+- Primary Headings    : #1E293B (Slate 800 - Dark Slate)
+- Secondary Headings  : #334155 (Slate 700 - Medium Slate)
+- Body Text           : #475569 (Slate 600 - Muted Body)
+- Dimmed Text         : #64748B / Mantine 'dimmed' (Slate 500)
+- Contrast Light Text : #FFFFFF / #DCFCE7
+
+[FONT SIZE SCALE PATTERNS (Pure .text- Classes)]
+- 0.694rem (--font-size-xs)    → .text-xs (0.694rem)
+- 0.833rem (--font-size-small) → .text-sm (0.833rem)
+- 1rem     (--font-size-p)     → .text-p  (1.000rem)
+- 1.2rem   (--font-size-h6)    → .text-h6 (1.200rem)
+- 1.44rem  (--font-size-h5)    → .text-h5 (1.440rem)
+- 1.728rem (--font-size-h4)    → .text-h4 (1.728rem)
+- 2.074rem (--font-size-h3)    → .text-h3 (2.074rem)
+- 2.488rem (--font-size-h2)    → .text-h2 (2.488rem)
+- 2.986rem (--font-size-h1)    → .text-h1 (2.986rem)
+
+[STATUS & UTILITY COLORS]
+- Danger / Logout     : #EF4444 (Red outline button / alert border)
+- Success State       : #16A34A (Green badge text)
+- Scrollbar Thumb     : #CBD5E1 (Hover: #94A3B8)
+- Scrollbar Track     : #F1F5F9 (Slate 100)
+
+--------------------------------------------------------------------------------
+4. SPACING SYSTEM (MARGIN & PADDING SCALES)
+--------------------------------------------------------------------------------
+
+[MARGIN PATTERNS]
+- 5px   → subtitle top offset / very small gap
+- 8px   → icon + text / inline element gap
+- 15px  → subheading bottom margin / title-to-divider space
+- 20px  → section title bottom margin / alert margin
+- 24px  → component bottom margin / large gap
+- 30px  → card top margin / page H1 title bottom margin
+- 32px  → form submit top margin / list top margin
+- 40px  → page section separation / vertical container margin
+- 88px  → section spacer gap (desktop)
+
+[PADDING PATTERNS]
+- 4px   → badge padding / icon button padding
+- 6px   → nav link padding / small button inner padding
+- 10px  → button padding (Job card action button)
+- 15px  → header top/bottom padding
+- 20px  → card padding (Compact job card)
+- 30px  → card padding (Standard paper container)
+- 32px  → section container padding
+- 40px  → main page layout padding / vertical container padding
+- 100px → hero / loader centered section padding
+
+--------------------------------------------------------------------------------
+5. COMPONENT SPECIFICATIONS & LAYOUT STRUCTURE
+--------------------------------------------------------------------------------
+
+[A. HEADER NAVIGATION BAR]
+- Height              : Fixed 70px height (AppShell.Header height={70})
+- Background & Border : #FFFFFF with 1px bottom border (#E2E8F0)
+- Brand Logo Badge    : Square green container (bg var(--mantine-color-green-filled),
+                        padding: 4px 8px, radius: 4px, font-weight: 800, white text "J")
+- Brand Title         : "JobPortal" (font-weight: 800, size: xl, letter-spacing: -0.5px)
+- Nav Anchors         : Home, Jobs, Admin (size: sm, fw: 500, c: dimmed)
+
+[B. AUTHENTICATION CONSOLE (LOGIN / REGISTER)]
+- Wrapper Background  : #16A34A background with 2 decorative blurred white background blobs
+                        (Blob 1: 300x300 blur 50px top-left, Blob 2: 400x400 blur 60px bottom-right)
+- Card Container      : Size 420px max-width (Container size={420}), Paper p={30}, radius="md"
+                        Surface: rgba(255, 255, 255, 0.8) + backdrop-filter blur(12px)
+- Inputs              : Username, Password, Email with custom Eye/EyeOff toggle buttons
+- Submit Button       : fullWidth, height: standard, bg: #16A34A (hover #15803D), mt="xl"
+
+[C. DASHBOARD CONTROL PANEL]
+- Top Panel Header    : #FFFFFF background, border-bottom 1px solid #E2E8F0, padding: 15px 30px
+- Header Greeting     : "Job Portal Admin Console" (h2, #1E293B) + "Logged in: @admin" (#16A34A)
+- Logout Button       : Outline red button (color="red", variant="outline", size="xs")
+- Grid System         : SimpleGrid cols={2} (Admin Credentials Card & Company Info Card)
+- Cards               : White Paper (p={30}, radius="md"), 80x80 company logo avatar
+
+[D. PUBLIC JOB BOARD & CARDS]
+- Page Layout         : AppShell with Gray 0 background (#F8FAFC), 40px outer padding
+- Search & Filters    : Search input + Chip filters ("All", "Frontend", "Backend", "Full-stack")
+- Grid Layout         : 3-Column responsive grid (grid-template-columns: repeat(3, 1fr), gap: 20px)
+- Job Cards           : White background (#FFFFFF), border: 1px solid #DDD, radius: 12px, padding: 20px
+- Card Action Button  : background #2563EB, color white, border none, padding 10px 20px, radius 8px
+
+--------------------------------------------------------------------------------
+6. BUTTON STYLES & INTERACTIVE STATES
+--------------------------------------------------------------------------------
+- Primary Green Button : bg #16A34A → hover #15803D (transition 0.2s ease)
+- Secondary Blue Button: bg #2563EB → hover opacity 0.8 (padding 10px 20px, radius 8px)
+- Danger Red Button    : variant="outline", color="red", size="xs"
+- Password Toggle Eye  : padding 4px, border none, radius 4px, hover bg #F1F5F9, icon size 16px
+
+--------------------------------------------------------------------------------
+7. LAYOUT CONTAINERS & RESPONSIVE BREAKPOINTS
+--------------------------------------------------------------------------------
+- Container XL        : max-width 1200px (Dashboard & Main pages)
+- Container LG        : max-width 1024px (JobDetails & Jobs navigation)
+- Form Container      : max-width 420px (Login & Register cards)
+- Breakpoints         : Mobile (<768px: single-column grid, stacked nav), Tablet/Desktop (>1024px)
+- Main Scaled Utility : .main-scaled (scale 0.85, width 117.65%, margin-left -8.825%)
+
+================================================================================

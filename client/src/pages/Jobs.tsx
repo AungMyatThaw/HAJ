@@ -69,7 +69,11 @@ function Jobs() {
       header={{ height: 70 }}
       footer={{ height: "auto" }}
       padding="md"
+      style={{ minHeight: 'auto'}}
       styles={(theme) => ({
+        root: {
+          minHeight: 'auto',
+        },
         main: {
           backgroundColor: theme.colors.gray[0],
         },
@@ -80,17 +84,7 @@ function Jobs() {
         <Container size="lg" h="100%">
           <Group h="100%" justify="space-between">
             <Group>
-              <Box
-                component="span"
-                style={{
-                  backgroundColor: "var(--mantine-color-green-filled)",
-                  color: "white",
-                  padding: "4px 8px",
-                  borderRadius: "4px",
-                  fontWeight: 800,
-                  fontSize: "1.2rem",
-                }}
-              >
+              <Box component="span" className="badge-brand">
                 J
               </Box>
               <Text fw={800} size="xl" style={{ letterSpacing: "-0.5px" }}>
@@ -99,13 +93,39 @@ function Jobs() {
             </Group>
             
             <Group gap="xl" visibleFrom="sm">
-              <Anchor component="button" size="sm" fw={500} c="dimmed">Home</Anchor>
-              <Anchor component="button" size="sm" fw={500} c="dimmed">About</Anchor>
-              <Anchor component="button" size="sm" fw={500} c="dimmed">Companies</Anchor>
+              <Anchor 
+                component="button" 
+                size="sm" 
+                underline="never"
+                className="nav-link"
+                onClick={() => navigate("/")}
+              >
+                Home
+              </Anchor>
+              <Anchor 
+                component="button" 
+                size="sm" 
+                underline="never"
+                className="nav-link"
+              >
+                About
+              </Anchor>
+              <Anchor 
+                component="button" 
+                size="sm" 
+                underline="never"
+                className="nav-link"
+              >
+                Companies
+              </Anchor>
             </Group>
 
             <Group gap="md">
-              <Button variant="filled" color="green" size="sm" radius="md" onClick={() => navigate("/")}>
+              <Button 
+                size="sm" 
+                className="btn-primary"
+                onClick={() => navigate("/")}
+              >
                 Browse Jobs
               </Button>
             </Group>
@@ -125,27 +145,27 @@ function Jobs() {
             backgroundSize: "cover",
             backgroundPosition: "center",
           }}
-          py={80}
-          mb={40}
+          py={44}
+          mb={32}
         >
-          <Container size="md">
+          <Container size="sm">
             <Stack align="center" gap="lg">
-              <Badge color="green.4" variant="filled" size="lg" radius="sm">
+              <Badge color="green.4" variant="filled" size="lg" radius="sm" fz="md">
                 TRANSFORM YOUR CAREER
               </Badge>
-              <Title order={1} c="white" ta="center" size={rem(48)} fw={900}>
+              <Title order={1} c="white" ta="center" size="h3" fw={900}>
                 Find Your Dream Job Today
               </Title>
-              <Text c="gray.3" ta="center" size="lg" maw={600}>
+              <Text c="gray.3" ta="center" size="md" maw={600}>
                 Browse through thousands of high-quality job openings from top-tier companies, updated every hour.
               </Text>
 
-              <Card shadow="xl" radius="lg" p="sm" w="100%" maw={700} withBorder mt="md">
+              <Card shadow="xl" radius="lg" p={6} w="100%" maw={700} withBorder mt="md">
                 <Group wrap="nowrap" gap="xs">
                   <TextInput
                     placeholder="Job title, keywords, or company..."
                     radius="md"
-                    size="md"
+                    size="h3"
                     flex={1}
                     variant="unstyled"
                     px="md"
@@ -156,7 +176,7 @@ function Jobs() {
                     }}
                   />
                   <Divider orientation="vertical" />
-                  <Button color="green" radius="md" size="md" px="xl">
+                  <Button color="green" radius="md" size="sm" px="lg">
                     Search
                   </Button>
                 </Group>
@@ -169,8 +189,8 @@ function Jobs() {
           {/* Filters & Info Row */}
           <Group justify="space-between" mb="xl">
             <Stack gap={4}>
-              <Title order={2} size="h3">Featured Opportunities</Title>
-              <Text size="sm" c="dimmed">
+              <Title order={2} size="h3" className="text-heading-secondary">Featured Opportunities</Title>
+              <Text size="sm" className="text-dimmed">
                 Showing {filteredJobs.length} active job postings
               </Text>
             </Stack>
@@ -197,17 +217,17 @@ function Jobs() {
 
           {/* Job Grid */}
           {pagedJobs.length > 0 ? (
-            <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="xl">
+            <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg">
               {pagedJobs.map((job) => (
                 <Card 
                   key={job.id} 
                   shadow="sm" 
-                  padding="xl" 
-                  radius="lg" 
+                  radius="md" 
                   withBorder
+                  className="card-white"
                   style={{
                     transition: 'transform 200ms ease, box-shadow 200ms ease',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.transform = 'translateY(-5px)';
@@ -225,17 +245,17 @@ function Jobs() {
                     >
                         {job.type}
                     </Badge>
-
-                    <Text size="xs" c="dimmed" fw={500}>
+                    {/* Later will use this for uploaded time with backend */}
+                    {/* <Text size="xs" c="dimmed" fw={500}>
                         2h ago
-                    </Text>
+                    </Text> */}
                     </Group>
 
-                    <Title order={3} size="h4" mb={4}>
+                    <Title order={3} size="h3" mb={4}>
                     {job.title}
                     </Title>
 
-                    <Text size="sm" c="green" fw={700} mb="md">
+                    <Text size="sm" c="#16A34A" fw={700} mb="md">
                     {job.company}
                     </Text>
 
@@ -244,18 +264,18 @@ function Jobs() {
                     <Stack gap="xs" mb="xl">
                       <Group gap="xs">
                         <IconMapPin size={16} color="var(--mantine-color-dimmed)" />
-                        <Text size="sm" c="dimmed">
+                        <Text size="sm" className="text-body">
                           {job.location}
                         </Text>
                       </Group>
 
                       <Group gap="xs">
                         <IconCurrencyDollar size={16} color="var(--mantine-color-dark-4)" />
-                        <Text size="sm" fw={600} c="dark">
+                        <Text size="sm" fw={600} className="text-heading-primary">
                           ${job.salaryMin?.toLocaleString() ?? "N/A"} - ${job.salaryMax?.toLocaleString() ?? "N/A"}
                         </Text>
 
-                        <Text size="xs" c="dimmed">
+                        <Text size="xs" className="text-dimmed">
                           {job.type === "Full-time" ? "/ year" : "/ hour"}
                         </Text>
                       </Group>
@@ -263,9 +283,7 @@ function Jobs() {
 
                   <Button 
                     fullWidth 
-                    variant="light" 
-                    color="green" 
-                    radius="md"
+                    className="btn-primary"
                     onClick={() => navigate(`/jobs/${job.id}`)}
                   >
                     View Details
@@ -277,7 +295,7 @@ function Jobs() {
             <Box py={100}>
               <Stack align="center" gap="sm">
                 <Text size="xl" fw={700}>No jobs found</Text>
-                <Text c="dimmed">Try adjusting your search or filters to find what you're looking for.</Text>
+                <Text c="dimmed" size="xl">Try adjusting your search or filters to find what you're looking for.</Text>
                 <Button variant="subtle" color="green" onClick={() => {setSearch(""); setActiveFilter("All")}}>
                   Clear all filters
                 </Button>
@@ -303,43 +321,49 @@ function Jobs() {
       </AppShell.Main>
 
     {/* Footer */}
-    <AppShell.Footer pos="static">
-      <Box bg="white" style={{ borderTop: '1px solid var(--mantine-color-gray-2)' }}>
+    <AppShell.Footer pos="static" style={{height: "auto"}}>
+      <Box
+        bg="white"
+        style={{
+          borderTop: "1px solid var(--mantine-color-gray-2)",
+          alignSelf: "start", // prevent stretching to fill grid row
+        }}
+      >
         <Container size="lg" py={60}>
-          <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={50}>
-            <Stack gap="md">
-              <Group>
-                <Box
-                  component="span"
-                  style={{
-                    backgroundColor: "var(--mantine-color-green-filled)",
-                    color: "white",
-                    padding: "4px 8px",
-                    borderRadius: "4px",
-                    fontWeight: 800,
-                  }}
-                >
-                  J
-                </Box>
-                <Text fw={800} size="lg">JobPortal</Text>
-              </Group>
-              <Text size="sm" c="dimmed" lh={1.6}>
-                The world's leading job board for developers and creative professionals. 
-                Connecting talent with opportunity since 2024.
-              </Text>
-            </Stack>
+        <Group justify="space-between" align="flex-start" wrap="wrap">
+          <Stack gap="md" maw={400}>
+            <Group>
+              <Box
+                component="span"
+                style={{
+                  backgroundColor: "var(--mantine-color-green-filled)",
+                  color: "white",
+                  padding: "4px 8px",
+                  borderRadius: "4px",
+                  fontWeight: 800,
+                }}
+              >
+                J
+              </Box>
+              <Text fw={800} size="lg">JobPortal</Text>
+            </Group>
+            <Text size="sm" c="dimmed" lh={1.6}>
+              The world's leading job board for developers and creative professionals. 
+              Connecting talent with opportunity since 2024.
+            </Text>
+          </Stack>
 
-            <Stack gap="md" align="center">
-              <Text fw={700}>Support</Text>
-              <Stack gap="xs" align="center">
-                <Anchor component="button" size="sm" c="dimmed">Help Center</Anchor>
-                <Anchor component="button" size="sm" c="dimmed">Terms of Service</Anchor>
-                <Anchor component="button" size="sm" c="dimmed">Privacy Policy</Anchor>
-                <Text size="xs" c="dimmed" mt="md" ta="center">© 2026 JobPortal Inc. All rights reserved.</Text>
-              </Stack>
+          <Stack gap="md" align="center">
+            <Text fw={700}>Support</Text>
+            <Stack gap="xs" align="center">
+              <Anchor component="button" size="sm" c="dimmed">Help Center</Anchor>
+              <Anchor component="button" size="sm" c="dimmed">Terms of Service</Anchor>
+              <Anchor component="button" size="sm" c="dimmed">Privacy Policy</Anchor>
+              <Text size="xs" c="dimmed" mt="md" ta="center">© 2026 JobPortal Inc. All rights reserved.</Text>
             </Stack>
-          </SimpleGrid>
-        </Container>
+          </Stack>
+        </Group>
+      </Container>
       </Box>
     </AppShell.Footer>
     </AppShell>

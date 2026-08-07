@@ -78,17 +78,7 @@ function JobDetails() {
         <Container size="lg" h="100%">
           <Group h="100%" justify="space-between">
             <Group>
-              <Box
-                component="span"
-                style={{
-                  backgroundColor: "var(--mantine-color-green-filled)",
-                  color: "white",
-                  padding: "4px 8px",
-                  borderRadius: "4px",
-                  fontWeight: 800,
-                  fontSize: "1.2rem",
-                }}
-              >
+              <Box component="span" className="badge-brand">
                 J
               </Box>
               <Text fw={800} size="xl" style={{ letterSpacing: "-0.5px" }}>
@@ -97,13 +87,39 @@ function JobDetails() {
             </Group>
             
             <Group gap="xl" visibleFrom="sm">
-              <Anchor component="button" size="sm" fw={500} c="dimmed">Home</Anchor>
-              <Anchor component="button" size="sm" fw={500} c="dimmed">About</Anchor>
-              <Anchor component="button" size="sm" fw={500} c="dimmed">Companies</Anchor>
+              <Anchor 
+                component="button" 
+                size="sm" 
+                underline="never"
+                className="nav-link"
+                onClick={() => navigate("/")}
+              >
+                Home
+              </Anchor>
+              <Anchor 
+                component="button" 
+                size="sm" 
+                underline="never"
+                className="nav-link"
+              >
+                About
+              </Anchor>
+              <Anchor 
+                component="button" 
+                size="sm" 
+                underline="never"
+                className="nav-link"
+              >
+                Companies
+              </Anchor>
             </Group>
 
             <Group gap="md">
-              <Button variant="filled" color="green" size="sm" radius="md" onClick={() => navigate("/")}>
+              <Button 
+                size="sm" 
+                className="btn-primary"
+                onClick={() => navigate("/")}
+              >
                 Browse Jobs
               </Button>
             </Group>
@@ -115,20 +131,17 @@ function JobDetails() {
       <AppShell.Main bg="gray.0">
         <Container size="lg" py="xl">
           {/* Header Card */}
-          <Paper shadow="sm" p="xl" radius="md" withBorder bg="white">
+          <Paper shadow="sm" radius="md" withBorder className="card-paper">
             <Group justify="space-between">
-              <Group>
-                <Avatar size="60" color="green" radius="md" src={job.logo ?? undefined}>
-                  {companyName.slice(0, 2).toUpperCase()}
-                </Avatar>
+           
+              {/* Removed avatar */}
+              <div>
+                <Title order={1}>{job.title}</Title>
+                <Text c="dimmed">{companyName}</Text>
+              </div>
 
-                <div>
-                  <Title order={1}>{job.title}</Title>
-                  <Text c="dimmed">{companyName}</Text>
-                </div>
-              </Group>
 
-              <Button size="md" color="green" radius="md">
+              <Button size="sm" color="green" radius="md" onClick ={() => navigate(`/jobs/${id}/apply`)}>
                 Apply Now
               </Button>
             </Group>
@@ -234,7 +247,7 @@ function JobDetails() {
                   <Box
                     component="span"
                     style={{
-                      backgroundColor: "var(--mantine-color-green-filled)",
+                      backgroundColor: "#16A34A",
                       color: "white",
                       padding: "4px 8px",
                       borderRadius: "4px",

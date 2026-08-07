@@ -1,8 +1,9 @@
 import express from "express";
-import { storeApplicant } from "../controllers/applicantController.js";
+import { storeApplicant, getApplicantsByJob } from "../controllers/applicantController.js";
+import {uploadApplicationCV} from "../middleware/uploadMiddleware.js"
 
 const router = express.Router();
 
-router.post("/", storeApplicant);
-
+router.post("/", uploadApplicationCV, storeApplicant);
+router.get("/job/:jobId", getApplicantsByJob);
 export default router;

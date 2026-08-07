@@ -43,6 +43,29 @@ export async function getCompanies(): Promise<Company[]> {
   return await response.json();
 }
 
+export async function updateCompanyInfo(
+  companyId: number,
+  data: { name?: string; phoneNumber?: string; logoUrl?: string },
+  logoFile: File | null = null
+): Promise<Company> {
+  const formData = new FormData();
+  if (data.name) formData.append("name", data.name);
+  if (data.phoneNumber !== undefined) formData.append("phoneNumber", data.phoneNumber);
+  if (data.logoUrl !== undefined) formData.append("logoUrl", data.logoUrl);
+  if (logoFile) formData.append("companyLogo", logoFile);
+
+  const response = await fetch(`${API_BASE_URL}/companies/${companyId}`, {
+    method: "PUT",
+    body: formData,
+  });
+
+  const resData = await response.json();
+  if (!response.ok) {
+    throw new Error(resData.message || "Failed to update company information.");
+  }
+  return resData;
+}
+
 export async function getAdmins(): Promise<AdminUser[]> {
   const response = await fetch(`${API_BASE_URL}/admins`);
   if (!response.ok) {

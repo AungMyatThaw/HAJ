@@ -9,3 +9,21 @@ export async function getJobs(): Promise<JobListItem[]> {
   }
   return await response.json();
 }
+
+export interface AdminJobOverviewItem {
+  id: number;
+  group: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+  status: string;
+  applicants: number;
+}
+
+export async function getJobOverview(): Promise<AdminJobOverviewItem[]> {
+  const response = await fetch(`${API_BASE_URL}/jobs/overview`);
+  if (!response.ok) {
+    throw new Error("Failed to fetch job overview.");
+  }
+  return await response.json();
+}

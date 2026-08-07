@@ -1,6 +1,9 @@
 export interface JobPostRow {
   id: number;
   companyId: number;
+  jobGroup?: string;
+  startDate?: string;
+  endDate?: string;
   createdAt: string;
 }
 

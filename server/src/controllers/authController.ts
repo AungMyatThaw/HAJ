@@ -6,14 +6,15 @@ import type { Request, Response } from "express";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Resolve absolute paths to root data folder
-const companiesPath = path.resolve(__dirname, "../../../data/companies.json");
-const adminsPath = path.resolve(__dirname, "../../../data/admins.json");
+// Resolve absolute paths to models data folder
+const companiesPath = path.resolve(__dirname, "../models/data/companies.json");
+const adminsPath = path.resolve(__dirname, "../models/data/admins.json");
 
 export interface CompanyData {
   id: number;
   name: string;
   phoneNumber?: string;
+  companyPhone?: string;
   logo?: string;
 }
 
@@ -91,6 +92,43 @@ export async function createCompany(req: Request, res: Response): Promise<void |
     await writeCompanies(companies);
 
     res.status(201).json(newCompany);
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+}
+
+// PUT /companies/:id
+export async function updateCompany(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { id } = req.params;
+    const { name, phoneNumber, logoUrl } = req.body;
+    const companyId = parseInt(String(id), 10);
+
+    const companies = await readCompanies();
+    const index = companies.findIndex((c) => c.id === companyId);
+    if (index === -1) {
+      return res.status(404).json({ message: "Company not found." });
+    }
+
+    let logo = companies[index].logo;
+    if (req.file) {
+      logo = getLogoPathFromFile(req.file);
+    } else if (logoUrl !== undefined && logoUrl !== "") {
+      logo = logoUrl;
+    }
+
+    const updatedCompany: CompanyData = {
+      ...companies[index],
+      name: name || companies[index].name,
+      phoneNumber: phoneNumber !== undefined ? phoneNumber : companies[index].phoneNumber,
+      companyPhone: phoneNumber !== undefined ? phoneNumber : companies[index].companyPhone,
+      logo,
+    };
+
+    companies[index] = updatedCompany;
+    await writeCompanies(companies);
+
+    res.json(updatedCompany);
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }

@@ -7,7 +7,7 @@ import type { Request, Response, NextFunction } from "express";
 import jobRoutes from "./routes/jobRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import applicantRoutes from "./routes/applicantRoutes.js";
-import { imagesDir } from "./middleware/uploadMiddleware.js";
+import { imagesDir, cvsDir } from "./middleware/uploadMiddleware.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,9 +18,12 @@ app.use(cors());
 
 app.use(express.json());
 app.use("/images", express.static(imagesDir));
+app.use("/uploads/cvs", express.static(cvsDir));
+app.use("/uploads", express.static(path.resolve(__dirname, "../../uploads")));
 
 // API routes
 app.use("/api/jobs", jobRoutes);
+app.use("/api/applications", applicantRoutes);
 app.use("/api/applicants", applicantRoutes);
 app.use("/api", authRoutes);
 
