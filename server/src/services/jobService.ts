@@ -122,3 +122,56 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
     ),
   };
 }
+
+export interface AdminJobOverviewItem {
+  id: number;
+  group: string;
+  title: string;
+  startDate: string;
+  endDate: string;
+  status: string;
+  applicants: number;
+}
+
+export async function getAdminJobOverview(): Promise<AdminJobOverviewItem[]> {
+  const [jobposts, jobproperties] = await Promise.all([
+    readTable<JobPostRow>("jobposts"),
+    readTable<JobPropertyRow>("jobproperties"),
+  ]);
+
+  let applications: any[] = [];
+  try {
+    applications = await readTable<any>("applications");
+  } catch (err) {
+    applications = [];
+  }
+
+  const now = new Date();
+
+  return jobposts.map((jp) => {
+    const titleRow = jobproperties.find(
+      (p) => p.jobPostId === jp.id && p.jobPropertyKey.toLowerCase() === "title"
+    );
+    const title = titleRow?.body || `Job Post #${jp.id}`;
+
+    const startDate = jp.startDate || jp.createdAt.split("T")[0];
+    const endDate = jp.endDate || "2026-12-31";
+
+    const end = new Date(endDate);
+    const status = now <= end ? "Active" : "Closed";
+
+    const applicantCount = applications.filter(
+      (app) => String(app.jobId) === String(jp.id)
+    ).length;
+
+    return {
+      id: jp.id,
+      group: jp.jobGroup || "Engineering",
+      title,
+      startDate,
+      endDate,
+      status,
+      applicants: applicantCount,
+    };
+  });
+}

@@ -255,47 +255,15 @@ export default function LoginPage() {
   };
 
   return (
-    <Box
-      style={{
-        backgroundColor: "#16A34A",
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "40px 20px",
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
-      {/* Decorative blurred background blobs */}
+    <Box style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      {/* Top Section – Primary color header */}
       <Box
         style={{
-          position: "absolute",
-          width: "300px",
-          height: "300px",
-          borderRadius: "50%",
-          background: "rgba(255, 255, 255, 0.15)",
-          filter: "blur(50px)",
-          top: "-50px",
-          left: "-50px",
-          pointerEvents: "none",
+          backgroundColor: "var(--color-primary-base)",
+          padding: "60px 20px 40px",
+          textAlign: "center",
         }}
-      />
-      <Box
-        style={{
-          position: "absolute",
-          width: "400px",
-          height: "400px",
-          borderRadius: "50%",
-          background: "rgba(255, 255, 255, 0.1)",
-          filter: "blur(60px)",
-          bottom: "-100px",
-          right: "-100px",
-          pointerEvents: "none",
-        }}
-      />
-
-      <Container size={420} my={40} style={{ position: "relative", zIndex: 1 }}>
+      >
         <Title
           ta="center"
           style={{
@@ -306,22 +274,29 @@ export default function LoginPage() {
         >
           Welcome Back, Admin!
         </Title>
-        <Text size="sm" ta="center" mt={5} style={{ color: "#DCFCE7" }}>
+        <Text size="sm" ta="center" mt={5} style={{ color: "rgba(255,255,255,0.8)" }}>
           Job Portal Administration Console
         </Text>
+      </Box>
 
+      {/* Bottom Section – Form */}
+      <Box
+        style={{
+          backgroundColor: "var(--color-bg-page)",
+          flex: 1,
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "center",
+          padding: "40px 20px 60px",
+        }}
+      >
+      <Container size={420} style={{ width: "100%" }}>
         <Paper
           withBorder
-          shadow="xl"
-          p={30}
-          mt={30}
+          shadow="sm"
           radius="md"
-          style={{
-            backgroundColor: "rgba(255, 255, 255, 0.8)",
-            backdropFilter: "blur(12px)",
-            WebkitBackdropFilter: "blur(12px)",
-            border: "1px solid rgba(255, 255, 255, 0.4)",
-          }}
+          className="card-paper"
+          mt={0}
         >
           {errors.general && (
             <Alert color="red" title="Login Failed" mb={20} radius="md">
@@ -425,18 +400,14 @@ export default function LoginPage() {
               fullWidth
               mt="xl"
               loading={loading}
-              style={{
-                backgroundColor: "#16A34A",
-                transition: "background-color 0.2s ease",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#15803D")}
-              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#16A34A")}
+              className="btn-primary"
             >
               Sign In
             </Button>
           </form>
         </Paper>
       </Container>
+      </Box>
 
       {/* Forgot Password Modal */}
       <Modal

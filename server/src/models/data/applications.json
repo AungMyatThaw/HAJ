@@ -1,0 +1,13 @@
+[
+  {
+    "id": 1,
+    "jobId": "2",
+    "name": "Jane Doe",
+    "email": "jane@gmail.com",
+    "phone": "959962022779",
+    "gender": "male",
+    "age": "22",
+    "cvPath": "/uploads/cvs/cv-1785924456671.pdf",
+    "appliedAt": "2026-08-05T10:07:36.682Z"
+  }
+]

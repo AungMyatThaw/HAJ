@@ -80,17 +80,7 @@ function Jobs() {
         <Container size="lg" h="100%">
           <Group h="100%" justify="space-between">
             <Group>
-              <Box
-                component="span"
-                style={{
-                  backgroundColor: "var(--mantine-color-green-filled)",
-                  color: "white",
-                  padding: "4px 8px",
-                  borderRadius: "4px",
-                  fontWeight: 800,
-                  fontSize: "1.2rem",
-                }}
-              >
+              <Box component="span" className="badge-brand">
                 J
               </Box>
               <Text fw={800} size="xl" style={{ letterSpacing: "-0.5px" }}>
@@ -99,13 +89,39 @@ function Jobs() {
             </Group>
             
             <Group gap="xl" visibleFrom="sm">
-              <Anchor component="button" size="sm" fw={500} c="dimmed">Home</Anchor>
-              <Anchor component="button" size="sm" fw={500} c="dimmed">About</Anchor>
-              <Anchor component="button" size="sm" fw={500} c="dimmed">Companies</Anchor>
+              <Anchor 
+                component="button" 
+                size="sm" 
+                underline="never"
+                className="nav-link"
+                onClick={() => navigate("/")}
+              >
+                Home
+              </Anchor>
+              <Anchor 
+                component="button" 
+                size="sm" 
+                underline="never"
+                className="nav-link"
+              >
+                About
+              </Anchor>
+              <Anchor 
+                component="button" 
+                size="sm" 
+                underline="never"
+                className="nav-link"
+              >
+                Companies
+              </Anchor>
             </Group>
 
             <Group gap="md">
-              <Button variant="filled" color="green" size="sm" radius="md" onClick={() => navigate("/")}>
+              <Button 
+                size="sm" 
+                className="btn-primary"
+                onClick={() => navigate("/")}
+              >
                 Browse Jobs
               </Button>
             </Group>
@@ -130,7 +146,11 @@ function Jobs() {
         >
           <Container size="md">
             <Stack align="center" gap="lg">
-              <Badge color="green.4" variant="filled" size="lg" radius="sm">
+              <Badge 
+                size="lg" 
+                radius="sm" 
+                className="badge-transform"
+              >
                 TRANSFORM YOUR CAREER
               </Badge>
               <Title order={1} c="white" ta="center" size={rem(48)} fw={900}>
@@ -156,7 +176,7 @@ function Jobs() {
                     }}
                   />
                   <Divider orientation="vertical" />
-                  <Button color="green" radius="md" size="md" px="xl">
+                  <Button className="btn-primary" size="md" px="xl">
                     Search
                   </Button>
                 </Group>
@@ -169,8 +189,8 @@ function Jobs() {
           {/* Filters & Info Row */}
           <Group justify="space-between" mb="xl">
             <Stack gap={4}>
-              <Title order={2} size="h3">Featured Opportunities</Title>
-              <Text size="sm" c="dimmed">
+              <Title order={2} size="h3" className="text-heading-secondary">Featured Opportunities</Title>
+              <Text size="sm" className="text-dimmed">
                 Showing {filteredJobs.length} active job postings
               </Text>
             </Stack>
@@ -197,17 +217,17 @@ function Jobs() {
 
           {/* Job Grid */}
           {pagedJobs.length > 0 ? (
-            <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="xl">
+            <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg">
               {pagedJobs.map((job) => (
                 <Card 
                   key={job.id} 
                   shadow="sm" 
-                  padding="xl" 
-                  radius="lg" 
+                  radius="md" 
                   withBorder
+                  className="card-white"
                   style={{
                     transition: 'transform 200ms ease, box-shadow 200ms ease',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.transform = 'translateY(-5px)';
@@ -226,16 +246,16 @@ function Jobs() {
                         {job.type}
                     </Badge>
 
-                    <Text size="xs" c="dimmed" fw={500}>
+                    <Text size="xs" className="text-dimmed" fw={500}>
                         2h ago
                     </Text>
                     </Group>
 
-                    <Title order={3} size="h4" mb={4}>
+                    <Title order={3} size="h4" mb={4} className="text-heading-primary">
                     {job.title}
                     </Title>
 
-                    <Text size="sm" c="green" fw={700} mb="md">
+                    <Text size="sm" c="#16A34A" fw={700} mb="md">
                     {job.company}
                     </Text>
 
@@ -244,18 +264,18 @@ function Jobs() {
                     <Stack gap="xs" mb="xl">
                       <Group gap="xs">
                         <IconMapPin size={16} color="var(--mantine-color-dimmed)" />
-                        <Text size="sm" c="dimmed">
+                        <Text size="sm" className="text-body">
                           {job.location}
                         </Text>
                       </Group>
 
                       <Group gap="xs">
                         <IconCurrencyDollar size={16} color="var(--mantine-color-dark-4)" />
-                        <Text size="sm" fw={600} c="dark">
+                        <Text size="sm" fw={600} className="text-heading-primary">
                           ${job.salaryMin?.toLocaleString() ?? "N/A"} - ${job.salaryMax?.toLocaleString() ?? "N/A"}
                         </Text>
 
-                        <Text size="xs" c="dimmed">
+                        <Text size="xs" className="text-dimmed">
                           {job.type === "Full-time" ? "/ year" : "/ hour"}
                         </Text>
                       </Group>
@@ -263,9 +283,7 @@ function Jobs() {
 
                   <Button 
                     fullWidth 
-                    variant="light" 
-                    color="green" 
-                    radius="md"
+                    className="btn-primary"
                     onClick={() => navigate(`/jobs/${job.id}`)}
                   >
                     View Details
@@ -312,7 +330,7 @@ function Jobs() {
                 <Box
                   component="span"
                   style={{
-                    backgroundColor: "var(--mantine-color-green-filled)",
+                    backgroundColor: "#16A34A",
                     color: "white",
                     padding: "4px 8px",
                     borderRadius: "4px",

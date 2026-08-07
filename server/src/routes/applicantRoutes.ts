@@ -1,8 +1,9 @@
 import express from "express";
-import { storeApplicant } from "../controllers/applicantController.js";
+import { storeApplicant, getApplicantsByJob } from "../controllers/applicantController.js";
 
 const router = express.Router();
 
 router.post("/", storeApplicant);
+router.get("/job/:jobId", getApplicantsByJob);
 
 export default router;

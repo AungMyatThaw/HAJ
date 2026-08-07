@@ -18,6 +18,7 @@ app.use(cors());
 
 app.use(express.json());
 app.use("/images", express.static(imagesDir));
+app.use("/uploads", express.static(path.resolve(__dirname, "../../uploads")));
 
 // API routes
 app.use("/api/jobs", jobRoutes);
