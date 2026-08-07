@@ -133,21 +133,15 @@ function JobDetails() {
           {/* Header Card */}
           <Paper shadow="sm" radius="md" withBorder className="card-paper">
             <Group justify="space-between">
-              <Group>
-                <Avatar size="60" color="green" radius="md" src={job.logo ?? undefined}>
-                  {companyName.slice(0, 2).toUpperCase()}
-                </Avatar>
+           
+              {/* Removed avatar */}
+              <div>
+                <Title order={1}>{job.title}</Title>
+                <Text c="dimmed">{companyName}</Text>
+              </div>
 
-                <div>
-                  <Title order={1} className="text-heading-primary">{job.title}</Title>
-                  <Text c="#16A34A" fw={600}>{companyName}</Text>
-                </div>
-              </Group>
 
-              <Button 
-                size="md" 
-                className="btn-primary"
-              >
+              <Button size="sm" color="green" radius="md" onClick ={() => navigate(`/jobs/${id}/apply`)}>
                 Apply Now
               </Button>
             </Group>

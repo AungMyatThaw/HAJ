@@ -22,7 +22,7 @@ app.use("/uploads", express.static(path.resolve(__dirname, "../../uploads")));
 
 // API routes
 app.use("/api/jobs", jobRoutes);
-app.use("/api/applicants", applicantRoutes);
+app.use("/api/applications", applicantRoutes);
 app.use("/api", authRoutes);
 
 app.get("/test", (_req: Request, res: Response) => {
