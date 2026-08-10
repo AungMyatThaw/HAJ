@@ -1,6 +1,20 @@
 import type { Request, Response } from "express";
-import { getJobs, getJobById, getAdminJobOverview } from "../services/jobService.js";
 import { handleError } from "../utils/errorResponse.js";
+import { getJobs, getJobById, getAdminJobOverview, updateJob } from "../services/jobService.js";
+
+
+export async function updateJobController(req: Request, res: Response) {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const updated = await updateJob(id, req.body);
+    if (!updated) {
+      return res.status(404).json({ message: "Job not found" });
+    }
+    res.json(updated);
+  } catch (error) {
+    handleError(res, error);
+  }
+}
 
 export async function getAllJobs(req: Request, res: Response) {
   try {
@@ -19,6 +33,8 @@ export async function getJobOverview(req: Request, res: Response) {
     handleError(res, error);
   }
 }
+
+
 
 export async function getJob(req: Request, res: Response) {
   try {

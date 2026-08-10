@@ -1,5 +1,20 @@
 [
-  { "jobPostId": 1, "salaryMin": 400000, "salaryMax": 600000, "salaryType": "monthly" },
-  { "jobPostId": 2, "salaryMin": 500000, "salaryMax": 700000, "salaryType": "monthly" },
-  { "jobPostId": 3, "salaryMin": 600000, "salaryMax": 800000, "salaryType": "monthly" }
+  {
+    "jobPostId": 1,
+    "salaryMin": 400000,
+    "salaryMax": 600000,
+    "salaryType": "monthly"
+  },
+  {
+    "jobPostId": 2,
+    "salaryMin": 500000,
+    "salaryMax": 700000,
+    "salaryType": "monthly"
+  },
+  {
+    "jobPostId": 3,
+    "salaryMin": 600000,
+    "salaryMax": 800000,
+    "salaryType": "monthly"
+  }
 ]
