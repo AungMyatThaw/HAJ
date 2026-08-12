@@ -224,9 +224,21 @@ export default function DashboardPage() {
 
         {/* Job Management Table Card */}
         <Paper withBorder radius="md" className="card-paper" p={30} mt={30} style={{ width: "100%" }}>
-          <Title order={4} mb={15} className="text-h6 text-heading-primary">
-            Job Posts Overview
-          </Title>
+          <Group justify="space-between" mb={15}>
+            <Title order={4} className="text-h6 text-heading-primary">
+              Job Posts Overview
+            </Title>
+            <Button
+              variant="outline"
+              color="green"
+              size="xs"
+              onClick={() => navigate("/admin/jobs")}
+            >
+              Cards View
+            </Button>
+          </Group>
+
+          
           <Divider mb={20} />
 
           <Table.ScrollContainer minWidth={700}>
@@ -240,6 +252,7 @@ export default function DashboardPage() {
                   <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">End Date</Table.Th>
                   <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">Status</Table.Th>
                   <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">Applicants</Table.Th>
+                  <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">Actions</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -256,15 +269,27 @@ export default function DashboardPage() {
                           {job.status}
                         </Badge>
                       </Table.Td>
-                      <Table.Td className="text-p" style={{ fontWeight: 600 }}>
+                      <Table.Td className="text-p">
+                        <Group gap="xs" wrap="nowrap">
+                          <Button
+                            variant="subtle"
+                            color="blue"
+                            size="compact-sm"
+                            onClick={() => navigate(`/admin/jobs/${job.id}/applicants`)}
+                            style={{ textDecoration: "underline" }}
+                          >
+                            {job.applicants} {job.applicants === 1 ? "applicant" : "applicants"}
+                          </Button>
+                        </Group>
+                      </Table.Td>
+                      <Table.Td>
                         <Button
-                          variant="subtle"
-                          color="blue"
-                          size="compact-sm"
-                          onClick={() => navigate(`/admin/jobs/${job.id}/applicants`)}
-                          style={{ textDecoration: "underline" }}
-                        >
-                          {job.applicants} {job.applicants === 1 ? "applicant" : "applicants"}
+                            variant="light"
+                            color="green"
+                            size="compact-sm"
+                            onClick={() => navigate(`/admin/jobs/${job.id}/edit`)}
+                          >
+                            Edit
                         </Button>
                       </Table.Td>
                     </Table.Tr>
