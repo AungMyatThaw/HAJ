@@ -32,6 +32,42 @@ interface FormErrors {
   general?: string | null;
 }
 
+interface ApplyFormValues {
+  name: string;
+  email: string;
+  phone: string;
+  gender: string;
+  age: string;
+  termsAccepted: boolean;
+  cvFile: File | null;
+}
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateForm(values: ApplyFormValues): FormErrors {
+  const errors: FormErrors = {};
+
+  const trimmedName = values.name.trim();
+  const trimmedEmail = values.email.trim();
+  const trimmedPhone = values.phone.trim();
+
+  if (!trimmedName) errors.name = "Full name is required.";
+
+  if (!trimmedEmail) {
+    errors.email = "Email address is required.";
+  } else if (!EMAIL_REGEX.test(trimmedEmail)) {
+    errors.email = "Please enter a valid email address.";
+  }
+
+  if (!trimmedPhone) errors.phone = "Phone number is required.";
+  if (!values.gender) errors.gender = "Please select a gender";
+  if (!values.age.trim()) errors.age = "Age is required";
+  if (!values.termsAccepted) errors.terms = "You must accept the terms and conditions to continue.";
+  if (values.termsAccepted && !values.cvFile) errors.cv = "Please upload your CV.";
+
+  return errors;
+}
+
 function ApplyJob() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -52,28 +88,24 @@ function ApplyJob() {
     e.preventDefault();
     setErrors({});
 
-    const trimmedName = name.trim();
-    const trimmedEmail = email.trim();
-    const trimmedPhone = phone.trim();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    const clientErrors: FormErrors = {};
-    if (!trimmedName) clientErrors.name = "Full name is required.";
-    if (!trimmedEmail) {
-      clientErrors.email = "Email address is required.";
-    } else if (!emailRegex.test(trimmedEmail)) {
-      clientErrors.email = "Please enter a valid email address.";
-    }
-    if (!trimmedPhone) clientErrors.phone = "Phone number is required.";
-    if (!gender) clientErrors.gender = "Please select a gender"
-    if (!age.trim())clientErrors.age = "Age is required"
-    if (!termsAccepted) clientErrors.terms = "You must accept the terms and conditions to continue.";
-    if (termsAccepted && !cvFile) clientErrors.cv = "Please upload your CV.";
+    const clientErrors = validateForm({
+      name,
+      email,
+      phone,
+      gender,
+      age,
+      termsAccepted,
+      cvFile,
+    });
 
     if (Object.keys(clientErrors).length > 0) {
       setErrors(clientErrors);
       return;
     }
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedPhone = phone.trim();
 
     setSubmitting(true);
     try {
@@ -97,8 +129,9 @@ function ApplyJob() {
       }
 
       setSubmitted(true);
-    } catch (err: any) {
-      setErrors({ general: err.message || "Something went wrong. Please try again." });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Something went wrong. Please try again.";
+      setErrors({ general: message });
     } finally {
       setSubmitting(false);
     }
@@ -328,21 +361,21 @@ function ApplyJob() {
                   />
 
                   <FileInput
-  size="sm"
-  label="Upload CV"
-  placeholder={termsAccepted ? "Choose a file (PDF, DOC, DOCX)" : "Accept the terms above to enable upload"}
-  leftSection={<IconUpload size={16} color="var(--mantine-color-gray-6)" />}
-  accept=".pdf,.doc,.docx"
-  value={cvFile}
-  onChange={(file) => {
-    setCvFile(file);
-    if (errors.cv) setErrors({ ...errors, cv: null });
-  }}
-  error={errors.cv}
-  disabled={!termsAccepted}
-  required
-  clearable
-/>
+                    size="sm"
+                    label="Upload CV"
+                    placeholder={termsAccepted ? "Choose a file (PDF, DOC, DOCX)" : "Accept the terms above to enable upload"}
+                    leftSection={<IconUpload size={16} color="var(--mantine-color-gray-6)" />}
+                    accept=".pdf,.doc,.docx"
+                    value={cvFile}
+                    onChange={(file) => {
+                      setCvFile(file);
+                      if (errors.cv) setErrors({ ...errors, cv: null });
+                    }}
+                    error={errors.cv}
+                    disabled={!termsAccepted}
+                    required
+                    clearable
+                  />
 
                   <Button
                     type="submit"

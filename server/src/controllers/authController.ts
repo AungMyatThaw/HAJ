@@ -2,6 +2,7 @@ import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import type { Request, Response } from "express";
+import { handleError } from "../utils/errorResponse.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -62,12 +63,12 @@ function getLogoPathFromFile(file?: Express.Multer.File): string {
 }
 
 // GET /companies
-export async function getCompanies(_req: Request, res: Response): Promise<void> {
+export async function getCompanies(_req: Request, res: Response): Promise<void | Response> {
   try {
     const companies = await readCompanies();
     res.json(companies);
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
+  } catch (error) {
+    return handleError(res, error);
   }
 }
 
@@ -92,9 +93,9 @@ export async function createCompany(req: Request, res: Response): Promise<void |
     await writeCompanies(companies);
 
     res.status(201).json(newCompany);
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
-  }
+} catch (error) {
+  return handleError(res, error);
+}
 }
 
 // PUT /companies/:id
@@ -129,21 +130,21 @@ export async function updateCompany(req: Request, res: Response): Promise<void |
     await writeCompanies(companies);
 
     res.json(updatedCompany);
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
-  }
+} catch (error) {
+  return handleError(res, error);
+}
 }
 
 // GET /admins
-export async function getAdmins(_req: Request, res: Response): Promise<void> {
+export async function getAdmins(_req: Request, res: Response): Promise<void | Response> {
   try {
     const admins = await readAdmins();
     // Exclude passwordHash in output for safety
     const safeAdmins = admins.map(({ passwordHash, ...rest }) => rest);
     res.json(safeAdmins);
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
-  }
+} catch (error) {
+  return handleError(res, error);
+}
 }
 
 // POST /admins (Handles Admin Registration)
@@ -255,9 +256,9 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       message: "Admin registered successfully.",
       admin: safeAdmin,
     });
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
-  }
+} catch (error) {
+  return handleError(res, error);
+}
 }
 
 // POST /login
@@ -289,9 +290,9 @@ export async function loginAdmin(req: Request, res: Response): Promise<void | Re
       message: "Login successful.",
       admin: safeAdmin,
     });
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
-  }
+} catch (error) {
+  return handleError(res, error);
+}
 }
 
 // POST /forgot-password
@@ -322,9 +323,9 @@ export async function forgotPassword(req: Request, res: Response): Promise<void 
       email: admin.email,
       username: admin.username,
     });
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
-  }
+} catch (error) {
+  return handleError(res, error);
+}
 }
 
 // POST /reset-password
@@ -359,7 +360,7 @@ export async function resetPassword(req: Request, res: Response): Promise<void |
       success: true,
       message: "Password reset successful.",
     });
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
-  }
+} catch (error) {
+  return handleError(res, error);
+}
 }

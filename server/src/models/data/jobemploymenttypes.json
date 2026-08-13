@@ -13,5 +13,33 @@
     "id": 3,
     "jobPostId": 3,
     "name": "Part-time"
+  },
+  {
+    "jobPostId": 4,
+    "name": "permanent"
+  },
+  {
+    "jobPostId": 5,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 6,
+    "name": ""
+  },
+  {
+    "jobPostId": 7,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 8,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 9,
+    "name": ""
+  },
+  {
+    "jobPostId": 10,
+    "name": ""
   }
 ]

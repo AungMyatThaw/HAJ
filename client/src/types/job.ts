@@ -1,6 +1,9 @@
 export interface JobPostRow {
   id: number;
   companyId: number;
+  jobGroup?: string;
+  startDate?: string;
+  endDate?: string;
   createdAt: string;
 }
 
@@ -49,6 +52,7 @@ export interface JobListItem {
   companyPhone?: string | null;
   companyURL?: string | null;
   location: string | null;
+  jobGroup: string | null;
   salaryMin: number | null;
   salaryMax: number | null;
   type: string | null;
@@ -64,3 +68,21 @@ export type JobDetail = Omit<JobListItem, "title"> & {
   companyPhone?: string | null;
   createdAt: string;
 };
+
+export interface SkillcategoryRow {
+  id: number;
+  name: string;
+}
+
+export interface SkillKeyRow {
+  id: number;
+  skillCategoryId: number;
+  name: string;
+}
+
+export interface SkillSetRow {
+  id: number;
+  jobPostId: number;
+  skillKeyId: number;
+  importanceLevel: string;
+}

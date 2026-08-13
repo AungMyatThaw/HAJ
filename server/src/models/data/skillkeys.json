@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "skillCategoryId": 1,
+    "name": "react"
+  },
+  {
+    "id": 2,
+    "skillCategoryId": 1,
+    "name": "css"
+  },
+  {
+    "id": 3,
+    "skillCategoryId": 2,
+    "name": "node.js"
+  },
+  {
+    "id": 4,
+    "skillCategoryId": 2,
+    "name": "express"
+  },
+  {
+    "id": 5,
+    "skillCategoryId": 3,
+    "name": "mysql"
+  },
+  {
+    "id": 6,
+    "skillCategoryId": 3,
+    "name": "graphs"
+  }
+]

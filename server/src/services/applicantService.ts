@@ -89,3 +89,5 @@ export async function createApplicant(req: Request) {
 
   return newApplication;
 }
+
+

@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "jobPostId": 4,
+    "skillKeyId": 1,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 2,
+    "jobPostId": 5,
+    "skillKeyId": 3,
+    "importanceLevel": "Nice-to-have"
+  },
+  {
+    "id": 3,
+    "jobPostId": 6,
+    "skillKeyId": 6,
+    "importanceLevel": "Nice-to-have"
+  },
+  {
+    "id": 4,
+    "jobPostId": 8,
+    "skillKeyId": 1,
+    "importanceLevel": ""
+  },
+  {
+    "id": 5,
+    "jobPostId": 8,
+    "skillKeyId": 2,
+    "importanceLevel": ""
+  }
+]

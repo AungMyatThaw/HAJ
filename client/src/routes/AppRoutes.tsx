@@ -13,7 +13,7 @@ import DashboardPage from "../pages/DashboardPage";
 import ApplicantsPage from "../pages/ApplicantsPage";
 import AdminJobs from "../pages/AdminJobs";
 import AdminJobDetails from "../pages/AdminJobDetails";
-
+import AdminJobCreate from "../pages/AdminJobCreate";
 function AppRoutes(){
 
     return (
@@ -56,6 +56,10 @@ function AppRoutes(){
                 <Route 
                     path="/admin/jobs/:id/edit"
                     element={<AdminJobDetails />}
+                />
+                <Route
+                    path="/admin/jobs/new"
+                    element={<AdminJobCreate/>}
                 />
 
             </Routes>

@@ -8,6 +8,7 @@ import jobRoutes from "./routes/jobRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import applicantRoutes from "./routes/applicantRoutes.js";
 import { imagesDir, cvsDir } from "./middleware/uploadMiddleware.js";
+import skillRoutes from "./routes/skillRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -42,4 +43,5 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ message: err.message || "Internal server error" });
 });
 
+app.use("/api/skills", skillRoutes);
 export default app;

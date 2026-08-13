@@ -26,7 +26,6 @@ import type { JobListItem } from "../types/job";
 import { IconMapPin, IconCurrencyDollar } from "@tabler/icons-react";
 
 const PAGE_SIZE = 9;
-const FILTERS = ["All", "Frontend", "Backend", "Full-stack"];
 
 function Jobs() {
   const navigate = useNavigate();
@@ -44,6 +43,15 @@ function Jobs() {
         .catch((error) => console.log(error));
     }, []);
 
+  // Derive filter chips dynamically from actual job data instead of a hardcoded list
+  const FILTERS = useMemo(() => {
+    const groups = new Set<string>();
+    jobs.forEach((job) => {
+      if (job.jobGroup) groups.add(job.jobGroup);
+    });
+    return ["All", ...Array.from(groups).sort()];
+  }, [jobs]);
+
   const filteredJobs = useMemo(() => {
     return jobs.filter((job) => {
       const title = job.title ?? "";
@@ -51,8 +59,7 @@ function Jobs() {
         .toLowerCase()
         .includes(search.trim().toLowerCase());
       const matchesFilter =
-        activeFilter === "All" ||
-        title.toLowerCase().includes(activeFilter.toLowerCase());
+        activeFilter === "All" || job.jobGroup === activeFilter;
       return matchesSearch && matchesFilter;
     });
   }, [jobs, search, activeFilter]);

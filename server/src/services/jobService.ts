@@ -9,7 +9,14 @@ import type {
   JobEmploymentTypeRow,
   JobListItem,
   JobDetail,
+  SkillKeyRow,
+  SkillSetRow,
 } from "../types/job.js";
+
+interface ApplicationRow {
+  jobId: string | number;
+  [key: string]: unknown;
+}
 
 export async function updateJob(
   id: string | number,
@@ -184,6 +191,7 @@ export async function getJobs(): Promise<JobListItem[]> {
       description: descRow?.body ?? null,
       company: company?.name ?? null,
       location: location?.address ?? null,
+      jobGroup: jp.jobGroup ?? null,
       salaryMin: salary?.salaryMin ?? null,
       salaryMax: salary?.salaryMax ?? null,
       type: employmentType?.name ?? null,
@@ -243,6 +251,7 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
     logo: company?.logo ?? null,
     companyPhone: company?.companyPhone ?? null,
     location: location?.address ?? null,
+    jobGroup: jp.jobGroup ?? null,
     salaryMin: salary?.salaryMin ?? null,
     salaryMax: salary?.salaryMax ?? null,
     salaryType: salary?.salaryType ?? null,
@@ -272,9 +281,9 @@ export async function getAdminJobOverview(): Promise<AdminJobOverviewItem[]> {
     readTable<JobPropertyRow>("jobproperties"),
   ]);
 
-  let applications: any[] = [];
+  let applications: ApplicationRow[] = [];
   try {
-    applications = await readTable<any>("applications");
+    applications = await readTable<ApplicationRow>("applications");
   } catch (err) {
     applications = [];
   }
@@ -307,4 +316,184 @@ export async function getAdminJobOverview(): Promise<AdminJobOverviewItem[]> {
       applicants: applicantCount,
     };
   });
+}
+///For create new job posts
+
+export interface CreateJobPayload {
+  title: string;
+  company: string;
+  location: string;
+  type: string;
+  jobGroup: string;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryType: string;
+  description: string;
+  properties: { jobPropertyKey: string; body: string }[];
+  skills: {
+    mode: "new" | "existing";
+    categoryId: number | null;
+    newKeyName: string;
+    existingKeyId: number | null;
+    importanceLevel: string;
+  }[];
+}
+
+export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
+  const [
+    jobposts,
+    companies,
+    locations,
+    joblocations,
+    jobsalaries,
+    jobproperties,
+    jobemploymenttypes,
+    skillkeys,
+    skillsets,
+  ] = await Promise.all([
+    readTable<JobPostRow>("jobposts"),
+    readTable<CompanyRow>("companies"),
+    readTable<LocationRow>("locations"),
+    readTable<JobLocationRow>("joblocations"),
+    readTable<JobSalaryRow>("jobsalaries"),
+    readTable<JobPropertyRow>("jobproperties"),
+    readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
+    readTable<SkillKeyRow>("skillkeys"),
+    readTable<SkillSetRow>("skillsets"),
+  ]);
+
+  // 1. Resolve or create company
+  let companyRow = companies.find(
+    (c) => c.name.toLowerCase() === data.company.trim().toLowerCase()
+  );
+  if (!companyRow) {
+    const newCompanyId =
+      companies.length > 0 ? Math.max(...companies.map((c) => c.id)) + 1 : 1;
+    companyRow = {
+      id: newCompanyId,
+      name: data.company.trim(),
+      logo: "",
+      companyPhone: "",
+    };
+    companies.push(companyRow);
+  }
+
+  // 2. Resolve or create location
+  let locationRow = locations.find(
+    (l) => l.address.toLowerCase() === data.location.trim().toLowerCase()
+  );
+  if (!locationRow) {
+    const newLocationId =
+      locations.length > 0 ? Math.max(...locations.map((l) => l.id)) + 1 : 1;
+    locationRow = { id: newLocationId, address: data.location.trim() };
+    locations.push(locationRow);
+  }
+
+  // 3. Create jobposts row
+  const newJobId =
+    jobposts.length > 0 ? Math.max(...jobposts.map((j) => j.id)) + 1 : 1;
+  const newJobPost: JobPostRow = {
+    id: newJobId,
+    companyId: companyRow.id,
+    jobGroup: data.jobGroup,
+    createdAt: new Date().toISOString(),
+  };
+  jobposts.push(newJobPost);
+
+  // 4. Link location
+  joblocations.push({ jobPostId: newJobId, locationId: locationRow.id });
+
+  // 5. Salary
+  jobsalaries.push({
+    jobPostId: newJobId,
+    salaryMin: data.salaryMin ?? 0,
+    salaryMax: data.salaryMax ?? 0,
+    salaryType: data.salaryType,
+  });
+
+  // 6. Employment type
+  jobemploymenttypes.push({ jobPostId: newJobId, name: data.type });
+
+  // 7. Title + description + sections (all jobproperties)
+  const nextPropertyId = () =>
+    jobproperties.length > 0
+      ? Math.max(...jobproperties.map((p) => p.id)) + 1
+      : 1;
+
+  jobproperties.push({
+    id: nextPropertyId(),
+    jobPostId: newJobId,
+    jobPropertyKey: "title",
+    body: data.title,
+  });
+  jobproperties.push({
+    id: nextPropertyId(),
+    jobPostId: newJobId,
+    jobPropertyKey: "description",
+    body: data.description,
+  });
+  for (const section of data.properties) {
+    jobproperties.push({
+      id: nextPropertyId(),
+      jobPostId: newJobId,
+      jobPropertyKey: section.jobPropertyKey,
+      body: section.body,
+    });
+  }
+
+  // 8. Skills
+  const nextSkillKeyId = () =>
+    skillkeys.length > 0 ? Math.max(...skillkeys.map((k) => k.id)) + 1 : 1;
+  const nextSkillSetId = () =>
+    skillsets.length > 0 ? Math.max(...skillsets.map((s) => s.id)) + 1 : 1;
+
+  for (const skill of data.skills) {
+    let skillKeyId: number | null = null;
+
+    if (skill.mode === "new" && skill.newKeyName && skill.categoryId) {
+      const existing = skillkeys.find(
+        (k) =>
+          k.name.toLowerCase() === skill.newKeyName.toLowerCase() &&
+          k.skillCategoryId === skill.categoryId
+      );
+      if (existing) {
+        skillKeyId = existing.id;
+      } else {
+        const newKey: SkillKeyRow = {
+          id: nextSkillKeyId(),
+          skillCategoryId: skill.categoryId,
+          name: skill.newKeyName.toLowerCase(),
+        };
+        skillkeys.push(newKey);
+        skillKeyId = newKey.id;
+      }
+    } else if (skill.mode === "existing" && skill.existingKeyId) {
+      skillKeyId = skill.existingKeyId;
+    }
+
+    if (skillKeyId !== null) {
+      skillsets.push({
+        id: nextSkillSetId(),
+        jobPostId: newJobId,
+        skillKeyId,
+        importanceLevel: skill.importanceLevel,
+      });
+    }
+  }
+
+  await Promise.all([
+    writeTable("jobposts", jobposts),
+    writeTable("companies", companies),
+    writeTable("locations", locations),
+    writeTable("joblocations", joblocations),
+    writeTable("jobsalaries", jobsalaries),
+    writeTable("jobemploymenttypes", jobemploymenttypes),
+    writeTable("jobproperties", jobproperties),
+    writeTable("skillkeys", skillkeys),
+    writeTable("skillsets", skillsets),
+  ]);
+
+  const created = await getJobById(newJobId);
+  if (!created) throw new Error("Failed to load newly created job.");
+  return created;
 }

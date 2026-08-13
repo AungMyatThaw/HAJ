@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
-import { getJobs, getJobById, getAdminJobOverview, updateJob } from "../services/jobService.js";
+import { getJobs, getJobById, getAdminJobOverview, updateJob, createJob } from "../services/jobService.js";
 
 
 export async function updateJobController(req: Request, res: Response) {
@@ -48,4 +48,13 @@ export async function getJob(req: Request, res: Response) {
     handleError(res, error);
   }
 }
-
+/// For creating new job post
+export async function createJobController(req: Request, res: Response){
+  try{
+    const created = await createJob(req.body);
+    res.status(201).json(created);
+  }
+  catch(error){
+    handleError(res, error);
+  }
+}

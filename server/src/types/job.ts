@@ -52,6 +52,7 @@ export interface JobListItem {
   companyPhone?: string | null;  
   companyURL?: string | null;    
   location: string | null;
+  jobGroup: string | null;
   salaryMin: number | null;
   salaryMax: number | null;
   type: string | null;
@@ -67,3 +68,20 @@ export interface JobDetail extends Omit<JobListItem, "title"> {
   createdAt: string;
 }
 
+export interface SkillcategoryRow {
+  id: number;
+  name: string;
+}
+
+export interface SkillKeyRow {
+  id: number;
+  skillCategoryId: number;
+  name: string;
+}
+
+export interface SkillSetRow {
+  id: number;
+  jobPostId: number;
+  skillKeyId: number;
+  importanceLevel: string;
+}
