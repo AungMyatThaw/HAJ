@@ -11,11 +11,32 @@ import type {
   JobDetail,
   SkillKeyRow,
   SkillSetRow,
+  SkillcategoryRow,
 } from "../types/job.js";
 
 interface ApplicationRow {
   jobId: string | number;
   [key: string]: unknown;
+}
+
+// Shared helper: resolve the unique skill category names used by a given job,
+// via skillsets -> skillkeys -> skillcategories. Used by both getJobs and getJobById
+
+function getSkillCategoriesForJob(
+  jobPostId: number,
+  skillsets: SkillSetRow[],
+  skillkeys: SkillKeyRow[],
+  skillcategories: SkillcategoryRow[]
+): string[] {
+  const jobSkillSets = skillsets.filter((ss) => ss.jobPostId === jobPostId);
+  const categoryNames = new Set<string>();
+  for (const ss of jobSkillSets) {
+    const key = skillkeys.find((k) => k.id === ss.skillKeyId);
+    if (!key) continue;
+    const category = skillcategories.find((c) => c.id === key.skillCategoryId);
+    if (category) categoryNames.add(category.name);
+  }
+  return Array.from(categoryNames);
 }
 
 export async function updateJob(
@@ -158,6 +179,9 @@ export async function getJobs(): Promise<JobListItem[]> {
     jobsalaries,
     jobproperties,
     jobemploymenttypes,
+    skillsets,
+    skillkeys,
+    skillcategories,
   ] = await Promise.all([
     readTable<JobPostRow>("jobposts"),
     readTable<CompanyRow>("companies"),
@@ -166,6 +190,9 @@ export async function getJobs(): Promise<JobListItem[]> {
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
+    readTable<SkillSetRow>("skillsets"),
+    readTable<SkillKeyRow>("skillkeys"),
+    readTable<SkillcategoryRow>("skillcategories"),
   ]);
 
   return jobposts.map((jp) => {
@@ -185,6 +212,13 @@ export async function getJobs(): Promise<JobListItem[]> {
       (et) => et.jobPostId === jp.id
     );
 
+    const skillCategories = getSkillCategoriesForJob(
+      jp.id,
+      skillsets,
+      skillkeys,
+      skillcategories
+    );
+
     return {
       id: jp.id,
       title: titleRow?.body ?? null,
@@ -192,6 +226,7 @@ export async function getJobs(): Promise<JobListItem[]> {
       company: company?.name ?? null,
       location: location?.address ?? null,
       jobGroup: jp.jobGroup ?? null,
+      skillCategories,
       salaryMin: salary?.salaryMin ?? null,
       salaryMax: salary?.salaryMax ?? null,
       type: employmentType?.name ?? null,
@@ -211,6 +246,9 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
     jobsalaries,
     jobproperties,
     jobemploymenttypes,
+    skillsets,
+    skillkeys,
+    skillcategories,
   ] = await Promise.all([
     readTable<JobPostRow>("jobposts"),
     readTable<CompanyRow>("companies"),
@@ -219,6 +257,9 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
+    readTable<SkillSetRow>("skillsets"),
+    readTable<SkillKeyRow>("skillkeys"),
+    readTable<SkillcategoryRow>("skillcategories"),
   ]);
 
   const jp = jobposts.find((j) => j.id === jobId);
@@ -234,6 +275,13 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
     (et) => et.jobPostId === jp.id
   );
 
+  const skillCategories = getSkillCategoriesForJob(
+    jp.id,
+    skillsets,
+    skillkeys,
+    skillcategories
+  );
+
   const propertyRows = jobproperties
     .filter((p) => p.jobPostId === jobId)
     .sort((a, b) => a.id - b.id);
@@ -244,7 +292,7 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
   const descriptionRow = propertyRows.find(
     (p) => p.jobPropertyKey.toLowerCase() === 'description'
   );
-// Added logo and companyPhone to the returned object
+  // Added logo and companyPhone to the returned object
   return {
     id: jp.id,
     company: company?.name ?? null,
@@ -252,6 +300,7 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
     companyPhone: company?.companyPhone ?? null,
     location: location?.address ?? null,
     jobGroup: jp.jobGroup ?? null,
+    skillCategories,
     salaryMin: salary?.salaryMin ?? null,
     salaryMax: salary?.salaryMax ?? null,
     salaryType: salary?.salaryType ?? null,
