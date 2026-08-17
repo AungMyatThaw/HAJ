@@ -15,6 +15,7 @@ import {
   CloseButton,
 } from "@mantine/core";
 import { loginAdmin, forgotPassword, resetPassword } from "../services/authService";
+import { setCurrentAdmin } from "../utils/auth"
 
 // Custom Eye Icons for Password Visibility Toggle
 const EyeIcon = ({ size = 16 }: { size?: number }) => (
@@ -115,11 +116,11 @@ export default function LoginPage() {
     try {
       const response = await loginAdmin(trimmedUsername, trimmedPassword);
       if (response.admin) {
-        sessionStorage.setItem("adminUser", JSON.stringify(response.admin));
+        setCurrentAdmin(response.admin);
       }
       navigate("/dashboard");
-    } catch (err: any) {
-      const msg = err.message || "";
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
       if (msg.toLowerCase().includes("username")) {
         setErrors({ username: msg });
       } else if (msg.toLowerCase().includes("password")) {
@@ -158,8 +159,9 @@ export default function LoginPage() {
       setConfirmNewPassword("");
       setResetErrors({});
       setResetSuccess(false);
-    } catch (err: any) {
-      setForgotErrors({ email: err.message || "Email address not found." });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Email address not found.";
+      setForgotErrors({ email: msg });
     } finally {
       setForgotLoading(false);
     }
@@ -232,8 +234,9 @@ export default function LoginPage() {
     try {
       await resetPassword(verifiedEmail, trimmedPassword);
       setResetSuccess(true);
-    } catch (err: any) {
-      setResetErrors({ general: err.message || "Failed to reset password." });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to reset password.";
+      setResetErrors({ general: msg });
     } finally {
       setResetLoading(false);
     }

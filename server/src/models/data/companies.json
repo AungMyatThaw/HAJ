@@ -49,5 +49,23 @@
     "name": "2",
     "logo": "",
     "companyPhone": ""
+  },
+  {
+    "id": 9,
+    "name": "bull",
+    "logo": "",
+    "companyPhone": ""
+  },
+  {
+    "id": 10,
+    "name": "date",
+    "logo": "",
+    "companyPhone": ""
+  },
+  {
+    "id": 11,
+    "name": "Tech Innovators",
+    "logo": "",
+    "companyPhone": ""
   }
 ]

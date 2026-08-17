@@ -23,6 +23,7 @@ import {
 import { IconPencil, IconUpload, IconCheck, IconAlertCircle } from "@tabler/icons-react";
 import { getCompanies, updateCompanyInfo, type AdminUser, type Company } from "../services/authService";
 import { getJobOverview, type AdminJobOverviewItem } from "../services/jobService";
+import { getCurrentAdmin, clearCurrentAdmin } from "../utils/auth";
 
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -42,17 +43,16 @@ export default function DashboardPage() {
 
   useEffect(() => {
     // Check authentication state
-    const storedUser = sessionStorage.getItem("adminUser");
-    if (!storedUser) {
+    const currentAdmin = getCurrentAdmin();
+    if (!currentAdmin) {
       navigate("/login");
     } else {
-      const parsedAdmin: AdminUser = JSON.parse(storedUser);
-      setAdmin(parsedAdmin);
-      if (parsedAdmin.companyId) {
+      setAdmin(currentAdmin);
+      if (currentAdmin.companyId) {
         setLoadingCompany(true);
         getCompanies()
           .then((companies) => {
-            const found = companies.find((c) => c.id === parsedAdmin.companyId);
+            const found = companies.find((c) => c.id === currentAdmin.companyId);
             setCompany(found || null);
           })
           .catch((err) => console.error("Error loading company info:", err))
@@ -66,7 +66,7 @@ export default function DashboardPage() {
   }, [navigate]);
 
   const handleLogout = () => {
-    sessionStorage.removeItem("adminUser");
+    clearCurrentAdmin();
     navigate("/login");
   };
 
@@ -100,8 +100,9 @@ export default function DashboardPage() {
         setEditOpened(false);
         setSaveSuccess(null);
       }, 1000);
-    } catch (err: any) {
-      setSaveError(err.message || "Failed to update company information.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to update company information.";
+      setSaveError(msg);
     } finally {
       setSaving(false);
     }

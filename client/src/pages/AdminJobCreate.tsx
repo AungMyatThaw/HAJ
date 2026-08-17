@@ -19,6 +19,7 @@ import {
 } from "@mantine/core";
 import { useNavigate } from "react-router-dom";
 import { IconTrash, IconPlus } from "@tabler/icons-react";
+import { getCurrentAdmin } from "../utils/auth.js"
 
 interface SkillCategoryWithKeys {
   id: number;
@@ -51,6 +52,8 @@ interface JobFormValues {
   jobGroup: string;
   salaryMin: number | undefined;
   salaryMax: number | undefined;
+  startDate: string;
+  endDate: string;
   salaryType: string;
   description: string;
 }
@@ -65,6 +68,13 @@ interface JobFormErrors {
   salaryMax?: string | null;
   salaryType?: string | null;
   description?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+}
+
+interface CompanyOption {
+  id: number;
+  name: string;
 }
 
 function validateJobForm(values: JobFormValues): JobFormErrors {
@@ -93,11 +103,28 @@ function validateJobForm(values: JobFormValues): JobFormErrors {
 
   if (!values.description.trim()) errors.description = "Description is required.";
 
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  if (!values.startDate) {
+    errors.startDate = "Start date is required.";
+  } else if (values.startDate < todayStr) {
+    errors.startDate = "Start date cannot be in the past.";
+  }
+
+  if (!values.endDate) {
+    errors.endDate = "End date is required.";
+  } else if (values.startDate && values.endDate < values.startDate) {
+    errors.endDate = "End date cannot be before the start date.";
+  }
+
   return errors;
 }
 
 function AdminJobCreate() {
   const navigate = useNavigate();
+
+  // Today's date as YYYY-MM-DD, used as the floor for the date pickers
+  const todayStr = new Date().toISOString().slice(0, 10);
 
   const [title, setTitle] = useState("");
   const [company, setCompany] = useState("");
@@ -110,6 +137,8 @@ function AdminJobCreate() {
   const [salaryMax, setSalaryMax] = useState<number | undefined>();
   const [salaryType, setSalaryType] = useState("");
   const [description, setDescription] = useState("");
+  const [startDate, setStartDate] = useState(todayStr);
+  const [endDate, setEndDate] = useState("");
   const [properties, setProperties] = useState<PropertySection[]>([]);
   const [skills, setSkills] = useState<SkillEntry[]>([]);
 
@@ -117,6 +146,32 @@ function AdminJobCreate() {
   const [loadingSkills, setLoadingSkills] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<JobFormErrors>({});
+
+  const [companyName, setCompanyName] = useState<string>("");
+
+  const currentAdmin = getCurrentAdmin();
+
+  useEffect(()=> {
+    if(!currentAdmin){
+      navigate("/login")
+    }
+  });
+
+  if(!currentAdmin){
+    return null;
+  }
+
+  useEffect(() => {
+    if(!currentAdmin?.companyId) return;
+    fetch("https://localhost:5000/api/companies")
+      .then((res) => res.json())
+      .then((data : { id: number; name: string } []) => {
+        const found = data.find((c) => c.id === currentAdmin.companyId);
+        setCompanyName(found ? found.name : "");
+      })
+      .catch((err) => console.log(err));
+  }, [currentAdmin]);
+  
 
   useEffect(() => {
     fetch("http://localhost:5000/api/jobs")
@@ -133,6 +188,15 @@ function AdminJobCreate() {
       .then((data: SkillCategoryWithKeys[]) => setSkillCategories(data))
       .catch((err) => console.log(err))
       .finally(() => setLoadingSkills(false));
+  }, []);
+
+  const [companies, setCompanies] = useState<CompanyOption[]>([]);
+
+  useEffect(() => {
+    fetch("http://localhost:5000/api/companies")
+      .then((res) => res.json())
+      .then((data: CompanyOption[]) => setCompanies(data))
+      .catch((err) => console.log(err));
   }, []);
 
   const addProperty = () => {
@@ -184,18 +248,18 @@ function AdminJobCreate() {
       if (
         j.jobGroup &&
         j.company &&
-        j.company.trim().toLowerCase() === company.trim().toLowerCase()
+        j.company.trim().toLowerCase() === companyName.trim().toLowerCase()
       ) {
         set.add(j.jobGroup);
       }
     });
     return Array.from(set).sort();
-  }, [allJobs, company]);
+  }, [allJobs, companyName]);
 
   const handleSave = async () => {
     const clientErrors = validateJobForm({
       title,
-      company,
+      company: companyName,
       location,
       type,
       jobGroup,
@@ -203,6 +267,8 @@ function AdminJobCreate() {
       salaryMax,
       salaryType,
       description,
+      startDate,
+      endDate,
     });
 
     if (Object.keys(clientErrors).length > 0) {
@@ -215,10 +281,12 @@ function AdminJobCreate() {
     try {
       const payload = {
         title,
-        company,
+        company : companyName,
         location,
         type,
         jobGroup,
+        startDate,
+        endDate,
         salaryMin: salaryMin ?? null,
         salaryMax: salaryMax ?? null,
         salaryType,
@@ -245,7 +313,9 @@ function AdminJobCreate() {
       });
 
       if (!res.ok) throw new Error("Create failed");
-      navigate("/admin/jobs");
+
+      const created = await res.json();
+      navigate("/admin/jobs", { state: { highlightId: created.id }});
     } catch (err) {
       console.log(err);
     } finally {
@@ -289,13 +359,8 @@ function AdminJobCreate() {
               />
               <TextInput
                 label="Company"
-                value={company}
-                onChange={(e) => {
-                  setCompany(e.currentTarget.value);
-                  if (errors.company) setErrors({ ...errors, company: null });
-                }}
-                error={errors.company}
-                required
+                value={companyName || "Loading..."}
+                disabled
               />
               <TextInput
                 label="Location"
@@ -374,6 +439,36 @@ function AdminJobCreate() {
                 error={errors.salaryType}
                 required
               />
+
+              <Group grow align="flex-start">
+                <TextInput
+                  type="date"
+                  label="Start Date"
+                  value={startDate}
+                  min={todayStr}
+                  onChange={(e) => {
+                    const val = e.currentTarget.value;
+                    setStartDate(val);
+                    // If end date is now before the new start date, clear it so the admin re-picks
+                    if (endDate && endDate < val) setEndDate("");
+                    if (errors.startDate) setErrors({ ...errors, startDate: null });
+                  }}
+                  error={errors.startDate}
+                  required
+                />
+                <TextInput
+                  type="date"
+                  label="End Date"
+                  value={endDate}
+                  min={startDate || todayStr}
+                  onChange={(e) => {
+                    setEndDate(e.currentTarget.value);
+                    if (errors.endDate) setErrors({ ...errors, endDate: null });
+                  }}
+                  error={errors.endDate}
+                  required
+                />
+              </Group>
 
               <Group grow align="flex-start">
                 <NumberInput

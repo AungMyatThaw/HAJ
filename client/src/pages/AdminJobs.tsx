@@ -18,7 +18,7 @@ import {
   Badge,
   Divider,
 } from "@mantine/core";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import type { JobListItem } from "../types/job";
 import { IconMapPin, IconCurrencyDollar } from "@tabler/icons-react";
 
@@ -27,12 +27,32 @@ const FILTERS = ["All", "Frontend", "Backend", "Full-stack"];
 
 function AdminJobs() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [jobs, setJobs] = useState<JobListItem[]>([]);
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
   const [page, setPage] = useState(1);
 
+  // Job id to highlight, passed in via navigate(..., { state: { highlightId } })
+  const highlightId = (location.state as { highlightId?: number } | null)?.highlightId ?? null;
+
+  const [activateHighlightId, setActiveHighlightId] = useState<number | null> (highlightId);
+  
+  useEffect (() => {
+    if(!highlightId) return;
+
+    setActiveHighlightId(highlightId);
+
+    const timer = setTimeout(() => {
+      setActiveHighlightId(null);
+    }, 5000);
+
+    return() => clearTimeout(timer);
+
+
+  }, [highlightId]);
+  
   useEffect(() => {
     fetch("http://localhost:5000/api/jobs")
       .then((response) => response.json())
@@ -52,6 +72,17 @@ function AdminJobs() {
       return matchesSearch && matchesFilter;
     });
   }, [jobs, search, activeFilter]);
+
+  // Once jobs are loaded, if a highlightId was passed in, jump to the page
+  // that contains it (search/filter are at their defaults on first load,
+  // so filteredJobs === jobs at this point).
+  useEffect(() => {
+    if (!highlightId || jobs.length === 0) return;
+    const index = filteredJobs.findIndex((j) => j.id === highlightId);
+    if (index === -1) return;
+    const targetPage = Math.floor(index / PAGE_SIZE) + 1;
+    setPage(targetPage);
+  }, [highlightId, jobs, filteredJobs]);
 
   const totalPages = Math.max(1, Math.ceil(filteredJobs.length / PAGE_SIZE));
   const pagedJobs = filteredJobs.slice(
@@ -127,62 +158,79 @@ function AdminJobs() {
           {/* Job Grid */}
           {pagedJobs.length > 0 ? (
             <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg">
-              {pagedJobs.map((job) => (
-                <Card
-                  key={job.id}
-                  shadow="sm"
-                  radius="md"
-                  withBorder
-                  className="card-white"
-                >
+              {pagedJobs.map((job) => {
+                const isHighlighted = job.id === activateHighlightId;
+                return (
+                  <Card
+                    key={job.id}
+                    shadow="sm"
+                    radius="md"
+                    withBorder
+                    className="card-white"
+                    style={
+                      isHighlighted
+                        ? {
+                            borderColor: "var(--mantine-color-green-6)",
+                            borderWidth: 2,
+                            boxShadow: "0 0 0 3px var(--mantine-color-green-2)",
+                          }
+                        : undefined
+                    }
+                  >
                     <Group justify="space-between" mb="xs">
-                        <Badge
+                      <Badge
                         color={job.type === "Full-time" ? "red" : "yellow"}
                         variant="light"
                         radius="sm"
-                        >
+                      >
                         {job.type}
+                      </Badge>
+                      {isHighlighted && (
+                        <Badge color="green" variant="filled" radius="sm">
+                          New
                         </Badge>
+                      )}
                     </Group>
 
                     <Title order={3} size="h3" mb={4}>
-                        {job.title}
+                      {job.title}
                     </Title>
 
                     <Text size="sm" c="#16A34A" fw={700} mb="md">
-                        {job.company}
+                      {job.company}
                     </Text>
 
                     <Divider mb="md" variant="dashed" />
 
                     <Stack gap="xs" mb="xl">
-                        <Group gap="xs">
+                      <Group gap="xs">
                         <IconMapPin size={16} color="var(--mantine-color-dimmed)" />
                         <Text size="sm">{job.location}</Text>
-                        </Group>
+                      </Group>
 
-                        <Group gap="xs">
+                      <Group gap="xs">
                         <IconCurrencyDollar
-                            size={16}
-                            color="var(--mantine-color-dark-4)"
+                          size={16}
+                          color="var(--mantine-color-dark-4)"
                         />
                         <Text size="sm" fw={600}>
-                            ${job.salaryMin?.toLocaleString() ?? "N/A"} - $
-                            {job.salaryMax?.toLocaleString() ?? "N/A"}
+                          ${job.salaryMin?.toLocaleString() ?? "N/A"} - $
+                          {job.salaryMax?.toLocaleString() ?? "N/A"}
                         </Text>
-                        </Group>
+                      </Group>
                     </Stack>
 
                     <Button
-                        fullWidth
-                        variant="light"
-                        color="blue"
-                        onClick={() => navigate(`/admin/jobs/${job.id}/edit`)}
-                        >
-                        Edit
+                      fullWidth
+                      variant="light"
+                      color="blue"
+                      onClick={() => navigate(`/admin/jobs/${job.id}/edit`)}
+                    >
+                      Edit
                     </Button>
-                </Card>
-              ))}
+                  </Card>
+                );
+              })}
             </SimpleGrid>
           ) : (
             <Box py={100}>

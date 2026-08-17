@@ -378,6 +378,8 @@ export interface CreateJobPayload {
   salaryMax: number | null;
   salaryType: string;
   description: string;
+  startDate: string;
+  endDate: string;
   properties: { jobPropertyKey: string; body: string }[];
   skills: {
     mode: "new" | "existing";
@@ -445,6 +447,8 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     id: newJobId,
     companyId: companyRow.id,
     jobGroup: data.jobGroup,
+    startDate: data.startDate,
+    endDate: data.endDate,
     createdAt: new Date().toISOString(),
   };
   jobposts.push(newJobPost);

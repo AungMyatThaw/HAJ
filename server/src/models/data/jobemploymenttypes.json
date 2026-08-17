@@ -41,5 +41,37 @@
   {
     "jobPostId": 10,
     "name": ""
+  },
+  {
+    "jobPostId": 11,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 12,
+    "name": "Full-time"
+  },
+  {
+    "jobPostId": 13,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 14,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 15,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 16,
+    "name": "Internship"
+  },
+  {
+    "jobPostId": 17,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 18,
+    "name": "Part-time"
   }
 ]
