@@ -23,6 +23,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { IconTrash, IconPlus } from "@tabler/icons-react";
 import type { JobDetail, JobPropertyRow } from "../types/job";
 
+
 function AdminJobDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -94,7 +95,7 @@ function AdminJobDetails() {
         body: JSON.stringify(job),
       });
       if (!res.ok) throw new Error("Save failed");
-      navigate("/admin/jobs");
+      navigate("/admin/jobs", { state: { highlightId: job.id }});
     } catch (err) {
       console.log(err);
     } finally {

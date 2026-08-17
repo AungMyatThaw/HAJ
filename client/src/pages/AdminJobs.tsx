@@ -42,6 +42,19 @@ function AdminJobs() {
   const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
 
   const highlightId = (location.state as { highlightId?: number } | null)?.highlightId ?? null;
+  const [activeHighlightId, setActiveHighlightId] = useState<number | null>(highlightId);
+
+  useEffect(() => {
+    if(highlightId === null) return;
+
+    setActiveHighlightId(highlightId);
+    const timer = setTimeout (() => {
+      setActiveHighlightId(null);
+
+    }, 5000);
+    return () => clearTimeout(timer);
+    
+  }, [highlightId]);
 
   useEffect(() => {
     fetch("http://localhost:5000/api/jobs")
@@ -352,7 +365,7 @@ function AdminJobs() {
           {pagedJobs.length > 0 ? (
             <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg">
               {pagedJobs.map((job) => {
-                const isHighlighted = job.id === highlightId;
+                const isHighlighted = job.id === activeHighlightId;
                 return (
                   <Card
                     key={job.id}

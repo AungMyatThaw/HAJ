@@ -106,5 +106,11 @@
     "salaryMin": 6,
     "salaryMax": 66,
     "salaryType": "Yearly"
+  },
+  {
+    "jobPostId": 19,
+    "salaryMin": 5,
+    "salaryMax": 55,
+    "salaryType": "Monthly"
   }
 ]

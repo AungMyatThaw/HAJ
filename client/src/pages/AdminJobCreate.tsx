@@ -157,13 +157,9 @@ function AdminJobCreate() {
     }
   });
 
-  if(!currentAdmin){
-    return null;
-  }
-
   useEffect(() => {
     if(!currentAdmin?.companyId) return;
-    fetch("https://localhost:5000/api/companies")
+    fetch("http://localhost:5000/api/companies")
       .then((res) => res.json())
       .then((data : { id: number; name: string } []) => {
         const found = data.find((c) => c.id === currentAdmin.companyId);
@@ -198,6 +194,11 @@ function AdminJobCreate() {
       .then((data: CompanyOption[]) => setCompanies(data))
       .catch((err) => console.log(err));
   }, []);
+
+  
+  if(!currentAdmin){
+    return null;
+  }
 
   const addProperty = () => {
     setProperties((prev) => [

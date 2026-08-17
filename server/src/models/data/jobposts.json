@@ -126,5 +126,13 @@
     "startDate": "2026-08-17",
     "endDate": "2026-08-27",
     "createdAt": "2026-08-17T07:09:52.239Z"
+  },
+  {
+    "id": 19,
+    "companyId": 11,
+    "jobGroup": "Engineering",
+    "startDate": "2026-08-17",
+    "endDate": "2026-08-25",
+    "createdAt": "2026-08-17T09:05:52.743Z"
   }
 ]
