@@ -19,7 +19,7 @@ import {
 } from "@mantine/core";
 import { useNavigate } from "react-router-dom";
 import { IconTrash, IconPlus } from "@tabler/icons-react";
-import { getCurrentAdmin } from "../utils/auth.js"
+import { useRequireAdmin  } from "../utils/adminCheck";
 
 interface SkillCategoryWithKeys {
   id: number;
@@ -122,6 +122,8 @@ function validateJobForm(values: JobFormValues): JobFormErrors {
 
 function AdminJobCreate() {
   const navigate = useNavigate();
+  const currentAdmin = useRequireAdmin();
+  
 
   // Today's date as YYYY-MM-DD, used as the floor for the date pickers
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -149,13 +151,7 @@ function AdminJobCreate() {
 
   const [companyName, setCompanyName] = useState<string>("");
 
-  const currentAdmin = getCurrentAdmin();
 
-  useEffect(()=> {
-    if(!currentAdmin){
-      navigate("/login")
-    }
-  });
 
   useEffect(() => {
     if(!currentAdmin?.companyId) return;
@@ -196,9 +192,7 @@ function AdminJobCreate() {
   }, []);
 
   
-  if(!currentAdmin){
-    return null;
-  }
+
 
   const addProperty = () => {
     setProperties((prev) => [
