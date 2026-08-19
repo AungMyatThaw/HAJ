@@ -124,6 +124,14 @@ function Jobs() {
     });
   }, [jobs, search, activeGroup, activeCategory]);
 
+  const typeColors: Record <string, string> = {
+    "Full-time": "green",
+    "Part-time": "blue",
+    "Contract": "orange",
+    "Internship": "grape",
+    "permanent": "teal",
+  }
+
   // Pagination
   const totalPages = Math.max(1, Math.ceil(filteredJobs.length / PAGE_SIZE));
   const pagedJobs = filteredJobs.slice(
@@ -437,13 +445,13 @@ function Jobs() {
                     e.currentTarget.style.transform = 'none';
                   }}
                 >
-                                    <Group justify="space-between" mb="xs">
+                  <Group justify="space-between" mb="xs">
                     <Badge
-                      color={job.type === "Full-time" ? "red" : "yellow"}
+                      color={typeColors[job.type ?? ""] ?? "gray"}
                       variant="light"
                       radius="sm"
                     >
-                      {job.type}
+                      {job.type || "Not specified"}
                     </Badge>
                     <Avatar
                       src={job.logo ?? undefined}
