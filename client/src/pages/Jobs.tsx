@@ -21,6 +21,7 @@ import {
   Paper,
   UnstyledButton,
   Popover,
+  Avatar,
   rem,
 } from "@mantine/core";
 import { useNavigate } from "react-router-dom";
@@ -219,6 +220,7 @@ function Jobs() {
               <Badge color="green.4" variant="filled" size="lg" radius="sm" fz="md">
                 TRANSFORM YOUR CAREER
               </Badge>
+              
               <Title order={1} c="white" ta="center" size="h3" fw={900}>
                 Find Your Dream Job Today
               </Title>
@@ -435,7 +437,7 @@ function Jobs() {
                     e.currentTarget.style.transform = 'none';
                   }}
                 >
-                  <Group justify="space-between" mb="xs">
+                                    <Group justify="space-between" mb="xs">
                     <Badge
                       color={job.type === "Full-time" ? "red" : "yellow"}
                       variant="light"
@@ -443,8 +445,17 @@ function Jobs() {
                     >
                       {job.type}
                     </Badge>
+                    <Avatar
+                      src={job.logo ?? undefined}
+                      alt={job.company ?? "Company"}
+                      radius="md"
+                      size="md"
+                      color="blue"
+                    >
+                      {(job.company ?? "??").slice(0, 2).toUpperCase()}
+                    </Avatar>
                   </Group>
-
+                  
                   <Title order={3} size="h3" mb={4}>
                     {job.title}
                   </Title>

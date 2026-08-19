@@ -16,9 +16,10 @@ import {
   SegmentedControl,
   Select,
   Loader,
+  FileInput
 } from "@mantine/core";
 import { useNavigate } from "react-router-dom";
-import { IconTrash, IconPlus } from "@tabler/icons-react";
+import { IconTrash, IconPlus, IconPhoto } from "@tabler/icons-react";
 import { useRequireAdmin  } from "../utils/adminCheck";
 
 interface SkillCategoryWithKeys {
@@ -143,6 +144,7 @@ function AdminJobCreate() {
   const [endDate, setEndDate] = useState("");
   const [properties, setProperties] = useState<PropertySection[]>([]);
   const [skills, setSkills] = useState<SkillEntry[]>([]);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
 
   const [skillCategories, setSkillCategories] = useState<SkillCategoryWithKeys[]>([]);
   const [loadingSkills, setLoadingSkills] = useState(true);
@@ -150,8 +152,7 @@ function AdminJobCreate() {
   const [errors, setErrors] = useState<JobFormErrors>({});
 
   const [companyName, setCompanyName] = useState<string>("");
-
-
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
   useEffect(() => {
     if(!currentAdmin?.companyId) return;
@@ -191,8 +192,18 @@ function AdminJobCreate() {
       .catch((err) => console.log(err));
   }, []);
 
-  
+  useEffect(() => {
+    const urls = imageFiles.map((file) => URL.createObjectURL(file));
+    setImagePreviews(urls);
 
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    }; 
+  }, [imageFiles]);
+
+  const removeImage = (index: number) => {
+    setImageFiles((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const addProperty = () => {
     setProperties((prev) => [
@@ -310,6 +321,22 @@ function AdminJobCreate() {
       if (!res.ok) throw new Error("Create failed");
 
       const created = await res.json();
+
+      //Upload images 
+      if(imageFiles.length > 0){
+        const formData = new FormData();
+        imageFiles.forEach((file) => formData.append("images", file));
+
+        const imgRes = await fetch(`http://localhost:5000/api/jobs/${created.id}`,{
+          method: 'POST',
+          body: formData,
+        });
+
+        if(!imgRes.ok){
+          console.log("Image upload failed, job was still created.")
+        }
+
+      }
       navigate("/admin/jobs", { state: { highlightId: created.id }});
     } catch (err) {
       console.log(err);
@@ -458,7 +485,7 @@ function AdminJobCreate() {
                   min={startDate || todayStr}
                   onChange={(e) => {
                     setEndDate(e.currentTarget.value);
-                    if (errors.endDate) setErrors({ ...errors, endDate: null });
+                     if (errors.endDate) setErrors({ ...errors, endDate: null });
                   }}
                   error={errors.endDate}
                   required
@@ -500,6 +527,49 @@ function AdminJobCreate() {
                 error={errors.description}
                 required
               />
+
+                            <Stack gap="xs">
+                <FileInput
+                  label="Job Images"
+                  placeholder="Upload up to 6 photos"
+                  leftSection={<IconPhoto size={16} />}
+                  multiple
+                  accept="image/*"
+                  value={imageFiles}
+                  onChange={(files: File[]) => setImageFiles((files ?? []).slice(0, 6))}
+                  clearable
+                />
+
+                {imagePreviews.length > 0 && (
+                  <Group gap="sm" wrap="wrap">
+                    {imagePreviews.map((url, index) => (
+                      <div key={url} style={{ position: "relative" }}>
+                        <img
+                          src={url}
+                          alt={`preview-${index}`}
+                          style={{
+                            width: 100,
+                            height: 100,
+                            objectFit: "cover",
+                            borderRadius: 8,
+                            border: "1px solid #dee2e6",
+                          }}
+                        />
+                        <ActionIcon
+                          size="xs"
+                          color="red"
+                          variant="filled"
+                          radius="xl"
+                          style={{ position: "absolute", top: -6, right: -6 }}
+                          onClick={() => removeImage(index)}
+                        >
+                          <IconTrash size={12} />
+                        </ActionIcon>
+                      </div>
+                    ))}
+                  </Group>
+                )}
+              </Stack>
             </Stack>
           </Paper>
 

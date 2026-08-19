@@ -14,8 +14,6 @@ export interface ApplicationData {
   appliedAt: string;
 }
 
-
-
 export async function getApplicantsByJobId(jobId: string): Promise<{ jobTitle: string; applicants: ApplicationData[] }> {
   const [jobposts, jobproperties] = await Promise.all([
     readTable<JobPostRow>("jobposts"),

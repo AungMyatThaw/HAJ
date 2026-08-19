@@ -40,5 +40,11 @@
     "jobPostId": 12,
     "skillKeyId": 5,
     "importanceLevel": "Nice-to-have"
+  },
+  {
+    "id": 8,
+    "jobPostId": 20,
+    "skillKeyId": 2,
+    "importanceLevel": ""
   }
 ]

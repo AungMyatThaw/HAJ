@@ -1,5 +1,6 @@
 export interface JobPostRow {
   id: number;
+  images: string[];
   companyId: number;
   jobGroup?: string;
   startDate?: string;
@@ -63,6 +64,7 @@ export interface JobListItem {
 // Updated to type intersection for unambiguous property resolution
 export type JobDetail = Omit<JobListItem, "title"> & {
   title: string;
+  images: string[];
   salaryType: string | null;
   properties: JobPropertyRow[];
   logo?: string | null;

@@ -13,6 +13,11 @@ import type {
   SkillSetRow,
   SkillcategoryRow,
 } from "../types/job.js";
+import fs from "fs/promises";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 interface ApplicationRow {
   jobId: string | number;
@@ -308,6 +313,7 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
     createdAt: jp.createdAt,
     title: titleRow?.body ?? "(Untitled)",
     description: descriptionRow?.body ?? "",
+    images: jp.images ?? [],
     properties: propertyRows.filter(
       (p) => p.jobPropertyKey.toLowerCase() !== "title" && p.jobPropertyKey.toLowerCase() !== "description"
     ),
@@ -390,6 +396,49 @@ export interface CreateJobPayload {
   }[];
 }
 
+export async function addJobImages(
+  id: string | number,
+  filePaths: string[]
+): Promise<JobDetail | null> {
+  const jobId = typeof id === "string" ? parseInt(id) : id;
+  const jobposts = await readTable<JobPostRow>("jobposts");
+
+  const jp = jobposts.find((j) => j.id === jobId);
+  if (!jp) return null;
+
+  jp.images = [...(jp.images ?? []), ...filePaths];
+  await writeTable("jobposts", jobposts);
+  return getJobById(jobId);
+}
+//Delete function
+export async function deleteJobImage(
+  id: string | number,
+  imagePath: string
+): Promise<JobDetail | null> {
+  const jobId = typeof id === "string" ? parseInt(id) : id;
+  const jobposts = await readTable<JobPostRow>("jobposts");
+
+  const jp = jobposts.find((j) => j.id === jobId);
+  if (!jp) return null;
+
+  jp.images = (jp.images ?? []).filter((img) => img !== imagePath);
+  await writeTable("jobposts", jobposts);
+
+  const filePath = path.resolve(
+    __dirname,
+    "../../../data/uploads",
+    imagePath.replace(/^\/uploads\//, "")
+  );
+
+  try {
+    await fs.unlink(filePath);
+  } catch (err) {
+    console.log("Could not delete file:", filePath, err);
+  }
+
+  return getJobById(jobId);
+}
+
 export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
   const [
     jobposts,
@@ -445,6 +494,7 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     jobposts.length > 0 ? Math.max(...jobposts.map((j) => j.id)) + 1 : 1;
   const newJobPost: JobPostRow = {
     id: newJobId,
+    images: [],
     companyId: companyRow.id,
     jobGroup: data.jobGroup,
     startDate: data.startDate,

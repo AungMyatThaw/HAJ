@@ -18,11 +18,14 @@ import {
   Textarea,
   NumberInput,
   ActionIcon,
+  SimpleGrid,
 } from "@mantine/core";
 import { useParams, useNavigate } from "react-router-dom";
 import { IconTrash, IconPlus } from "@tabler/icons-react";
 import type { JobDetail, JobPropertyRow } from "../types/job";
-
+import { FileInput  } from "@mantine/core";
+import { IconPhoto } from "@tabler/icons-react"
+import { Modal } from "@mantine/core";
 
 function AdminJobDetails() {
   const { id } = useParams<{ id: string }>();
@@ -31,6 +34,7 @@ function AdminJobDetails() {
   const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
+  const [galleryOpen, setGalleryOpen ] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -83,6 +87,45 @@ function AdminJobDetails() {
       const properties = prev.properties.filter((_, i) => i !== index);
       return { ...prev, properties };
     });
+  };
+
+  const [uploadingImages, setUploadingImages] = useState(false);
+
+  const handleImageUpload = async (files: File[]) => {
+    if (!files.length || !id) return;
+    setUploadingImages(true);
+    try {
+      const formData = new FormData();
+      files.forEach((file) => formData.append("images", file));
+
+      const res = await fetch(`http://localhost:5000/api/jobs/${id}`, {
+        method: "POST",
+        body: formData,
+      });
+      if (!res.ok) throw new Error("Upload failed");
+      const updated: JobDetail = await res.json();
+      setJob(updated);
+    } catch (err) {
+      console.log(err);
+    } finally {
+      setUploadingImages(false);
+    }
+  };
+
+  const handleImageDelete = async (imagePath: string) => {
+    if (!id) return;
+    try {
+      const res = await fetch(`http://localhost:5000/api/jobs/${id}/images`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imagePath }),
+      });
+      if (!res.ok) throw new Error("Delete failed");
+      const updated: JobDetail = await res.json();
+      setJob(updated);
+    } catch (err) {
+      console.log(err);
+    }
   };
 
   const handleSave = async () => {
@@ -201,8 +244,128 @@ function AdminJobDetails() {
                   updateField("description", e.currentTarget.value)
                 }
               />
+                            <Stack gap="xs">
+                <Text size="sm" fw={500}>Job Images</Text>
+                {job.images.length > 0 && (
+                  <Group gap="sm" wrap="wrap">
+                    {job.images.map((imgPath) => (
+                      <div key={imgPath} style={{ position: "relative" }}>
+                        <img
+                          src={`http://localhost:5000${imgPath}`}
+                          alt="job"
+                          style={{
+                            width: 100,
+                            height: 100,
+                            objectFit: "cover",
+                            borderRadius: 8,
+                            border: "1px solid #dee2e6",
+                          }}
+                        />
+                        <ActionIcon
+                          size="xs"
+                          color="red"
+                          variant="filled"
+                          radius="xl"
+                          style={{ position: "absolute", top: -6, right: -6 }}
+                          onClick={() => handleImageDelete(imgPath)}
+                        >
+                          <IconTrash size={12} />
+                        </ActionIcon>
+                      </div>
+                    ))}
+                  </Group>
+                )}
+                <FileInput
+                  placeholder="Add more photos"
+                  leftSection={<IconPhoto size={16} />}
+                  multiple
+                  accept="image/*"
+                  disabled={uploadingImages || job.images.length >= 6}
+                  onChange={(files: File[]) => handleImageUpload(files ?? [])}
+                />
+              </Stack>
             </Stack>
+            
           </Paper>
+
+          {job.images && job.images.length > 0 && (
+            <Paper shadow="sm" radius="md" withBorder p="md" mt="xl">
+              <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
+                <Box
+                  style={{
+                    gridRow: "span 2",
+                    cursor: "pointer",
+                    borderRadius: 8,
+                    overflow: "hidden",
+                    height: 300,
+                  }}
+                  onClick={() => setGalleryOpen(true)}
+                >
+                  <img
+                    src={`http://localhost:5000${job.images[0]}`}
+                    alt="Main"
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  />
+                </Box>
+
+                {job.images.slice(1, 5).map((img, index) => (
+                  <Box
+                    key={img}
+                    style={{
+                      position: "relative",
+                      cursor: "pointer",
+                      borderRadius: 8,
+                      overflow: "hidden",
+                      height: 145,
+                    }}
+                    onClick={() => setGalleryOpen(true)}
+                  >
+                    <img
+                      src={`http://localhost:5000${img}`}
+                      alt={`Photo ${index + 2}`}
+                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                    />
+                    {index === 3 && job.images.length > 5 && (
+                      <Box
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          backgroundColor: "rgba(0,0,0,0.55)",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "white",
+                          fontWeight: 700,
+                          fontSize: 18,
+                        }}
+                      >
+                        +{job.images.length - 5} more
+                      </Box>
+                    )}
+                  </Box>
+                ))}
+              </SimpleGrid>
+            </Paper>
+          )}
+
+          <Modal
+            opened={galleryOpen}
+            onClose={() => setGalleryOpen(false)}
+            title="All Photos"
+            size="xl"
+          >
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+              {job.images?.map((img) => (
+                <img
+                  key={img}
+                  src={`http://localhost:5000${img}`}
+                  alt="Job"
+                  style={{ width: "100%", borderRadius: 8, objectFit: "cover" }}
+                />
+              ))}
+            </SimpleGrid>
+          </Modal>
+          
 
           <Grid mt="xl">
             {/* Job Properties */}

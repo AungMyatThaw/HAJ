@@ -1,5 +1,6 @@
 export interface JobPostRow {
   id: number;
+  images: string[];
   companyId: number;
   jobGroup?: string;
   startDate?: string;
@@ -63,6 +64,7 @@ export interface JobListItem {
 export interface JobDetail extends Omit<JobListItem, "title"> {
   title: string;
   salaryType: string | null;
+  images: string[];
   properties: JobPropertyRow[];
   logo?: string | null;          
   companyPhone?: string | null;  

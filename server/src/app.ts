@@ -10,8 +10,8 @@ import applicantRoutes from "./routes/applicantRoutes.js";
 import { imagesDir, cvsDir } from "./middleware/uploadMiddleware.js";
 import skillRoutes from "./routes/skillRoutes.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 
@@ -20,7 +20,7 @@ app.use(cors());
 app.use(express.json());
 app.use("/images", express.static(imagesDir));
 app.use("/uploads/cvs", express.static(cvsDir));
-app.use("/uploads", express.static(path.resolve(__dirname, "../../uploads")));
+app.use("/uploads", express.static(path.resolve(__dirname, "../../data/uploads")));
 
 // API routes
 app.use("/api/jobs", jobRoutes);
