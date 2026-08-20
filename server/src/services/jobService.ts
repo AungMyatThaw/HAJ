@@ -11,7 +11,7 @@ import type {
   JobDetail,
   SkillKeyRow,
   SkillSetRow,
-  SkillcategoryRow,
+  SkillCategoryRow,
 } from "../types/job.js";
 import fs from "fs/promises";
 import path from "path";
@@ -25,13 +25,13 @@ interface ApplicationRow {
 }
 
 // Shared helper: resolve the unique skill category names used by a given job,
-// via skillsets -> skillkeys -> skillcategories. Used by both getJobs and getJobById
+// via skillSets -> skillKeys -> skillCategories. Used by both getJobs and getJobById
 
 function getSkillCategoriesForJob(
   jobPostId: number,
   skillsets: SkillSetRow[],
   skillkeys: SkillKeyRow[],
-  skillcategories: SkillcategoryRow[]
+  skillcategories: SkillCategoryRow[]
 ): string[] {
   const jobSkillSets = skillsets.filter((ss) => ss.jobPostId === jobPostId);
   const categoryNames = new Set<string>();
@@ -42,6 +42,24 @@ function getSkillCategoriesForJob(
     if (category) categoryNames.add(category.name);
   }
   return Array.from(categoryNames);
+}
+
+// Shared helper: resolve the unique skill key names (e.g. "React", "TypeScript")
+// used by a given job, via skillSets -> skillKeys. Used by both getJobs and getJobById
+// to power the skill-based filter chips on the Jobs page.
+
+function getSkillsForJob(
+  jobPostId: number,
+  skillsets: SkillSetRow[],
+  skillkeys: SkillKeyRow[]
+): string[] {
+  const jobSkillSets = skillsets.filter((ss) => ss.jobPostId === jobPostId);
+  const skillNames = new Set<string>();
+  for (const ss of jobSkillSets) {
+    const key = skillkeys.find((k) => k.id === ss.skillKeyId);
+    if (key) skillNames.add(key.name);
+  }
+  return Array.from(skillNames);
 }
 
 export async function updateJob(
@@ -195,9 +213,9 @@ export async function getJobs(): Promise<JobListItem[]> {
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
-    readTable<SkillSetRow>("skillsets"),
-    readTable<SkillKeyRow>("skillkeys"),
-    readTable<SkillcategoryRow>("skillcategories"),
+    readTable<SkillSetRow>("skillSets"),
+    readTable<SkillKeyRow>("skillKeys"),
+    readTable<SkillCategoryRow>("skillCategories"),
   ]);
 
   return jobposts.map((jp) => {
@@ -223,6 +241,7 @@ export async function getJobs(): Promise<JobListItem[]> {
       skillkeys,
       skillcategories
     );
+    const skills = getSkillsForJob(jp.id, skillsets, skillkeys);
 
     return {
       id: jp.id,
@@ -232,6 +251,7 @@ export async function getJobs(): Promise<JobListItem[]> {
       location: location?.address ?? null,
       jobGroup: jp.jobGroup ?? null,
       skillCategories,
+      skills,
       salaryMin: salary?.salaryMin ?? null,
       salaryMax: salary?.salaryMax ?? null,
       type: employmentType?.name ?? null,
@@ -262,9 +282,9 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
-    readTable<SkillSetRow>("skillsets"),
-    readTable<SkillKeyRow>("skillkeys"),
-    readTable<SkillcategoryRow>("skillcategories"),
+    readTable<SkillSetRow>("skillSets"),
+    readTable<SkillKeyRow>("skillKeys"),
+    readTable<SkillCategoryRow>("skillCategories"),
   ]);
 
   const jp = jobposts.find((j) => j.id === jobId);
@@ -286,6 +306,7 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
     skillkeys,
     skillcategories
   );
+  const skills = getSkillsForJob(jp.id, skillsets, skillkeys);
 
   const propertyRows = jobproperties
     .filter((p) => p.jobPostId === jobId)
@@ -306,6 +327,7 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
     location: location?.address ?? null,
     jobGroup: jp.jobGroup ?? null,
     skillCategories,
+    skills,
     salaryMin: salary?.salaryMin ?? null,
     salaryMax: salary?.salaryMax ?? null,
     salaryType: salary?.salaryType ?? null,
@@ -458,8 +480,8 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
-    readTable<SkillKeyRow>("skillkeys"),
-    readTable<SkillSetRow>("skillsets"),
+    readTable<SkillKeyRow>("skillKeys"),
+    readTable<SkillSetRow>("skillSets"),
   ]);
 
   // 1. Resolve or create company
@@ -592,8 +614,8 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     writeTable("jobsalaries", jobsalaries),
     writeTable("jobemploymenttypes", jobemploymenttypes),
     writeTable("jobproperties", jobproperties),
-    writeTable("skillkeys", skillkeys),
-    writeTable("skillsets", skillsets),
+    writeTable("skillKeys", skillkeys),
+    writeTable("skillSets", skillsets),
   ]);
 
   const created = await getJobById(newJobId);

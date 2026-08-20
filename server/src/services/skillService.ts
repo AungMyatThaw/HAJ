@@ -1,5 +1,5 @@
 import { readTable } from "../utils/jsonDB.js";
-import type { SkillcategoryRow, SkillKeyRow } from "../types/job.js";
+import type { SkillCategoryRow, SkillKeyRow } from "../types/job.js";
 
 export interface SkillCategoryWithKeys {
   id: number;
@@ -9,7 +9,7 @@ export interface SkillCategoryWithKeys {
 
 export async function getSkillCategoriesWithKeys(): Promise<SkillCategoryWithKeys[]> {
   const [categories, keys] = await Promise.all([
-    readTable<SkillcategoryRow>("skillcategories"),
+    readTable<SkillCategoryRow>("skillcategories"),
     readTable<SkillKeyRow>("skillkeys"),
   ]);
 

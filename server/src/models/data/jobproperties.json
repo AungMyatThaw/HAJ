@@ -304,32 +304,6 @@
     "body": "8"
   },
   {
-    "id": 9,
-    "jobPostId": 1,
-    "jobPropertyKey": "Bonus",
-    "title": "Bonus",
-    "body": "Performance bonus available"
-  },
-  {
-    "id": 10,
-    "jobPostId": 1,
-    "jobPropertyKey": "Benefits",
-    "title": "Benefits",
-    "body": "Health insurance and paid time off"
-  },
-  {
-    "id": 15,
-    "jobPostId": 1,
-    "jobPropertyKey": "Communication",
-    "body": "Need a team work"
-  },
-  {
-    "id": 59,
-    "jobPostId": 1,
-    "jobPropertyKey": "",
-    "body": ""
-  },
-  {
     "id": 60,
     "jobPostId": 20,
     "jobPropertyKey": "title",
@@ -424,5 +398,49 @@
     "jobPostId": 27,
     "jobPropertyKey": "description",
     "body": "photo tests"
+  },
+  {
+    "id": 76,
+    "jobPostId": 28,
+    "jobPropertyKey": "title",
+    "body": "2"
+  },
+  {
+    "id": 77,
+    "jobPostId": 28,
+    "jobPropertyKey": "description",
+    "body": "22"
+  },
+  {
+    "id": 9,
+    "jobPostId": 1,
+    "jobPropertyKey": "Bonus",
+    "title": "Bonus",
+    "body": "Performance bonus available"
+  },
+  {
+    "id": 10,
+    "jobPostId": 1,
+    "jobPropertyKey": "Benefits",
+    "title": "Benefits",
+    "body": "Health insurance and paid time off"
+  },
+  {
+    "id": 15,
+    "jobPostId": 1,
+    "jobPropertyKey": "Communication",
+    "body": "Need a team work"
+  },
+  {
+    "id": 78,
+    "jobPostId": 29,
+    "jobPropertyKey": "title",
+    "body": "3"
+  },
+  {
+    "id": 79,
+    "jobPostId": 29,
+    "jobPropertyKey": "description",
+    "body": "3"
   }
 ]
