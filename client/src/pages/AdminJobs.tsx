@@ -273,7 +273,7 @@ function AdminJobs() {
                             top: 0,
                             left: "100%",
                             marginLeft: 4,
-                            minWidth: 180,
+                            minWidth: 220,
                             zIndex: 10,
                           }}
                           >

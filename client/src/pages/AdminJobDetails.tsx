@@ -21,11 +21,10 @@ import {
   SimpleGrid,
 } from "@mantine/core";
 import { useParams, useNavigate } from "react-router-dom";
-import { IconTrash, IconPlus } from "@tabler/icons-react";
+import { IconTrash, IconPlus, IconX, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import type { JobDetail, JobPropertyRow } from "../types/job";
 import { FileInput  } from "@mantine/core";
 import { IconPhoto } from "@tabler/icons-react"
-import { Modal } from "@mantine/core";
 
 function AdminJobDetails() {
   const { id } = useParams<{ id: string }>();
@@ -34,7 +33,7 @@ function AdminJobDetails() {
   const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
-  const [galleryOpen, setGalleryOpen ] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -290,25 +289,11 @@ function AdminJobDetails() {
 
           {job.images && job.images.length > 0 && (
             <Paper shadow="sm" radius="md" withBorder p="md" mt="xl">
-              <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
-                <Box
-                  style={{
-                    gridRow: "span 2",
-                    cursor: "pointer",
-                    borderRadius: 8,
-                    overflow: "hidden",
-                    height: 300,
-                  }}
-                  onClick={() => setGalleryOpen(true)}
-                >
-                  <img
-                    src={`http://localhost:5000${job.images[0]}`}
-                    alt="Main"
-                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                  />
-                </Box>
+              {(() => {
+                const imgs = job.images;
+                const count = imgs.length;
 
-                {job.images.slice(1, 5).map((img, index) => (
+                const renderImg = (img: string, index: number, height: number, span?: number, overlay?: number) => (
                   <Box
                     key={img}
                     style={{
@@ -316,16 +301,23 @@ function AdminJobDetails() {
                       cursor: "pointer",
                       borderRadius: 8,
                       overflow: "hidden",
-                      height: 145,
+                      
+                      gridColumn: `span ${span || 1}`,
                     }}
-                    onClick={() => setGalleryOpen(true)}
+                    onClick={() => setLightboxIndex(index)}
                   >
                     <img
                       src={`http://localhost:5000${img}`}
-                      alt={`Photo ${index + 2}`}
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      alt={`Photo ${index + 1}`}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        display: "block",
+                      }}
                     />
-                    {index === 3 && job.images.length > 5 && (
+
+                    {overlay && overlay > 0 && (
                       <Box
                         style={{
                           position: "absolute",
@@ -339,33 +331,163 @@ function AdminJobDetails() {
                           fontSize: 18,
                         }}
                       >
-                        +{job.images.length - 5} more
+                        +{overlay}
                       </Box>
                     )}
                   </Box>
-                ))}
-              </SimpleGrid>
+                );
+
+                if (count === 1) {
+                  return renderImg(imgs[0], 0, 400);
+                }
+
+                if (count === 2) {
+                  return (
+                    <SimpleGrid cols={2} spacing="sm">
+                      {imgs.map((img, i) => renderImg(img, i, 300))}
+                    </SimpleGrid>
+                  );
+                }
+
+                if (count === 3) {
+                  return (
+                    <SimpleGrid cols={3} spacing="sm">
+                      {imgs.map((img, i) => renderImg(img, i, 260))}
+                    </SimpleGrid>
+                  );
+                }
+
+                if (count === 4) {
+                  return (
+                    <SimpleGrid cols={2} spacing="sm">
+                      {imgs.map((img, i) => renderImg(img, i, 220))}
+                    </SimpleGrid>
+                  );
+                }
+
+                // 5+: main photo + 4 tiles, last tile gets "+N" overlay if more remain
+                const visibleRest = imgs.slice(1, 5);
+                const extraCount = count - 5;
+
+                return (
+                  <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
+                    {renderImg(imgs[0], 0, 300, 2)}
+                    {visibleRest.map((img, i) =>
+                      renderImg(img, i + 1, 145, undefined, i === visibleRest.length - 1 ? extraCount : undefined)
+                    )}
+                  </SimpleGrid>
+                );
+              })()}
             </Paper>
           )}
 
-          <Modal
-            opened={galleryOpen}
-            onClose={() => setGalleryOpen(false)}
-            title="All Photos"
-            size="xl"
-          >
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
-              {job.images?.map((img) => (
-                <img
-                  key={img}
-                  src={`http://localhost:5000${img}`}
-                  alt="Job"
-                  style={{ width: "100%", borderRadius: 8, objectFit: "cover" }}
-                />
-              ))}
-            </SimpleGrid>
-          </Modal>
-          
+          {lightboxIndex !== null && job.images && (
+            <Box
+              style={{
+                position: "fixed",
+                inset: 0,
+                backgroundColor: "rgba(0,0,0,0.9)",
+                zIndex: 1000,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+              onClick={() => setLightboxIndex(null)}
+            >
+              {/* CLOSE BUTTON */}
+              <ActionIcon
+                variant="subtle"
+                color="gray.0"
+                size="xl"
+                style={{
+                  position: "absolute",
+                  top: 20,
+                  right: 20,
+                  zIndex: 2,
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIndex(null);
+                }}
+              >
+                <IconX size={28} />
+              </ActionIcon>
+
+              {/* LEFT ARROW */}
+              <ActionIcon
+                variant="subtle"
+                color="gray.0"
+                size="xl"
+                style={{
+                  position: "absolute",
+                  left: 20,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  zIndex: 2,
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+
+                  setLightboxIndex((prev) =>
+                    prev !== null
+                      ? (prev - 1 + job.images.length) % job.images.length
+                      : prev
+                  );
+                }}
+              >
+                <IconChevronLeft size={32} />
+              </ActionIcon>
+
+              {/* RIGHT ARROW */}
+              <ActionIcon
+                variant="subtle"
+                color="gray.0"
+                size="xl"
+                style={{
+                  position: "absolute",
+                  right: 20,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  zIndex: 2,
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+
+                  setLightboxIndex((prev) =>
+                    prev !== null
+                      ? (prev + 1) % job.images.length
+                      : prev
+                  );
+                }}
+              >
+                <IconChevronRight size={32} />
+              </ActionIcon>
+
+              {/* MAIN IMAGE */}
+              <img
+                src={`http://localhost:5000${job.images[lightboxIndex]}`}
+                alt={`Photo ${lightboxIndex + 1}`}
+                style={{
+                  maxWidth: "85%",
+                  maxHeight: "85%",
+                  objectFit: "contain",
+                }}
+                onClick={(e) => e.stopPropagation()}
+              />
+
+              {/* IMAGE COUNTER */}
+              <Text
+                style={{
+                  position: "absolute",
+                  bottom: 20,
+                  color: "white",
+                }}
+                size="sm"
+              >
+                {lightboxIndex + 1} / {job.images.length}
+              </Text>
+            </Box>
+          )}
 
           <Grid mt="xl">
             {/* Job Properties */}

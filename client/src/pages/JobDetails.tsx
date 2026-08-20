@@ -187,15 +187,15 @@ function JobDetails() {
                       cursor: "pointer",
                       borderRadius: 8,
                       overflow: "hidden",
-                      height,
-                      gridRow: span ? `span ${span}` : undefined,
+                      
+                      gridColumn: `span ${span || 1}`,
                     }}
                     onClick={() => setLightboxIndex(index)}
                   >
                     <img
                       src={`http://localhost:5000${img}`}
                       alt={`Photo ${index + 1}`}
-                      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                     />
                     {overlay && overlay > 0 && (
                       <Box
@@ -262,7 +262,7 @@ function JobDetails() {
           
           )}
 
-                    {lightboxIndex !== null && job.images && (
+          {lightboxIndex !== null && job.images && (
             <Box
               style={{
                 position: "fixed",
@@ -275,55 +275,92 @@ function JobDetails() {
               }}
               onClick={() => setLightboxIndex(null)}
             >
+              {/* CLOSE BUTTON */}
               <ActionIcon
                 variant="subtle"
                 color="gray.0"
                 size="xl"
-                style={{ position: "absolute", top: 20, right: 20 }}
-                onClick={() => setLightboxIndex(null)}
+                style={{
+                  position: "absolute",
+                  top: 20,
+                  right: 20,
+                  zIndex: 2,
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIndex(null);
+                }}
               >
                 <IconX size={28} />
               </ActionIcon>
 
-              {lightboxIndex > 0 && (
-                <ActionIcon
-                  variant="subtle"
-                  color="gray.0"
-                  size="xl"
-                  style={{ position: "absolute", left: 20, top: "50%", transform: "translateY(-50%)" }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setLightboxIndex((prev) => (prev !== null ? prev - 1 : prev));
-                  }}
-                >
-                  <IconChevronLeft size={32} />
-                </ActionIcon>
-              )}
+              {/* LEFT ARROW */}
+              <ActionIcon
+                variant="subtle"
+                color="gray.0"
+                size="xl"
+                style={{
+                  position: "absolute",
+                  left: 20,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  zIndex: 2,
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIndex((prev) =>
+                    prev !== null
+                      ? (prev - 1 + job.images.length) % job.images.length
+                      : prev
+                  );
+                }}
+              >
+                <IconChevronLeft size={32} />
+              </ActionIcon>
 
-              {lightboxIndex < job.images.length - 1 && (
-                <ActionIcon
-                  variant="subtle"
-                  color="gray.0"
-                  size="xl"
-                  style={{ position: "absolute", right: 20, top: "50%", transform: "translateY(-50%)" }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setLightboxIndex((prev) => (prev !== null ? prev + 1 : prev));
-                  }}
-                >
-                  <IconChevronRight size={32} />
-                </ActionIcon>
-              )}
+              {/* RIGHT ARROW */}
+              <ActionIcon
+                variant="subtle"
+                color="gray.0"
+                size="xl"
+                style={{
+                  position: "absolute",
+                  right: 20,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  zIndex: 2,
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIndex((prev) =>
+                    prev !== null
+                      ? (prev + 1) % job.images.length
+                      : prev
+                  );
+                }}
+              >
+                <IconChevronRight size={32} />
+              </ActionIcon>
 
+              {/* MAIN IMAGE */}
               <img
                 src={`http://localhost:5000${job.images[lightboxIndex]}`}
                 alt={`Photo ${lightboxIndex + 1}`}
-                style={{ maxWidth: "85%", maxHeight: "85%", objectFit: "contain" }}
+                style={{
+                  maxWidth: "85%",
+                  maxHeight: "85%",
+                  objectFit: "contain",
+                }}
                 onClick={(e) => e.stopPropagation()}
               />
 
+              {/* IMAGE COUNTER */}
               <Text
-                style={{ position: "absolute", bottom: 20, color: "white" }}
+                style={{
+                  position: "absolute",
+                  bottom: 20,
+                  color: "white",
+                }}
                 size="sm"
               >
                 {lightboxIndex + 1} / {job.images.length}
