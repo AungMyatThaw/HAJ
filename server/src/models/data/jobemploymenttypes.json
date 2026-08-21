@@ -1,22 +1,19 @@
 [
   {
-    "id": 1,
     "jobPostId": 1,
     "name": "Full-time"
   },
   {
-    "id": 2,
     "jobPostId": 2,
     "name": "Full-time"
   },
   {
-    "id": 3,
     "jobPostId": 3,
     "name": "Part-time"
   },
   {
     "jobPostId": 4,
-    "name": "permanent"
+    "name": "Permanent"
   },
   {
     "jobPostId": 5,
@@ -24,7 +21,7 @@
   },
   {
     "jobPostId": 6,
-    "name": ""
+    "name": "Contract"
   },
   {
     "jobPostId": 7,
@@ -36,11 +33,11 @@
   },
   {
     "jobPostId": 9,
-    "name": ""
+    "name": "Internship"
   },
   {
     "jobPostId": 10,
-    "name": ""
+    "name": "Contract"
   },
   {
     "jobPostId": 11,

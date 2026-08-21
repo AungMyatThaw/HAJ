@@ -394,8 +394,8 @@ export async function getAdminJobOverview(): Promise<AdminJobOverviewItem[]> {
     };
   });
 }
-///For create new job posts
 
+///For create new job posts
 export interface CreateJobPayload {
   title: string;
   company: string;

@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { createApplicant, getApplicantsByJobId } from "../services/applicantService.js";
 import { handleError } from "../utils/errorResponse.js";
+import { createApplicant, getApplicantsByJobId } from "../services/applicantService.js";
 
 export async function storeApplicant(req: Request, res: Response) {
   try {

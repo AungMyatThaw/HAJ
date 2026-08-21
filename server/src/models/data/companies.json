@@ -1,30 +1,28 @@
 [
   {
     "id": 1,
-    "name": "Tech Innovators ",
+    "name": "Tech Innovators Limited",
     "logo": "/images/company-logo-1784887031191.jpg",
-    "companyPhone": "123-456-7890",
-    "phoneNumber": "123-456-7890"
+    "companyPhone": "123-456-7890"
   },
   {
     "id": 2,
     "name": "Digital Solutions Ltd.",
     "logo": "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-2.png",
-    "companyPhone": "098-765-4321",
-    "phoneNumber": "098-765-4321"
+    "companyPhone": "098-765-4321"
+
   },
   {
     "id": 3,
     "name": "Creative Minds Inc.",
     "logo": "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-3.png",
-    "companyPhone": "555-0199",
-    "phoneNumber": "555-0199"
+    "companyPhone": "555-0199"
   },
   {
     "id": 4,
-    "name": "",
+    "name": "JKT",
     "logo": "",
-    "companyPhone": "123"
+    "companyPhone": "09-123456789"
   },
   {
     "id": 5,
@@ -34,31 +32,31 @@
   },
   {
     "id": 6,
-    "name": "tt",
+    "name": "Mizema",
     "logo": "",
     "companyPhone": ""
   },
   {
     "id": 7,
-    "name": "Tot company",
+    "name": "Misubishi company",
     "logo": "",
-    "companyPhone": ""
+    "companyPhone": "09-987654321"
   },
   {
     "id": 8,
-    "name": "2",
+    "name": "Grand Palace",
     "logo": "",
     "companyPhone": ""
   },
   {
     "id": 9,
-    "name": "bull",
+    "name": "Red Bull",
     "logo": "",
     "companyPhone": ""
   },
   {
     "id": 10,
-    "name": "date",
+    "name": "Panama",
     "logo": "",
     "companyPhone": ""
   },

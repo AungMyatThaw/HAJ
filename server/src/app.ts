@@ -10,7 +10,6 @@ import applicantRoutes from "./routes/applicantRoutes.js";
 import { imagesDir, cvsDir } from "./middleware/uploadMiddleware.js";
 import skillRoutes from "./routes/skillRoutes.js";
 
-
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();

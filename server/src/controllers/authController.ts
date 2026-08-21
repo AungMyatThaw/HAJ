@@ -1,5 +1,5 @@
-import fs from "fs/promises";
 import path from "path";
+import fs from "fs/promises";
 import { fileURLToPath } from "url";
 import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
@@ -8,8 +8,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Resolve absolute paths to models data folder
-const companiesPath = path.resolve(__dirname, "../models/data/companies.json");
 const adminsPath = path.resolve(__dirname, "../models/data/admins.json");
+const companiesPath = path.resolve(__dirname, "../models/data/companies.json");
 
 export interface CompanyData {
   id: number;

@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { addJobImages, deleteJobImage } from "../services/jobService.js"
 import { handleError } from "../utils/errorResponse.js";
+import { addJobImages, deleteJobImage } from "../services/jobService.js"
 
 export async function uploadJobImages (req: Request, res: Response){
     try {
