@@ -255,7 +255,7 @@ function Jobs() {
                 Showing {filteredJobs.length} active job postings
               </Text>
             </Stack>
-
+            {/* Need a new company filter in client jobs page */}
             <Popover
               opened={filterOpen}
               onChange={setFilterOpen}

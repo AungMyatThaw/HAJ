@@ -20,6 +20,7 @@ import {
   UnstyledButton,
   ActionIcon,
   Paper,
+  Avatar
 } from "@mantine/core";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { JobListItem } from "../types/job";
@@ -132,6 +133,13 @@ function AdminJobs() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [highlightId, jobs]);
 
+    const typeColors: Record <string, string> = {
+    "Full-time": "green",
+    "Part-time": "blue",
+    "Contract": "orange",
+    "Internship": "grape",
+    "permanent": "teal",
+  }
   const totalPages = Math.max(1, Math.ceil(filteredJobs.length / PAGE_SIZE));
   const pagedJobs = filteredJobs.slice(
     (page - 1) * PAGE_SIZE,
@@ -210,7 +218,7 @@ function AdminJobs() {
                     }
                     onClick={() => setFilterOpen((o) => !o)}
                   >
-                    Filter
+                    Filters
                   </Button>
                 </Popover.Target>
 
@@ -362,41 +370,45 @@ function AdminJobs() {
           )}
 
           {/* Job Grid */}
-          {pagedJobs.length > 0 ? (
-            <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg">
-              {pagedJobs.map((job) => {
-                const isHighlighted = job.id === activeHighlightId;
-                return (
+            {pagedJobs.length > 0 ? (
+              <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg">
+                {pagedJobs.map((job) => (
                   <Card
                     key={job.id}
                     shadow="sm"
                     radius="md"
                     withBorder
                     className="card-white"
-                    style={
-                      isHighlighted
-                        ? {
-                            borderColor: "var(--mantine-color-green-6)",
-                            borderWidth: 2,
-                            boxShadow: "0 0 0 3px var(--mantine-color-green-2)",
-                          }
-                        : undefined
-                    }
+                    style={{
+                      transition: 'transform 200ms ease, box-shadow 200ms ease',
+                      cursor: 'pointer',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.transform = 'translateY(-5px)';
+                      e.currentTarget.style.boxShadow = 'var(--mantine-shadow-md)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.transform = 'none';
+                    }}
                   >
-                    <Group justify="space-between" mb="xs">
-                      <Badge
-                        color={job.type === "Full-time" ? "red" : "yellow"}
-                        variant="light"
-                        radius="sm"
-                      >
-                        {job.type}
-                      </Badge>
-                      {isHighlighted && (
-                        <Badge color="green" variant="filled" radius="sm">
-                          New
-                        </Badge>
-                      )}
-                    </Group>
+                  <Group justify="space-between" mb="xs">
+                    <Badge
+                      color={typeColors[job.type ?? ""] ?? "gray"}
+                      variant="light"
+                      radius="sm"
+                    >
+                      {job.type || "Not specified"}
+                    </Badge>
+                    <Avatar
+                      src={job.logo ?? undefined}
+                      alt={job.company ?? "Company"}
+                      radius="md"
+                      size="md"
+                      color="blue"
+                    >
+                      {(job.company ?? "??").slice(0, 2).toUpperCase()}
+                    </Avatar>
+                  </Group>
 
                     <Title order={3} size="h3" mb={4}>
                       {job.title}
@@ -435,10 +447,10 @@ function AdminJobs() {
                       Edit
                     </Button>
                   </Card>
-                );
-              })}
+           
+              ))}
             </SimpleGrid>
-          ) : (
+          ) : ( 
             <Box py={100}>
               <Stack align="center" gap="sm">
                 <Text size="xl" fw={700}>

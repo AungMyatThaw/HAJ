@@ -4,7 +4,7 @@
     "jobPostId": 1,
     "jobPropertyKey": "title",
     "title": null,
-    "body": "Frontend Developers!f"
+    "body": "Frontend Developers"
   },
   {
     "id": 4,
@@ -85,19 +85,13 @@
     "id": 22,
     "jobPostId": 6,
     "jobPropertyKey": "title",
-    "body": "t"
+    "body": "Teachers "
   },
   {
     "id": 23,
     "jobPostId": 6,
     "jobPropertyKey": "description",
     "body": "111"
-  },
-  {
-    "id": 24,
-    "jobPostId": 6,
-    "jobPropertyKey": "hi",
-    "body": "hi"
   },
   {
     "id": 21,
@@ -133,7 +127,7 @@
     "id": 29,
     "jobPostId": 8,
     "jobPropertyKey": "title",
-    "body": "2222"
+    "body": "Teachers"
   },
   {
     "id": 30,
@@ -145,19 +139,19 @@
     "id": 31,
     "jobPostId": 9,
     "jobPropertyKey": "title",
-    "body": ""
+    "body": "JKT Teams"
   },
   {
     "id": 32,
     "jobPostId": 9,
     "jobPropertyKey": "description",
-    "body": ""
+    "body": "Need new members"
   },
   {
     "id": 33,
     "jobPostId": 10,
     "jobPropertyKey": "title",
-    "body": ""
+    "body": "Teachers"
   },
   {
     "id": 34,
@@ -169,7 +163,7 @@
     "id": 35,
     "jobPostId": 11,
     "jobPropertyKey": "title",
-    "body": "senior"
+    "body": "Senior"
   },
   {
     "id": 36,
@@ -184,34 +178,22 @@
     "body": "hello"
   },
   {
-    "id": 39,
-    "jobPostId": 11,
-    "jobPropertyKey": "bonus",
-    "body": "boss"
-  },
-  {
     "id": 40,
     "jobPostId": 12,
     "jobPropertyKey": "title",
-    "body": "testing for date"
+    "body": "Date testing"
   },
   {
     "id": 41,
     "jobPostId": 12,
     "jobPropertyKey": "description",
-    "body": "this is the testing for date"
-  },
-  {
-    "id": 42,
-    "jobPostId": 12,
-    "jobPropertyKey": "holidays",
-    "body": "will get satuarday and sunday as holidays"
+    "body": "This is the testing for date"
   },
   {
     "id": 43,
     "jobPostId": 13,
     "jobPropertyKey": "title",
-    "body": "17.8"
+    "body": "School Professor"
   },
   {
     "id": 44,
@@ -220,154 +202,148 @@
     "body": "This is test in 17.8"
   },
   {
-    "id": 45,
-    "jobPostId": 13,
-    "jobPropertyKey": "we need a clerk",
-    "body": "This is a clerk recruting post"
-  },
-  {
     "id": 46,
     "jobPostId": 14,
     "jobPropertyKey": "title",
-    "body": "3"
+    "body": "Teacher"
   },
   {
     "id": 47,
     "jobPostId": 14,
     "jobPropertyKey": "description",
-    "body": "3"
+    "body": "Teaching a class!"
   },
   {
     "id": 48,
     "jobPostId": 15,
     "jobPropertyKey": "title",
-    "body": "1"
+    "body": "Car Driver"
   },
   {
     "id": 49,
     "jobPostId": 15,
     "jobPropertyKey": "description",
-    "body": "1"
+    "body": "Taxi"
   },
   {
     "id": 50,
     "jobPostId": 16,
     "jobPropertyKey": "title",
-    "body": "1"
+    "body": "School Manager"
   },
   {
     "id": 51,
     "jobPostId": 16,
     "jobPropertyKey": "description",
-    "body": "1"
+    "body": "Managing a school"
   },
   {
     "id": 52,
     "jobPostId": 17,
     "jobPropertyKey": "title",
-    "body": "5"
+    "body": "Carpenter"
   },
   {
     "id": 53,
     "jobPostId": 17,
     "jobPropertyKey": "description",
-    "body": "5"
+    "body": "We need a ruler."
   },
   {
     "id": 54,
     "jobPostId": 18,
     "jobPropertyKey": "title",
-    "body": "6"
+    "body": "Craft-man"
   },
   {
     "id": 55,
     "jobPostId": 18,
     "jobPropertyKey": "description",
-    "body": "66"
+    "body": "Job"
   },
   {
     "id": 56,
     "jobPostId": 1,
     "jobPropertyKey": "description",
-    "body": "ddd"
+    "body": "Hi"
   },
   {
     "id": 57,
     "jobPostId": 19,
     "jobPropertyKey": "title",
-    "body": "888"
+    "body": "Drivers"
   },
   {
     "id": 58,
     "jobPostId": 19,
     "jobPropertyKey": "description",
-    "body": "8"
+    "body": "Toyota drivers!"
   },
   {
     "id": 60,
     "jobPostId": 20,
     "jobPropertyKey": "title",
-    "body": "ddd"
+    "body": "Taxi - driver"
   },
   {
     "id": 61,
     "jobPostId": 20,
     "jobPropertyKey": "description",
-    "body": "sss"
+    "body": "A Taxi"
   },
   {
     "id": 62,
     "jobPostId": 21,
     "jobPropertyKey": "title",
-    "body": "dd"
+    "body": "Fisherman"
   },
   {
     "id": 63,
     "jobPostId": 21,
     "jobPropertyKey": "description",
-    "body": "dd"
+    "body": "A fish"
   },
   {
     "id": 64,
     "jobPostId": 22,
     "jobPropertyKey": "title",
-    "body": "ff"
+    "body": "Housekeeper"
   },
   {
     "id": 65,
     "jobPostId": 22,
     "jobPropertyKey": "description",
-    "body": "eer"
+    "body": "Need a housekeeper."
   },
   {
     "id": 66,
     "jobPostId": 23,
     "jobPropertyKey": "title",
-    "body": "dd"
+    "body": "Teacher"
   },
   {
     "id": 67,
     "jobPostId": 23,
     "jobPropertyKey": "description",
-    "body": "2www"
+    "body": "Teaching children."
   },
   {
     "id": 68,
     "jobPostId": 24,
     "jobPropertyKey": "title",
-    "body": "444"
+    "body": "Driver"
   },
   {
     "id": 69,
     "jobPostId": 24,
     "jobPropertyKey": "description",
-    "body": "rrr"
+    "body": "Need a driver."
   },
   {
     "id": 70,
     "jobPostId": 25,
     "jobPropertyKey": "title",
-    "body": "ddss"
+    "body": "Driver"
   },
   {
     "id": 71,
@@ -379,37 +355,49 @@
     "id": 72,
     "jobPostId": 26,
     "jobPropertyKey": "title",
-    "body": "gg"
+    "body": "Drivers"
   },
   {
     "id": 73,
     "jobPostId": 26,
     "jobPropertyKey": "description",
-    "body": "ddaa"
+    "body": "Need a driver."
   },
   {
     "id": 74,
     "jobPostId": 27,
     "jobPropertyKey": "title",
-    "body": "photo tests"
+    "body": "Photographers"
   },
   {
     "id": 75,
     "jobPostId": 27,
     "jobPropertyKey": "description",
-    "body": "photo tests"
+    "body": "Photo tests"
   },
   {
     "id": 76,
     "jobPostId": 28,
     "jobPropertyKey": "title",
-    "body": "2"
+    "body": "Photographer"
   },
   {
     "id": 77,
     "jobPostId": 28,
     "jobPropertyKey": "description",
-    "body": "22"
+    "body": "New images!"
+  },
+  {
+    "id": 78,
+    "jobPostId": 29,
+    "jobPropertyKey": "title",
+    "body": "Teachers"
+  },
+  {
+    "id": 79,
+    "jobPostId": 29,
+    "jobPropertyKey": "description",
+    "body": "3"
   },
   {
     "id": 9,
@@ -432,15 +420,21 @@
     "body": "Need a team work"
   },
   {
-    "id": 78,
-    "jobPostId": 29,
-    "jobPropertyKey": "title",
-    "body": "3"
+    "id": 24,
+    "jobPostId": 6,
+    "jobPropertyKey": "hi",
+    "body": "hi"
   },
   {
-    "id": 79,
-    "jobPostId": 29,
-    "jobPropertyKey": "description",
-    "body": "3"
+    "id": 39,
+    "jobPostId": 11,
+    "jobPropertyKey": "bonus",
+    "body": "boss"
+  },
+  {
+    "id": 42,
+    "jobPostId": 12,
+    "jobPropertyKey": "Holidays",
+    "body": "Will get Saturday and Sunday as holidays"
   }
 ]

@@ -82,7 +82,7 @@
   {
     "id": 11,
     "companyId": 9,
-    "jobGroup": "office",
+    "jobGroup": "Office",
     "startDate": "2026-07-13",
     "endDate": "2026-10-13",
     "createdAt": "2026-08-13T10:21:36.427Z"
@@ -90,7 +90,7 @@
   {
     "id": 12,
     "companyId": 10,
-    "jobGroup": "test date",
+    "jobGroup": "Testing",
     "startDate": "2026-08-13",
     "endDate": "2026-08-14",
     "createdAt": "2026-08-13T10:28:14.210Z"
@@ -106,7 +106,7 @@
   {
     "id": 14,
     "companyId": 11,
-    "jobGroup": "3",
+    "jobGroup": "Shipping",
     "startDate": "2026-08-17",
     "endDate": "2026-08-21",
     "createdAt": "2026-08-17T02:57:16.265Z"
@@ -114,7 +114,7 @@
   {
     "id": 15,
     "companyId": 11,
-    "jobGroup": "off",
+    "jobGroup": "Shipping",
     "startDate": "2026-08-17",
     "endDate": "2026-09-02",
     "createdAt": "2026-08-17T02:58:51.093Z"
@@ -122,7 +122,7 @@
   {
     "id": 16,
     "companyId": 11,
-    "jobGroup": "off",
+    "jobGroup": "Shipping",
     "startDate": "2026-08-17",
     "endDate": "2026-08-27",
     "createdAt": "2026-08-17T03:01:23.419Z"
@@ -130,7 +130,7 @@
   {
     "id": 17,
     "companyId": 11,
-    "jobGroup": "3",
+    "jobGroup": "Teaching",
     "startDate": "2026-08-17",
     "endDate": "2026-08-21",
     "createdAt": "2026-08-17T07:06:34.980Z"
@@ -155,7 +155,7 @@
   {
     "id": 20,
     "companyId": 11,
-    "jobGroup": "ddd",
+    "jobGroup": "Teaching",
     "images": [],
     "startDate": "2026-08-18",
     "endDate": "2026-08-21",
@@ -165,7 +165,7 @@
     "id": 21,
     "images": [],
     "companyId": 11,
-    "jobGroup": "3",
+    "jobGroup": "Teaching",
     "startDate": "2026-08-19",
     "endDate": "2026-08-21",
     "createdAt": "2026-08-19T04:53:20.341Z"
@@ -174,7 +174,7 @@
     "id": 22,
     "images": [],
     "companyId": 11,
-    "jobGroup": "3",
+    "jobGroup": "Shipping",
     "startDate": "2026-08-19",
     "endDate": "2026-08-27",
     "createdAt": "2026-08-19T06:37:30.776Z"
@@ -183,7 +183,7 @@
     "id": 23,
     "images": [],
     "companyId": 11,
-    "jobGroup": "off",
+    "jobGroup": "Office",
     "startDate": "2026-08-19",
     "endDate": "2026-08-29",
     "createdAt": "2026-08-19T06:45:51.932Z"
@@ -199,11 +199,7 @@
   },
   {
     "id": 25,
-    "images": [
-      "/images/jobs/25/job-image-1787122444339-778386990.avif",
-      "/images/jobs/25/job-image-1787122444348-838848143.avif",
-      "/images/jobs/25/job-image-1787122444348-186801779.jpg"
-    ],
+    "images": [],
     "companyId": 11,
     "jobGroup": "Engineering",
     "startDate": "2026-08-19",
@@ -237,10 +233,14 @@
   {
     "id": 28,
     "images": [
-      "/uploads/jobs/28/job-image-1787209328756-34797809.jpg"
+      "/uploads/jobs/28/job-image-1787209328756-34797809.jpg",
+      "/uploads/jobs/28/job-image-1787299077825-469938985.avif",
+      "/uploads/jobs/28/job-image-1787299134775-13157090.jpg",
+      "/uploads/jobs/28/job-image-1787299134786-409695635.jpg",
+      "/uploads/jobs/28/job-image-1787299134790-2303531.avif"
     ],
     "companyId": 11,
-    "jobGroup": "ddd",
+    "jobGroup": "Docker",
     "startDate": "2026-08-19",
     "endDate": "2026-08-20",
     "createdAt": "2026-08-19T09:35:13.213Z"
@@ -252,7 +252,7 @@
       "/uploads/jobs/29/job-image-1787198053160-570335506.jpg"
     ],
     "companyId": 11,
-    "jobGroup": "ddd",
+    "jobGroup": "Docker",
     "startDate": "2026-08-20",
     "endDate": "2026-09-02",
     "createdAt": "2026-08-20T03:43:17.903Z"
