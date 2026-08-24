@@ -1,0 +1,18 @@
+[
+  {
+    "jobPostId": 1,
+    "isActive": false
+  },
+  {
+    "jobPostId": 2,
+    "isActive": false
+  },
+  {
+    "jobPostId": 3,
+    "isActive": true
+  },
+  {
+    "jobPostId": 28,
+    "isActive": true
+  }
+]

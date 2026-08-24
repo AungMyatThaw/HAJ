@@ -4,7 +4,15 @@
     "companyId": 1,
     "name": "admin001",
     "username": "admin001",
-    "email": "admin001@gmail.com",
+    "email": "mtk181125@gmail.com",
+    "passwordHash": "12345678"
+  },
+  {
+    "id": 2,
+    "companyId": 2,
+    "name": "jack",
+    "username": "jack",
+    "email": "hel22222lo@gmail.com",
     "passwordHash": "12345678"
   }
 ]

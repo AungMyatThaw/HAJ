@@ -7,6 +7,7 @@ import {
   Button,
   Box,
   TextInput,
+  Chip,
   SimpleGrid,
   Center,
   Pagination,
@@ -58,7 +59,7 @@ function AdminJobs() {
   }, [highlightId]);
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/jobs")
+    fetch("http://localhost:5000/api/jobs?admin=true")
       .then((response) => response.json())
       .then((data: JobListItem[]) => setJobs(data))
       .catch((error) => console.log(error));

@@ -4,7 +4,21 @@
     "jobPostId": 1,
     "jobPropertyKey": "title",
     "title": null,
-    "body": "Frontend Developers"
+    "body": "Frontend Developer"
+  },
+  {
+    "id": 2,
+    "jobPostId": 1,
+    "jobPropertyKey": "Description",
+    "title": null,
+    "body": "React developer needed for our team."
+  },
+  {
+    "id": 3,
+    "jobPostId": 1,
+    "jobPropertyKey": "Requirement",
+    "title": "Requirements",
+    "body": "2+ years React experience"
   },
   {
     "id": 4,

@@ -44,6 +44,11 @@ export interface JobEmploymentTypeRow {
   name: string;
 }
 
+export interface JobStatusRow {
+  jobPostId: number;
+  isActive: boolean;
+}
+
 export interface JobListItem {
   id: number;
   title: string | null;

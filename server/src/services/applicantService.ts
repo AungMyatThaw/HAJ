@@ -40,7 +40,6 @@ export async function getApplicantsByJobId(jobId: string): Promise<{ jobTitle: s
     applicants: filtered,
   };
 }
-
 function getCvPathFromFile(file?: Express.Multer.File): string {
   return file ? `/uploads/cvs/${file.filename}` : "";
 }

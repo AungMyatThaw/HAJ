@@ -167,7 +167,7 @@ function Jobs() {
       header={{ height: 70 }}
       footer={{ height: "auto" }}
       padding="md"
-      style={{ minHeight: 'auto' }}
+      style={{ minHeight: 'auto'}}
       styles={(theme) => ({
         root: {
           minHeight: 'auto',

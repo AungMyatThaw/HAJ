@@ -19,11 +19,13 @@ import {
   NumberInput,
   ActionIcon,
   SimpleGrid,
+
+
 } from "@mantine/core";
 import { useParams, useNavigate } from "react-router-dom";
 import { IconTrash, IconPlus, IconX, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import type { JobDetail, JobPropertyRow } from "../types/job";
-import { FileInput  } from "@mantine/core";
+import { FileInput } from "@mantine/core";
 import { IconPhoto } from "@tabler/icons-react"
 
 function AdminJobDetails() {
@@ -38,7 +40,7 @@ function AdminJobDetails() {
   useEffect(() => {
     if (!id) return;
 
-    fetch(`http://localhost:5000/api/jobs/${id}`)
+    fetch(`http://localhost:5000/api/jobs/${id}?admin=true`)
       .then((res) => res.json())
       .then((data: JobDetail) => {
         setJob(data);
@@ -137,7 +139,7 @@ function AdminJobDetails() {
         body: JSON.stringify(job),
       });
       if (!res.ok) throw new Error("Save failed");
-      navigate("/admin/jobs", { state: { highlightId: job.id }});
+      navigate("/admin/jobs", { state: { highlightId: job.id } });
     } catch (err) {
       console.log(err);
     } finally {
@@ -173,7 +175,7 @@ function AdminJobDetails() {
               Edit Job
             </Text>
             <Group>
-              <Button variant="subtle" onClick={() => navigate("/admin/jobs")}>
+              <Button variant="subtle" onClick={() => navigate("/dashboard")}>
                 Cancel
               </Button>
               <Button color="green" loading={saving} onClick={handleSave}>
@@ -243,7 +245,7 @@ function AdminJobDetails() {
                   updateField("description", e.currentTarget.value)
                 }
               />
-                            <Stack gap="xs">
+              <Stack gap="xs">
                 <Text size="sm" fw={500}>Job Images</Text>
                 {job.images.length > 0 && (
                   <Group gap="sm" wrap="wrap">
@@ -284,7 +286,7 @@ function AdminJobDetails() {
                 />
               </Stack>
             </Stack>
-            
+
           </Paper>
 
           {job.images && job.images.length > 0 && (
@@ -301,7 +303,7 @@ function AdminJobDetails() {
                       cursor: "pointer",
                       borderRadius: 8,
                       overflow: "hidden",
-                      
+
                       gridColumn: `span ${span || 1}`,
                     }}
                     onClick={() => setLightboxIndex(index)}
@@ -543,7 +545,7 @@ function AdminJobDetails() {
                   ))}
                   {job.properties.length === 0 && (
                     <Text size="sm" c="dimmed">
-                     No sections yet. Click "Add Section" to create one.
+                      No sections yet. Click "Add Section" to create one.
                     </Text>
                   )}
                 </Stack>

@@ -1,15 +1,20 @@
+import crypto from "crypto";
 import path from "path";
 import fs from "fs/promises";
 import { fileURLToPath } from "url";
 import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
+import { sendOtpEmail, sendRegistrationApprovalRequestEmail, sendPleaseWaitEmail, sendRejectionEmail } from "../utils/emailService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Resolve absolute paths to models data folder
-const adminsPath = path.resolve(__dirname, "../models/data/admins.json");
 const companiesPath = path.resolve(__dirname, "../models/data/companies.json");
+const adminsPath = path.resolve(__dirname, "../models/data/admins.json");
+const otpsPath = path.resolve(__dirname, "../models/data/otps.json");
+const approvalRequestsPath = path.resolve(__dirname, "../models/data/approvalRequests.json");
+const registerSessionsPath = path.resolve(__dirname, "../models/data/registerSessions.json");
 
 export interface CompanyData {
   id: number;
@@ -26,6 +31,177 @@ export interface AdminData {
   username: string;
   email: string;
   passwordHash: string;
+}
+
+interface OtpEntry {
+  email: string;
+  otp: string;
+  attempts?: number;
+  used: boolean;
+  createdAt: number; // Unix ms timestamp — OTPs expire after 48 hours
+}
+
+interface ApprovalRequestEntry {
+  email: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: number;
+}
+
+// ─── Registration Session (for cross-browser URL sharing) ───────────────────
+interface RegisterSessionEntry {
+  sid: string;          // Unique session ID (used in URL ?sid=xxx)
+  step: 1 | 2 | 3 | 4;
+  email: string;
+  otpVerified: boolean;
+  otpSuccessMsg: string | null;
+  createdAt: number;    // Unix ms — sessions expire after 24h
+}
+
+async function readRegisterSessions(): Promise<RegisterSessionEntry[]> {
+  try {
+    const data = await fs.readFile(registerSessionsPath, "utf-8");
+    const sessions: RegisterSessionEntry[] = JSON.parse(data);
+    // Remove expired sessions (older than 24 hours)
+    const ttl = 24 * 60 * 60 * 1000;
+    return sessions.filter((s) => Date.now() - s.createdAt < ttl);
+  } catch {
+    return [];
+  }
+}
+
+async function writeRegisterSessions(sessions: RegisterSessionEntry[]): Promise<void> {
+  await fs.writeFile(registerSessionsPath, JSON.stringify(sessions, null, 2), "utf-8");
+}
+
+// POST /register-session  — create or update a session
+export async function saveRegisterSession(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { sid, step, email, otpVerified, otpSuccessMsg } = req.body;
+    if (!email || !step) {
+      return res.status(400).json({ message: "email and step are required." });
+    }
+
+    const sessions = await readRegisterSessions();
+
+    // If sid provided, update; otherwise create new
+    let sessionId = sid as string | undefined;
+    if (sessionId) {
+      const idx = sessions.findIndex((s) => s.sid === sessionId);
+      if (idx !== -1) {
+        const existing = sessions[idx];
+
+        // ─── Never downgrade: always keep the most advanced state ───────────
+        // Step can only go forward (never backward)
+        const resolvedStep = (step as number) >= existing.step ? step : existing.step;
+        // otpVerified can only go true→true, never revert to false
+        const resolvedOtpVerified = !!otpVerified || existing.otpVerified;
+        // otpSuccessMsg: keep existing if the new value is null/undefined
+        const resolvedMsg = otpSuccessMsg ?? existing.otpSuccessMsg;
+
+        sessions[idx] = {
+          ...existing,
+          step: resolvedStep,
+          email: String(email).trim(),
+          otpVerified: resolvedOtpVerified,
+          otpSuccessMsg: resolvedMsg,
+        };
+      } else {
+        // sid not found — create fresh
+        sessionId = undefined;
+      }
+    }
+
+    if (!sessionId) {
+      // Generate a simple unique ID
+      sessionId = Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
+      sessions.push({
+        sid: sessionId,
+        step,
+        email: String(email).trim(),
+        otpVerified: !!otpVerified,
+        otpSuccessMsg: otpSuccessMsg ?? null,
+        createdAt: Date.now(),
+      });
+    }
+
+    await writeRegisterSessions(sessions);
+    res.json({ success: true, sid: sessionId });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+}
+
+
+// GET /register-session/:sid  — load a session
+export async function getRegisterSession(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { sid } = req.params;
+
+    const sessions = await readRegisterSessions();
+    const session = sessions.find((s) => s.sid === sid);
+    if (!session) {
+      return res.status(404).json({ message: "Session not found or expired. Please start from Step 1." });
+    }
+
+    // [TOKEN REMOVED FOR TESTING] No security token check
+
+    // Security clamp: If OTP has not been verified yet, cannot skip to Step 4
+    const safeStep = (!session.otpVerified && session.step > 3) ? 3 : session.step;
+
+    res.json({
+      ...session,
+      step: safeStep,
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+}
+
+// DELETE /register-session/:sid  — delete a session (on completion or reset)
+export async function deleteRegisterSession(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { sid } = req.params;
+    const sessions = await readRegisterSessions();
+    const filtered = sessions.filter((s) => s.sid !== sid);
+    await writeRegisterSessions(filtered);
+    res.json({ success: true });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+}
+
+// GET /register-session-by-email?email=...  — look up session by email
+export async function getRegisterSessionByEmail(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { email } = req.query;
+    if (!email || !String(email).trim()) {
+      return res.status(400).json({ message: "Email is required." });
+    }
+    const searchStr = String(email).trim().toLowerCase();
+    const sessions = await readRegisterSessions();
+    const session = sessions.find((s) => s.email.toLowerCase() === searchStr);
+    if (!session) {
+      return res.status(404).json({ message: "No active session found for this email." });
+    }
+    res.json(session);
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+}
+
+// Helper: Read approval requests
+async function readApprovalRequests(): Promise<ApprovalRequestEntry[]> {
+  try {
+    const data = await fs.readFile(approvalRequestsPath, "utf-8");
+    return JSON.parse(data);
+  } catch (error) {
+    return [];
+  }
+}
+
+// Helper: Write approval requests
+async function writeApprovalRequests(requests: ApprovalRequestEntry[]): Promise<void> {
+  await fs.writeFile(approvalRequestsPath, JSON.stringify(requests, null, 2), "utf-8");
 }
 
 // Helper: Read companies
@@ -56,6 +232,26 @@ async function readAdmins(): Promise<AdminData[]> {
 // Helper: Write admins
 async function writeAdmins(admins: AdminData[]): Promise<void> {
   await fs.writeFile(adminsPath, JSON.stringify(admins, null, 2), "utf-8");
+}
+
+// Helper: Read OTPs
+async function readOtps(): Promise<OtpEntry[]> {
+  try {
+    const data = await fs.readFile(otpsPath, "utf-8");
+    return JSON.parse(data);
+  } catch (error) {
+    return [];
+  }
+}
+
+// Helper: Write OTPs
+async function writeOtps(otps: OtpEntry[]): Promise<void> {
+  await fs.writeFile(otpsPath, JSON.stringify(otps, null, 2), "utf-8");
+}
+
+// Helper: Generate 6-digit numeric OTP
+function generateOtp(): string {
+  return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
 function getLogoPathFromFile(file?: Express.Multer.File): string {
@@ -182,59 +378,79 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
     const admins = await readAdmins();
     const companies = await readCompanies();
 
-    // Check if Username or Email is taken
+    const cleanUsername = String(username).trim().toLowerCase();
+    const cleanEmail = String(email).trim().toLowerCase();
+
+    // Check if Username or Admin Name is taken
     const usernameTaken = admins.some(
-      (a) => a.username?.toLowerCase() === String(username).toLowerCase()
+      (a) =>
+        a.username?.toLowerCase().trim() === cleanUsername ||
+        a.name?.toLowerCase().trim() === cleanUsername
     );
     if (usernameTaken) {
-      return res.status(400).json({ message: "Username is already taken." });
+      return res.status(400).json({ message: "Username or Admin name is already taken. Please choose a different username." });
     }
 
+    // Check if Email is already registered
     const emailTaken = admins.some(
-      (a) => a.email?.toLowerCase() === String(email).toLowerCase()
+      (a) => a.email?.toLowerCase().trim() === cleanEmail
     );
     if (emailTaken) {
-      return res.status(400).json({ message: "Email is already registered." });
+      return res.status(400).json({ message: "Email address is already registered under an existing admin account. Please log in or use a different email." });
     }
 
-    let finalCompanyId: number | null = null;
-
-    if (companyType === "existing") {
-      if (!companyId) {
-        return res.status(400).json({ message: "Please select an existing company." });
-      }
-      const companyExists = companies.some((c) => c.id === parseInt(String(companyId)));
-      if (!companyExists) {
-        return res.status(404).json({ message: "Selected company does not exist." });
-      }
-      finalCompanyId = parseInt(String(companyId));
-    } else if (companyType === "new") {
-      if (!companyName) {
-        return res.status(400).json({ message: "Company name is required for new companies." });
-      }
-
-      const companyExists = companies.some(
-        (c) => c.name.toLowerCase().trim() === String(companyName).toLowerCase().trim()
-      );
-      if (companyExists) {
-        return res.status(400).json({ message: "Company name already exists." });
-      }
-
-      // Generate companyId
-      const newCompanyId = companies.length > 0 ? Math.max(...companies.map((c) => c.id)) + 1 : 1;
-      const newCompany: CompanyData = {
-        id: newCompanyId,
-        name: companyName,
-        phoneNumber: phoneNumber || "",
-        logo: getLogoPathFromFile(req.file),
-      };
-
-      companies.push(newCompany);
-      await writeCompanies(companies);
-      finalCompanyId = newCompanyId;
-    } else {
-      return res.status(400).json({ message: "Invalid company specification type." });
+    if (!companyName || !String(companyName).trim()) {
+      return res.status(400).json({ message: "Company name is required." });
     }
+
+    const companyExists = companies.some(
+      (c) => c.name.toLowerCase().trim() === String(companyName).toLowerCase().trim()
+    );
+    if (companyExists) {
+      return res.status(400).json({ message: "Company name already exists. Please choose a different company name." });
+    }
+
+    if (phoneNumber && String(phoneNumber).trim()) {
+      const cleanPhone = String(phoneNumber).trim();
+      const phoneExists = companies.some((c) => {
+        const p1 = (c.phoneNumber || "").trim();
+        const p2 = (c.companyPhone || "").trim();
+        return p1 === cleanPhone || p2 === cleanPhone;
+      });
+      if (phoneExists) {
+        return res.status(400).json({ message: "Company phone number is already registered under another company." });
+      }
+    }
+
+    // Verify that OTP verification has been completed for this email
+    const otps = await readOtps();
+    const verifiedOtp = otps.find(
+      (o) => o.email.toLowerCase() === cleanEmail && o.used === true
+    );
+    const sessions = await readRegisterSessions();
+    const verifiedSession = sessions.find(
+      (s) => s.email.toLowerCase() === cleanEmail && s.otpVerified === true
+    );
+
+    if (!verifiedOtp && !verifiedSession) {
+      return res.status(403).json({
+        message: "Unauthorized registration: Email address has not completed OTP verification. Please restart from Step 1."
+      });
+    }
+
+    // Generate companyId
+    const newCompanyId = companies.length > 0 ? Math.max(...companies.map((c) => c.id)) + 1 : 1;
+    const newCompany: CompanyData = {
+      id: newCompanyId,
+      name: String(companyName).trim(),
+      phoneNumber: phoneNumber ? String(phoneNumber).trim() : "",
+      companyPhone: phoneNumber ? String(phoneNumber).trim() : "",
+      logo: getLogoPathFromFile(req.file),
+    };
+
+    companies.push(newCompany);
+    await writeCompanies(companies);
+    const finalCompanyId = newCompanyId;
 
     // Generate adminId
     const newAdminId = admins.length > 0 ? Math.max(...admins.map((a) => a.id)) + 1 : 1;
@@ -249,6 +465,13 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
 
     admins.push(newAdmin);
     await writeAdmins(admins);
+
+    // Consume and clean up the registration session & OTP so the link cannot be reused
+    const cleanSessions = sessions.filter((s) => s.email.toLowerCase() !== cleanEmail);
+    await writeRegisterSessions(cleanSessions);
+
+    const cleanOtps = otps.filter((o) => o.email.toLowerCase() !== cleanEmail);
+    await writeOtps(cleanOtps);
 
     // Return safe data (exclude passwordHash)
     const { passwordHash, ...safeAdmin } = newAdmin;
@@ -267,16 +490,21 @@ export async function loginAdmin(req: Request, res: Response): Promise<void | Re
     const { username, password } = req.body;
 
     if (!username || !password) {
-      return res.status(400).json({ message: "Username and password are required." });
+      return res.status(400).json({ message: "Username (or email) and password are required." });
     }
 
     const admins = await readAdmins();
+    const loginInput = String(username).trim().toLowerCase();
+
+    // Match by username OR email
     const admin = admins.find(
-      (a) => a.username?.toLowerCase() === String(username).toLowerCase()
+      (a) =>
+        a.username?.toLowerCase().trim() === loginInput ||
+        a.email?.toLowerCase().trim() === loginInput
     );
 
     if (!admin) {
-      return res.status(404).json({ message: "Username does not exist." });
+      return res.status(404).json({ message: "No account found with that username or email." });
     }
 
     if (admin.passwordHash !== password) {
@@ -295,19 +523,332 @@ export async function loginAdmin(req: Request, res: Response): Promise<void | Re
 }
 }
 
+// POST /request-registration
+// Validates email and dispatches approval request notification to system admin (from .env)
+export async function requestAdminRegistration(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { email } = req.body;
+
+    if (!email || !String(email).trim()) {
+      return res.status(400).json({ message: "Email address is required." });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(String(email).trim())) {
+      return res.status(400).json({ message: "Please enter a valid email address format." });
+    }
+
+    const searchStr = String(email).trim().toLowerCase();
+    const admins = await readAdmins();
+
+    // Check if email is already taken
+    const existingAdmin = admins.find(
+      (a) => a.email?.toLowerCase().trim() === searchStr
+    );
+    if (existingAdmin) {
+      return res.status(400).json({ message: "Email is already registered. Please log in instead." });
+    }
+
+    // Save or update pending approval request
+    const requests = await readApprovalRequests();
+    const filteredRequests = requests.filter((r) => r.email.toLowerCase() !== searchStr);
+    filteredRequests.push({
+      email: String(email).trim(),
+      status: "pending",
+      createdAt: Date.now(),
+    });
+    await writeApprovalRequests(filteredRequests);
+
+    const systemAdminEmail = await sendRegistrationApprovalRequestEmail(String(email).trim());
+
+    // Notify the registering user to please wait for admin approval
+    await sendPleaseWaitEmail(String(email).trim());
+
+    res.json({
+      success: true,
+      message: `Registration request submitted. Pending approval from system admin (${systemAdminEmail}).`,
+      systemAdminEmail,
+    });
+  } catch (error: any) {
+    console.error("requestAdminRegistration error:", error);
+    res.status(500).json({ message: error.message || "Failed to submit registration request." });
+  }
+}
+
+// GET /approve-registration?email=...
+// Endpoint triggered when system admin clicks "Approve Admin Registration" button in email
+export async function approveRegistration(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { email } = req.query;
+
+    if (!email || !String(email).trim()) {
+      return res.status(400).send("<h3>Error: Email parameter is required.</h3>");
+    }
+
+    const searchStr = String(email).trim().toLowerCase();
+    const requests = await readApprovalRequests();
+    const request = requests.find((r) => r.email.toLowerCase() === searchStr);
+
+    if (!request) {
+      return res.status(404).send("<h3>Error: Registration request not found or expired.</h3>");
+    }
+
+    // Mark request as approved
+    request.status = "approved";
+    await writeApprovalRequests(requests);
+
+    // Generate OTP
+    const otp = generateOtp();
+
+    const otps = await readOtps();
+    const filteredOtps = otps.filter((o) => o.email.toLowerCase() !== searchStr);
+    filteredOtps.push({
+      email: String(email).trim(),
+      otp,
+      attempts: 0,
+      used: false,
+      createdAt: Date.now(),
+    });
+    await writeOtps(filteredOtps);
+
+    // Look up or create session for this email, updating it to Step 3
+    let registrationSid: string | undefined;
+    try {
+      const sessions = await readRegisterSessions();
+      const existingSessionIdx = sessions.findIndex((s) => s.email.toLowerCase() === searchStr);
+      if (existingSessionIdx !== -1) {
+        sessions[existingSessionIdx].step = 3;
+        sessions[existingSessionIdx].otpVerified = false;
+        sessions[existingSessionIdx].otpSuccessMsg = `Registration approved by system admin! The 6-digit OTP code has been dispatched to ${String(email).trim()}.`;
+        registrationSid = sessions[existingSessionIdx].sid;
+      } else {
+        registrationSid = Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
+        sessions.push({
+          sid: registrationSid,
+          step: 3,
+          email: String(email).trim(),
+          otpVerified: false,
+          otpSuccessMsg: `Registration approved by system admin! The 6-digit OTP code has been dispatched to ${String(email).trim()}.`,
+          createdAt: Date.now(),
+        });
+      }
+      await writeRegisterSessions(sessions);
+    } catch {
+      // If session lookup fails, email is still sent without link
+    }
+
+    try {
+      await sendOtpEmail(String(email).trim(), otp, registrationSid);
+    } catch (emailErr: any) {
+      console.error("❌ [approveRegistration] OTP email delivery FAILED:");
+      console.error("   Error code:", emailErr.code);
+      console.error("   Error message:", emailErr.message);
+      console.error("   Full error:", emailErr);
+      console.warn("⚠️ OTP was saved to otps.json — user can still enter it manually if shown.");
+    }
+
+    // Render HTML confirmation page for system admin
+    res.send(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <title>Admin Registration Approved</title>
+          <style>
+            body { font-family: Arial, sans-serif; background: #F8FAFC; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+            .card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); text-align: center; max-width: 480px; width: 100%; border: 1px solid #E2E8F0; }
+            .icon { font-size: 54px; margin-bottom: 12px; }
+            h2 { color: #15803D; margin: 0 0 10px; font-size: 24px; }
+            p { color: #475569; font-size: 14px; line-height: 1.5; margin: 0 0 20px; }
+            .badge { background: #DCFCE7; color: #15803D; padding: 8px 16px; border-radius: 20px; font-weight: bold; display: inline-block; font-size: 14px; border: 1px solid #86EFAC; }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <div class="icon">✅</div>
+            <h2>Admin Registration Approved!</h2>
+            <p>You have successfully approved the registration request for <strong>${String(email).trim()}</strong>.</p>
+            <div class="badge">OTP Code Dispatched to ${String(email).trim()}</div>
+            <p style="margin-top: 24px; font-size: 12px; color: #94A3B8;">You can now close this window. The registering admin's page will automatically advance to Step 3 for OTP input.</p>
+          </div>
+        </body>
+      </html>
+    `);
+  } catch (error: any) {
+    console.error("approveRegistration error:", error);
+    res.status(500).send(`<h3>Server Error: ${error.message}</h3>`);
+  }
+}
+
+// GET /reject-registration?email=...
+// Endpoint triggered when system admin clicks "Reject" in the approval email
+export async function rejectRegistration(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { email } = req.query;
+
+    if (!email || !String(email).trim()) {
+      return res.status(400).send("<h3>Error: Email parameter is required.</h3>");
+    }
+
+    const searchStr = String(email).trim().toLowerCase();
+    const requests = await readApprovalRequests();
+    const request = requests.find((r) => r.email.toLowerCase() === searchStr);
+
+    if (!request) {
+      return res.status(404).send("<h3>Error: Registration request not found or already processed.</h3>");
+    }
+
+    if (request.status === "approved") {
+      return res.status(400).send("<h3>Error: This registration was already approved and cannot be rejected.</h3>");
+    }
+
+    // Mark as rejected
+    request.status = "rejected";
+    await writeApprovalRequests(requests);
+
+    // Delete the register session so the frontend poll detects rejection
+    const sessions = await readRegisterSessions();
+    const filtered = sessions.filter((s) => s.email.toLowerCase() !== searchStr);
+    await writeRegisterSessions(filtered);
+
+    // Send rejection notification email to the registering user
+    try {
+      await sendRejectionEmail(String(email).trim());
+    } catch (emailErr: any) {
+      console.warn("⚠️ Failed to send rejection email:", emailErr.message);
+    }
+
+    console.log(`\n❌ [REJECTION] Registration rejected for: ${String(email).trim()}\n`);
+
+    // Render HTML confirmation page for system admin
+    res.send(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <title>Registration Rejected</title>
+          <style>
+            body { font-family: Arial, sans-serif; background: #F8FAFC; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+            .card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); text-align: center; max-width: 480px; width: 100%; border: 1px solid #E2E8F0; }
+            .icon { font-size: 54px; margin-bottom: 12px; }
+            h2 { color: #DC2626; margin: 0 0 10px; font-size: 24px; }
+            p { color: #475569; font-size: 14px; line-height: 1.5; margin: 0 0 20px; }
+            .badge { background: #FEE2E2; color: #DC2626; padding: 8px 16px; border-radius: 20px; font-weight: bold; display: inline-block; font-size: 14px; border: 1px solid #FCA5A5; }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <div class="icon">❌</div>
+            <h2>Registration Rejected</h2>
+            <p>You have rejected the registration request for <strong>${String(email).trim()}</strong>.</p>
+            <div class="badge">Rejection Notification Sent</div>
+            <p style="margin-top: 24px; font-size: 12px; color: #94A3B8;">The user's registration page will automatically return to Step 1. You can close this window.</p>
+          </div>
+        </body>
+      </html>
+    `);
+  } catch (error: any) {
+    console.error("rejectRegistration error:", error);
+    res.status(500).send(`<h3>Server Error: ${error.message}</h3>`);
+  }
+}
+
+// GET /registration-status?email=...
+// Polling endpoint for frontend Step 2 to check if system admin clicked approve link
+export async function checkRegistrationStatus(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { email } = req.query;
+
+    if (!email) {
+      return res.status(400).json({ message: "Email is required." });
+    }
+
+    const searchStr = String(email).trim().toLowerCase();
+    const requests = await readApprovalRequests();
+    const request = requests.find((r) => r.email.toLowerCase() === searchStr);
+
+    if (!request) {
+      return res.json({ status: "pending" });
+    }
+
+    res.json({
+      success: true,
+      status: request.status, // "pending" | "approved" | "rejected"
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message });
+  }
+}
+
+// POST /send-register-otp
+// Generates and sends a 6-digit OTP code for new admin registration
+export async function sendRegisterOtp(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { email } = req.body;
+
+    if (!email || !String(email).trim()) {
+      return res.status(400).json({ message: "Email address is required." });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(String(email).trim())) {
+      return res.status(400).json({ message: "Please enter a valid email address format." });
+    }
+
+    const searchStr = String(email).trim().toLowerCase();
+    const admins = await readAdmins();
+
+    // Check if email is already taken
+    const existingAdmin = admins.find(
+      (a) => a.email?.toLowerCase().trim() === searchStr
+    );
+    if (existingAdmin) {
+      return res.status(400).json({ message: "Email is already registered. Please log in instead." });
+    }
+
+    // Generate OTP
+    const otp = generateOtp();
+
+    const otps = await readOtps();
+    const filteredOtps = otps.filter(
+      (o) => o.email.toLowerCase() !== searchStr
+    );
+    filteredOtps.push({ email: String(email).trim(), otp, used: false, createdAt: Date.now() });
+    await writeOtps(filteredOtps);
+
+    try {
+      await sendOtpEmail(String(email).trim(), otp);
+    } catch (emailErr: any) {
+      console.warn("⚠️ SMTP email delivery failed, but OTP was saved. Use console OTP for testing.");
+      return res.json({
+        success: true,
+        message: "Verification code generated! (Check server terminal console for OTP code if SMTP is unconfigured).",
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "Verification code sent to your email address. Please check your inbox.",
+    });
+  } catch (error: any) {
+    console.error("sendRegisterOtp error:", error);
+    res.status(500).json({ message: error.message || "Failed to send verification code." });
+  }
+}
+
 // POST /forgot-password
+// Verifies email exists and sends a 6-digit OTP to it
 export async function forgotPassword(req: Request, res: Response): Promise<void | Response> {
   try {
     const { email } = req.body;
 
     if (!email) {
-      return res.status(400).json({ message: "Email address or username is required." });
+      return res.status(400).json({ message: "Email address is required." });
     }
 
     const admins = await readAdmins();
     const searchStr = String(email).trim().toLowerCase();
 
-    // Find admin by exact email only
     const admin = admins.find((a) => {
       const adminEmail = a.email?.toLowerCase().trim() || "";
       return adminEmail === searchStr;
@@ -317,15 +858,138 @@ export async function forgotPassword(req: Request, res: Response): Promise<void 
       return res.status(404).json({ message: "Email address not found." });
     }
 
+    // Generate OTP
+    const otp = generateOtp();
+
+    // Remove any existing OTPs for this email, then add the new one
+    const otps = await readOtps();
+    const filteredOtps = otps.filter(
+      (o) => o.email.toLowerCase() !== searchStr
+    );
+    filteredOtps.push({ email: admin.email, otp, used: false, createdAt: Date.now() });
+    await writeOtps(filteredOtps);
+
+    // Send OTP email (with console fallback in dev mode if SMTP fails)
+    try {
+      await sendOtpEmail(admin.email, otp);
+    } catch (emailErr: any) {
+      console.warn("⚠️ SMTP email delivery failed, but OTP was saved. Use console OTP for testing.");
+      return res.json({
+        success: true,
+        message: "OTP generated! (Email delivery failed — check server terminal console for your OTP code).",
+      });
+    }
+
     res.json({
       success: true,
-      message: "User verified. You can now reset your password.",
-      email: admin.email,
-      username: admin.username,
+      message: "OTP sent to your email address. Please check your inbox.",
     });
 } catch (error) {
   return handleError(res, error);
 }
+
+}
+
+// POST /verify-otp
+// Checks the OTP is valid, not expired, tracks failed attempts, and marks it as used
+export async function verifyOtp(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { email, otp } = req.body;
+
+    if (!email || !otp) {
+      return res.status(400).json({ message: "Email and OTP are required." });
+    }
+
+    const searchStr = String(email).trim().toLowerCase();
+    const otpStr = String(otp).trim();
+
+    const otps = await readOtps();
+    const entry = otps.find(
+      (o) => o.email.toLowerCase() === searchStr && !o.used
+    );
+
+    if (!entry) {
+      return res.status(400).json({ message: "No active verification code found for this email. Please request a new one." });
+    }
+
+    // Check 48-hour expiry
+    const OTP_TTL_MS = 48 * 60 * 60 * 1000;
+    if (entry.createdAt && Date.now() - entry.createdAt > OTP_TTL_MS) {
+      return res.status(400).json({ message: "OTP code has expired. Please restart the registration process from Step 1." });
+    }
+
+    // Track failed attempts (Max 3)
+    entry.attempts = entry.attempts ?? 0;
+
+    if (entry.attempts >= 3) {
+      // Invalidate OTP and session
+      const filteredOtps = otps.filter((o) => o.email.toLowerCase() !== searchStr);
+      await writeOtps(filteredOtps);
+
+      const sessions = await readRegisterSessions();
+      const filteredSessions = sessions.filter((s) => s.email.toLowerCase() !== searchStr);
+      await writeRegisterSessions(filteredSessions);
+
+      return res.status(403).json({
+        message: "Too many incorrect OTP attempts (maximum 3 reached). For security reasons, this registration link has been invalidated. Please restart from Step 1.",
+        sessionInvalidated: true,
+      });
+    }
+
+    if (entry.otp !== otpStr) {
+      entry.attempts += 1;
+      await writeOtps(otps);
+
+      if (entry.attempts >= 3) {
+        // Destroy session and OTP
+        const filteredOtps = otps.filter((o) => o.email.toLowerCase() !== searchStr);
+        await writeOtps(filteredOtps);
+
+        const sessions = await readRegisterSessions();
+        const filteredSessions = sessions.filter((s) => s.email.toLowerCase() !== searchStr);
+        await writeRegisterSessions(filteredSessions);
+
+        return res.status(403).json({
+          message: "Too many incorrect OTP attempts (maximum 3 reached). For security reasons, this registration link has been invalidated. Please restart from Step 1.",
+          sessionInvalidated: true,
+        });
+      }
+
+      const remaining = 3 - entry.attempts;
+      return res.status(400).json({
+        message: `Incorrect verification code. You have ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`,
+        remainingAttempts: remaining,
+      });
+    }
+
+    // [TOKEN REMOVED FOR TESTING] No regToken verification check
+
+    // Mark OTP as used
+    entry.used = true;
+    await writeOtps(otps);
+
+    // Update server registration session to step 4 & otpVerified = true
+    try {
+      const sessions = await readRegisterSessions();
+      const session = sessions.find((s) => s.email.toLowerCase() === searchStr);
+      if (session) {
+        session.step = 4;
+        session.otpVerified = true;
+        session.otpSuccessMsg = "OTP verified successfully! Please fill out your company & admin profile details.";
+        await writeRegisterSessions(sessions);
+      }
+    } catch (err) {
+      console.warn("Session update error on verifyOtp:", err);
+    }
+
+    res.json({
+      success: true,
+      message: "OTP verified successfully.",
+    });
+  } catch (error: any) {
+    console.error("verifyOtp error:", error);
+    res.status(500).json({ message: error.message });
+  }
 }
 
 // POST /reset-password
