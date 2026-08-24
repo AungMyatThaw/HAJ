@@ -1,7 +1,20 @@
 import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
-import { getJobs, getJobById, getAdminJobOverview, updateJob } from "../services/jobService.js";
+import { getJobs, getJobById, getAdminJobOverview, updateJob, updateJobStatus } from "../services/jobService.js";
 
+export async function toggleJobStatusController(req: Request, res: Response) {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const { isActive, startDate, endDate } = req.body;
+    if (typeof isActive !== "boolean") {
+      return res.status(400).json({ message: "isActive (boolean) is required." });
+    }
+    const result = await updateJobStatus(id, isActive, startDate, endDate);
+    res.json(result);
+  } catch (error) {
+    handleError(res, error);
+  }
+}
 
 export async function updateJobController(req: Request, res: Response) {
   try {
@@ -18,7 +31,8 @@ export async function updateJobController(req: Request, res: Response) {
 
 export async function getAllJobs(req: Request, res: Response) {
   try {
-    const jobs = await getJobs();
+    const includeInactive = req.query.admin === "true" || req.query.all === "true";
+    const jobs = await getJobs(includeInactive);
     res.json(jobs);
   } catch (error) {
     handleError(res, error);
@@ -33,8 +47,6 @@ export async function getJobOverview(req: Request, res: Response) {
     handleError(res, error);
   }
 }
-
-
 
 export async function getJob(req: Request, res: Response) {
   try {

@@ -33,7 +33,7 @@ function AdminJobs() {
   const [page, setPage] = useState(1);
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/jobs")
+    fetch("http://localhost:5000/api/jobs?admin=true")
       .then((response) => response.json())
       .then((data: JobListItem[]) => setJobs(data))
       .catch((error) => console.log(error));
