@@ -7,6 +7,7 @@ import type {
   JobSalaryRow,
   JobPropertyRow,
   JobEmploymentTypeRow,
+  JobStatusRow,
   JobListItem,
   JobDetail,
 } from "../types/job.js";
@@ -142,7 +143,24 @@ export async function updateJob(
   return getJobById(jobId);
 }
 
-export async function getJobs(): Promise<JobListItem[]> {
+function isDateExpired(endDateStr?: string): boolean {
+  if (!endDateStr) return false;
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  const todayStr = `${year}-${month}-${day}`;
+  return endDateStr < todayStr;
+}
+
+export async function getJobs(includeInactive = false): Promise<JobListItem[]> {
+  let jobStatuses: JobStatusRow[] = [];
+  try {
+    jobStatuses = await readTable<JobStatusRow>("jobStatus");
+  } catch (err) {
+    jobStatuses = [];
+  }
+
   const [
     jobposts,
     companies,
@@ -161,7 +179,16 @@ export async function getJobs(): Promise<JobListItem[]> {
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
   ]);
 
-  return jobposts.map((jp) => {
+  // Filter out inactive or expired jobs for client view unless includeInactive is true
+  const activeJobPosts = jobposts.filter((jp) => {
+    if (includeInactive) return true;
+    const statusEntry = jobStatuses.find((s) => s.jobPostId === jp.id);
+    const manualActive = statusEntry ? statusEntry.isActive : true;
+    const expired = isDateExpired(jp.endDate);
+    return manualActive && !expired;
+  });
+
+  return activeJobPosts.map((jp) => {
     const company = companies.find((c) => c.id === jp.companyId);
     const jobLoc = joblocations.find((jl) => jl.jobPostId === jp.id);
     const location = jobLoc
@@ -216,6 +243,22 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
   const jp = jobposts.find((j) => j.id === jobId);
   if (!jp) return null;
 
+  let jobStatuses: JobStatusRow[] = [];
+  try {
+    jobStatuses = await readTable<JobStatusRow>("jobStatus");
+  } catch (err) {
+    jobStatuses = [];
+  }
+
+  const statusEntry = jobStatuses.find((s) => s.jobPostId === jobId);
+  const manualActive = statusEntry ? statusEntry.isActive : true;
+  const expired = isDateExpired(jp.endDate);
+
+  if (!manualActive || expired) {
+    // If inactive or expired, return null for client view
+    return null;
+  }
+
   const company = companies.find((c) => c.id === jp.companyId);
   const jobLoc = joblocations.find((jl) => jl.jobPostId === jp.id);
   const location = jobLoc
@@ -233,10 +276,11 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
   const titleRow = propertyRows.find(
     (p) => p.jobPropertyKey.toLowerCase() === "title"
   );
+
   const descriptionRow = propertyRows.find(
     (p) => p.jobPropertyKey.toLowerCase() === 'description'
   );
-// Added logo and companyPhone to the returned object
+
   return {
     id: jp.id,
     company: company?.name ?? null,
@@ -263,6 +307,7 @@ export interface AdminJobOverviewItem {
   startDate: string;
   endDate: string;
   status: string;
+  isActive: boolean;
   applicants: number;
 }
 
@@ -272,14 +317,19 @@ export async function getAdminJobOverview(): Promise<AdminJobOverviewItem[]> {
     readTable<JobPropertyRow>("jobproperties"),
   ]);
 
+  let jobStatuses: JobStatusRow[] = [];
+  try {
+    jobStatuses = await readTable<JobStatusRow>("jobStatus");
+  } catch (err) {
+    jobStatuses = [];
+  }
+
   let applications: any[] = [];
   try {
     applications = await readTable<any>("applications");
   } catch (err) {
     applications = [];
   }
-
-  const now = new Date();
 
   return jobposts.map((jp) => {
     const titleRow = jobproperties.find(
@@ -290,8 +340,12 @@ export async function getAdminJobOverview(): Promise<AdminJobOverviewItem[]> {
     const startDate = jp.startDate || jp.createdAt.split("T")[0];
     const endDate = jp.endDate || "2026-12-31";
 
-    const end = new Date(endDate);
-    const status = now <= end ? "Active" : "Closed";
+    const statusEntry = jobStatuses.find((s) => s.jobPostId === jp.id);
+    const manualActive = statusEntry ? statusEntry.isActive : true;
+    const isExpired = isDateExpired(endDate);
+
+    const isActive = manualActive && !isExpired;
+    const status = !manualActive ? "Inactive" : isExpired ? "Inactive" : "Active";
 
     const applicantCount = applications.filter(
       (app) => String(app.jobId) === String(jp.id)
@@ -304,7 +358,50 @@ export async function getAdminJobOverview(): Promise<AdminJobOverviewItem[]> {
       startDate,
       endDate,
       status,
+      isActive,
       applicants: applicantCount,
     };
   });
+}
+
+export async function updateJobStatus(
+  id: string | number,
+  isActive: boolean,
+  startDate?: string,
+  endDate?: string
+): Promise<{ jobPostId: number; isActive: boolean; startDate?: string; endDate?: string }> {
+  const jobId = typeof id === "string" ? parseInt(id, 10) : id;
+
+  let jobStatuses: JobStatusRow[] = [];
+  try {
+    jobStatuses = await readTable<JobStatusRow>("jobStatus");
+  } catch (err) {
+    jobStatuses = [];
+  }
+
+  const existingIndex = jobStatuses.findIndex((s) => s.jobPostId === jobId);
+  if (existingIndex !== -1) {
+    jobStatuses[existingIndex].isActive = isActive;
+  } else {
+    jobStatuses.push({ jobPostId: jobId, isActive });
+  }
+
+  await writeTable("jobStatus", jobStatuses);
+
+  let finalStartDate = startDate;
+  let finalEndDate = endDate;
+
+  if (startDate || endDate) {
+    const jobposts = await readTable<JobPostRow>("jobposts");
+    const jp = jobposts.find((j) => j.id === jobId);
+    if (jp) {
+      if (startDate) jp.startDate = startDate;
+      if (endDate) jp.endDate = endDate;
+      finalStartDate = jp.startDate;
+      finalEndDate = jp.endDate;
+      await writeTable("jobposts", jobposts);
+    }
+  }
+
+  return { jobPostId: jobId, isActive, startDate: finalStartDate, endDate: finalEndDate };
 }

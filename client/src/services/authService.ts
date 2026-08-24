@@ -32,6 +32,7 @@ export interface AuthResponse {
   admin?: AdminUser;
   email?: string;
   username?: string;
+  systemAdminEmail?: string;
 }
 
 export async function getCompanies(): Promise<Company[]> {
@@ -122,6 +123,51 @@ export async function loginAdmin(
   return data;
 }
 
+export async function requestAdminRegistration(email: string): Promise<AuthResponse> {
+  const response = await fetch(`${API_BASE_URL}/request-registration`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email }),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to submit registration request.");
+  }
+  return data;
+}
+
+export async function checkRegistrationStatus(
+  email: string
+): Promise<{ success?: boolean; status: "pending" | "approved" | "rejected" }> {
+  const response = await fetch(
+    `${API_BASE_URL}/registration-status?email=${encodeURIComponent(email)}`
+  );
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to check registration status.");
+  }
+  return data;
+}
+
+export async function sendRegisterOtp(email: string): Promise<AuthResponse> {
+  const response = await fetch(`${API_BASE_URL}/send-register-otp`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email }),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to send verification code.");
+  }
+  return data;
+}
+
 export async function forgotPassword(email: string): Promise<AuthResponse> {
   const response = await fetch(`${API_BASE_URL}/forgot-password`, {
     method: "POST",
@@ -134,6 +180,25 @@ export async function forgotPassword(email: string): Promise<AuthResponse> {
   const data = await response.json();
   if (!response.ok) {
     throw new Error(data.message || "Email address not found.");
+  }
+  return data;
+}
+
+export async function verifyOtp(email: string, otp: string): Promise<AuthResponse & { remainingAttempts?: number; sessionInvalidated?: boolean }> {
+  const response = await fetch(`${API_BASE_URL}/verify-otp`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email, otp }),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    const error: any = new Error(data.message || "Invalid OTP code.");
+    error.sessionInvalidated = data.sessionInvalidated;
+    error.remainingAttempts = data.remainingAttempts;
+    throw error;
   }
   return data;
 }
@@ -153,6 +218,61 @@ export async function resetPassword(
   const data = await response.json();
   if (!response.ok) {
     throw new Error(data.message || "Failed to reset password.");
+  }
+  return data;
+}
+
+// ─── Registration Session (server-side persistence for cross-browser support) ──
+
+export interface RegisterSessionData {
+  sid?: string;
+  step: 1 | 2 | 3 | 4;
+  email: string;
+  otpVerified: boolean;
+  otpSuccessMsg: string | null;
+}
+
+export async function saveRegisterSessionApi(
+  data: RegisterSessionData
+): Promise<{ success: boolean; sid: string }> {
+  const response = await fetch(`${API_BASE_URL}/register-session`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to save registration session.");
+  }
+  return result;
+}
+
+export async function getRegisterSessionApi(
+  sid: string
+): Promise<RegisterSessionData & { sid: string }> {
+  const response = await fetch(`${API_BASE_URL}/register-session/${encodeURIComponent(sid)}`);
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Session not found or expired.");
+  }
+  return data;
+}
+
+export async function deleteRegisterSessionApi(sid: string): Promise<void> {
+  await fetch(`${API_BASE_URL}/register-session/${encodeURIComponent(sid)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function getRegisterSessionByEmailApi(
+  email: string
+): Promise<RegisterSessionData & { sid: string }> {
+  const response = await fetch(
+    `${API_BASE_URL}/register-session-by-email?email=${encodeURIComponent(email)}`
+  );
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "No session found for this email.");
   }
   return data;
 }
