@@ -33,7 +33,10 @@ function AdminJobs() {
   const [page, setPage] = useState(1);
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/jobs?admin=true")
+    const storedUser = sessionStorage.getItem("adminUser");
+    const adminUser = storedUser ? JSON.parse(storedUser) : null;
+    const companyQuery = adminUser?.companyId ? `&companyId=${adminUser.companyId}` : "";
+    fetch(`http://localhost:5000/api/jobs?admin=true${companyQuery}`)
       .then((response) => response.json())
       .then((data: JobListItem[]) => setJobs(data))
       .catch((error) => console.log(error));

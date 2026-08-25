@@ -53,15 +53,15 @@ interface RegisterSessionEntry {
   email: string;
   otpVerified: boolean;
   otpSuccessMsg: string | null;
-  createdAt: number;    // Unix ms — sessions expire after 24h
+  createdAt: number;    // Unix ms — sessions expire after 48h
 }
 
 async function readRegisterSessions(): Promise<RegisterSessionEntry[]> {
   try {
     const data = await fs.readFile(registerSessionsPath, "utf-8");
     const sessions: RegisterSessionEntry[] = JSON.parse(data);
-    // Remove expired sessions (older than 24 hours)
-    const ttl = 24 * 60 * 60 * 1000;
+    // Remove expired sessions (older than 48 hours)
+    const ttl = 48 * 60 * 60 * 1000;
     return sessions.filter((s) => Date.now() - s.createdAt < ttl);
   } catch {
     return [];
@@ -192,7 +192,10 @@ export async function getRegisterSessionByEmail(req: Request, res: Response): Pr
 async function readApprovalRequests(): Promise<ApprovalRequestEntry[]> {
   try {
     const data = await fs.readFile(approvalRequestsPath, "utf-8");
-    return JSON.parse(data);
+    const requests: ApprovalRequestEntry[] = JSON.parse(data);
+    // Remove expired approval requests (older than 48 hours)
+    const ttl = 48 * 60 * 60 * 1000;
+    return requests.filter((r) => Date.now() - r.createdAt < ttl);
   } catch (error) {
     return [];
   }
@@ -465,12 +468,16 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
     admins.push(newAdmin);
     await writeAdmins(admins);
 
-    // Consume and clean up the registration session & OTP so the link cannot be reused
+    // Consume and clean up the registration session, OTP & approval request so the link cannot be reused
     const cleanSessions = sessions.filter((s) => s.email.toLowerCase() !== cleanEmail);
     await writeRegisterSessions(cleanSessions);
 
     const cleanOtps = otps.filter((o) => o.email.toLowerCase() !== cleanEmail);
     await writeOtps(cleanOtps);
+
+    const requests = await readApprovalRequests();
+    const cleanRequests = requests.filter((r) => r.email.toLowerCase() !== cleanEmail);
+    await writeApprovalRequests(cleanRequests);
 
     // Return safe data (exclude passwordHash)
     const { passwordHash, ...safeAdmin } = newAdmin;

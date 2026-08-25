@@ -18,9 +18,10 @@ import {
   Textarea,
   NumberInput,
   ActionIcon,
+  Alert,
 } from "@mantine/core";
 import { useParams, useNavigate } from "react-router-dom";
-import { IconTrash, IconPlus } from "@tabler/icons-react";
+import { IconTrash, IconPlus, IconAlertCircle, IconArrowLeft } from "@tabler/icons-react";
 import type { JobDetail, JobPropertyRow } from "../types/job";
 
 function AdminJobDetails() {
@@ -30,12 +31,16 @@ function AdminJobDetails() {
   const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
 
-    fetch(`http://localhost:5000/api/jobs/${id}`)
-      .then((res) => res.json())
+    fetch(`http://localhost:5000/api/jobs/${id}?admin=true`)
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load job details");
+        return res.json();
+      })
       .then((data: JobDetail) => {
         setJob(data);
         setLoading(false);
@@ -87,16 +92,18 @@ function AdminJobDetails() {
   const handleSave = async () => {
     if (!job || !id) return;
     setSaving(true);
+    setSaveError(null);
     try {
       const res = await fetch(`http://localhost:5000/api/jobs/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(job),
       });
-      if (!res.ok) throw new Error("Save failed");
-      navigate("/admin/jobs");
-    } catch (err) {
-      console.log(err);
+      if (!res.ok) throw new Error("Save failed. Please check your data and try again.");
+      navigate("/dashboard");
+    } catch (err: any) {
+      console.error(err);
+      setSaveError(err.message || "Failed to save job changes.");
     } finally {
       setSaving(false);
     }
@@ -104,20 +111,22 @@ function AdminJobDetails() {
 
   if (loading)
     return (
-      <Container size="lg" py={100}>
-        <Loader size="xl" />
+      <Container size="lg" py={100} style={{ textAlign: "center" }}>
+        <Loader size="xl" color="green" />
       </Container>
     );
 
   if (!job)
     return (
       <Container size="lg" py={100}>
-        <Text size="xl" fw={700}>
-          Job not found
-        </Text>
-        <Button mt="md" color="green" onClick={() => navigate("/admin/jobs")}>
-          Back to Admin Jobs
-        </Button>
+        <Stack align="center" gap="md">
+          <Text size="xl" fw={700}>
+            Job not found
+          </Text>
+          <Button color="green" leftSection={<IconArrowLeft size={16} />} onClick={() => navigate("/dashboard")}>
+            Back to Dashboard
+          </Button>
+        </Stack>
       </Container>
     );
 
@@ -126,11 +135,21 @@ function AdminJobDetails() {
       <AppShell.Header withBorder>
         <Container size="lg" h="100%">
           <Group h="100%" justify="space-between">
-            <Text fw={800} size="xl">
-              Edit Job
-            </Text>
+            <Group gap="sm">
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                onClick={() => navigate("/dashboard")}
+                title="Back to Dashboard"
+              >
+                <IconArrowLeft size={20} />
+              </ActionIcon>
+              <Text fw={800} size="xl">
+                Edit Job #{job.id}
+              </Text>
+            </Group>
             <Group>
-              <Button variant="subtle" onClick={() => navigate("/admin/jobs")}>
+              <Button variant="default" onClick={() => navigate("/dashboard")}>
                 Cancel
               </Button>
               <Button color="green" loading={saving} onClick={handleSave}>
@@ -143,6 +162,11 @@ function AdminJobDetails() {
 
       <AppShell.Main bg="gray.0">
         <Container size="lg" py="xl">
+          {saveError && (
+            <Alert icon={<IconAlertCircle size={16} />} color="red" radius="md" mb="lg">
+              {saveError}
+            </Alert>
+          )}
           {/* Header Card */}
           <Paper shadow="sm" radius="md" withBorder p="lg">
             <Stack gap="md">
@@ -271,7 +295,18 @@ function AdminJobDetails() {
                 <Divider my="md" />
 
                 <Group gap="sm" mb="md">
-                  <Avatar src={job.logo ?? undefined} radius="md" size="lg" color="blue">
+                  <Avatar
+                    src={
+                      job.logo
+                        ? job.logo.startsWith("http")
+                          ? job.logo
+                          : `http://localhost:5000${job.logo}`
+                        : undefined
+                    }
+                    radius="md"
+                    size="lg"
+                    color="blue"
+                  >
                     {(job.company ?? "??").slice(0, 2).toUpperCase()}
                   </Avatar>
                 </Group>

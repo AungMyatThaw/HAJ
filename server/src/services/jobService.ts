@@ -122,13 +122,16 @@ export async function updateJob(
     }
   }
 
-  // 6. Company logo/phone (see caveat above)
-  if (data.logo !== undefined || data.companyPhone !== undefined) {
+  // 6. Company name / logo / phone
+  if (data.company !== undefined || data.logo !== undefined || data.companyPhone !== undefined) {
     const companyRow = companies.find((c) => c.id === jp.companyId);
     if (companyRow) {
+      if (data.company !== undefined && data.company !== null) companyRow.name = data.company;
       if (data.logo !== undefined) companyRow.logo = data.logo ?? companyRow.logo;
-      if (data.companyPhone !== undefined)
+      if (data.companyPhone !== undefined) {
         companyRow.companyPhone = data.companyPhone ?? companyRow.companyPhone;
+        companyRow.phoneNumber = data.companyPhone ?? companyRow.phoneNumber;
+      }
     }
   }
 
@@ -140,7 +143,7 @@ export async function updateJob(
     writeTable("companies", companies),
   ]);
 
-  return getJobById(jobId);
+  return getJobById(jobId, true);
 }
 
 function isDateExpired(endDateStr?: string): boolean {
@@ -153,7 +156,10 @@ function isDateExpired(endDateStr?: string): boolean {
   return endDateStr < todayStr;
 }
 
-export async function getJobs(includeInactive = false): Promise<JobListItem[]> {
+export async function getJobs(
+  includeInactive = false,
+  companyId?: number
+): Promise<JobListItem[]> {
   let jobStatuses: JobStatusRow[] = [];
   try {
     jobStatuses = await readTable<JobStatusRow>("jobStatus");
@@ -179,8 +185,9 @@ export async function getJobs(includeInactive = false): Promise<JobListItem[]> {
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
   ]);
 
-  // Filter out inactive or expired jobs for client view unless includeInactive is true
+  // Filter out inactive or expired jobs for client view unless includeInactive is true, and filter by companyId if provided
   const activeJobPosts = jobposts.filter((jp) => {
+    if (companyId !== undefined && jp.companyId !== companyId) return false;
     if (includeInactive) return true;
     const statusEntry = jobStatuses.find((s) => s.jobPostId === jp.id);
     const manualActive = statusEntry ? statusEntry.isActive : true;
@@ -210,6 +217,8 @@ export async function getJobs(includeInactive = false): Promise<JobListItem[]> {
       title: titleRow?.body ?? null,
       description: descRow?.body ?? null,
       company: company?.name ?? null,
+      logo: company?.logo ?? null,
+      companyPhone: company?.phoneNumber || company?.companyPhone || null,
       location: location?.address ?? null,
       salaryMin: salary?.salaryMin ?? null,
       salaryMax: salary?.salaryMax ?? null,
@@ -219,8 +228,11 @@ export async function getJobs(includeInactive = false): Promise<JobListItem[]> {
   });
 }
 
-export async function getJobById(id: string | number): Promise<JobDetail | null> {
-  const jobId = typeof id === "string" ? parseInt(id) : id;
+export async function getJobById(
+  id: string | number,
+  includeInactive = false
+): Promise<JobDetail | null> {
+  const jobId = typeof id === "string" ? parseInt(id, 10) : id;
 
   const [
     jobposts,
@@ -254,7 +266,7 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
   const manualActive = statusEntry ? statusEntry.isActive : true;
   const expired = isDateExpired(jp.endDate);
 
-  if (!manualActive || expired) {
+  if (!includeInactive && (!manualActive || expired)) {
     // If inactive or expired, return null for client view
     return null;
   }
@@ -284,7 +296,7 @@ export async function getJobById(id: string | number): Promise<JobDetail | null>
     id: jp.id,
     company: company?.name ?? null,
     logo: company?.logo ?? null,
-    companyPhone: company?.companyPhone ?? null,
+    companyPhone: company?.phoneNumber || company?.companyPhone || null,
     location: location?.address ?? null,
     salaryMin: salary?.salaryMin ?? null,
     salaryMax: salary?.salaryMax ?? null,
@@ -310,11 +322,15 @@ export interface AdminJobOverviewItem {
   applicants: number;
 }
 
-export async function getAdminJobOverview(): Promise<AdminJobOverviewItem[]> {
+export async function getAdminJobOverview(companyId?: number): Promise<AdminJobOverviewItem[]> {
   const [jobposts, jobproperties] = await Promise.all([
     readTable<JobPostRow>("jobposts"),
     readTable<JobPropertyRow>("jobproperties"),
   ]);
+
+  const targetPosts = companyId !== undefined
+    ? jobposts.filter((jp) => jp.companyId === companyId)
+    : jobposts;
 
   let jobStatuses: JobStatusRow[] = [];
   try {
@@ -330,7 +346,7 @@ export async function getAdminJobOverview(): Promise<AdminJobOverviewItem[]> {
     applications = [];
   }
 
-  return jobposts.map((jp) => {
+  return targetPosts.map((jp) => {
     const titleRow = jobproperties.find(
       (p) => p.jobPostId === jp.id && p.jobPropertyKey.toLowerCase() === "title"
     );

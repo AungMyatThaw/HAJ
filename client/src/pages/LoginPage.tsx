@@ -11,12 +11,9 @@ import {
   Anchor,
   Modal,
   Box,
-  Alert,
   CloseButton,
   PinInput,
-  Divider,
 } from "@mantine/core";
-import { IconInfoCircle } from "@tabler/icons-react";
 import { loginAdmin, forgotPassword, verifyOtp, resetPassword } from "../services/authService";
 
 // Custom Eye Icons for Password Visibility Toggle
@@ -484,36 +481,20 @@ export default function LoginPage() {
                 Sign In
               </Button>
 
-              <Divider my="md" label="New to the system?" labelPosition="center" />
+              <Text size="sm" ta="center" mt="xl">
+                <Link
+                  to="/register"
+                  style={{
+                    color: "var(--color-primary-base)",
+                    fontWeight: 600,
+                    textDecoration: "underline",
+                    textUnderlineOffset: "3px",
+                  }}
+                >
+                  Request New Admin Registration
+                </Link>
+              </Text>
 
-              {/* Chief admin notice */}
-              <Alert
-                icon={<IconInfoCircle size={16} />}
-                color="blue"
-                radius="md"
-                variant="light"
-                p="sm"
-              >
-                <Text size="xs" fw={600} c="#1E40AF" mb={4}>
-                  🛡️ Registration requires Chief Admin approval
-                </Text>
-                <Text size="xs" c="#1E40AF">
-                  Only the <strong>system chief admin</strong> can approve new company admin registrations.
-                  If you need access, submit a request and wait for approval.
-                </Text>
-                <Text size="xs" mt={8} ta="center">
-                  <Link
-                    to="/register"
-                    style={{
-                      color: "#2563EB",
-                      fontWeight: 700,
-                      textDecoration: "none",
-                    }}
-                  >
-                    → Request New Admin Registration
-                  </Link>
-                </Text>
-              </Alert>
             </form>
           </Paper>
         </Container>

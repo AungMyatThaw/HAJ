@@ -202,7 +202,13 @@ function JobDetails() {
                 {/* Company Logo & Name */}
                 <Group gap="sm" mb="md">
                   <Avatar
-                    src={job.logo ?? undefined}
+                    src={
+                      job.logo
+                        ? job.logo.startsWith("http")
+                          ? job.logo
+                          : `http://localhost:5000${job.logo}`
+                        : undefined
+                    }
                     alt={companyName}
                     radius="md"
                     size="lg"

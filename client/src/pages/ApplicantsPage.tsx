@@ -12,7 +12,7 @@ import {
   Table,
   Badge,
 } from "@mantine/core";
-import { IconArrowLeft, IconDownload, IconFileText } from "@tabler/icons-react";
+import { IconArrowLeft, IconDownload, IconFileZip } from "@tabler/icons-react";
 
 export interface Applicant {
   id: number;
@@ -92,28 +92,35 @@ export default function ApplicantsPage() {
 
       {/* Main Content Area */}
       <Container size="xl" py={40}>
-        {/* Header Title Section */}
-        <Paper withBorder radius="md" className="card-paper" p={30} mb={30}>
-          <Group justify="space-between" align="center">
-            <Box>
-              <Text className="text-sm text-dimmed" mb={4}>
-                Job Post Title
-              </Text>
-              <Title order={2} className="text-h2 text-heading-primary" style={{ color: "#16A34A" }}>
-                {jobTitle}
-              </Title>
-            </Box>
-            <Badge color="green" size="lg" radius="sm">
-              Total Applicants: {applicants.length}
-            </Badge>
-          </Group>
-        </Paper>
+        {/* Header Section */}
+        <Group justify="space-between" align="center" mb={24}>
+          <Title order={2} className="text-h6 text-heading-primary" style={{ fontWeight: 800 }}>
+            {jobTitle}
+          </Title>
+          <Badge color="green" size="lg" radius="sm">
+            Total Applicants: {applicants.length}
+          </Badge>
+        </Group>
 
         {/* Applicants Table Card */}
         <Paper withBorder radius="md" className="card-paper" p={30}>
-          <Title order={4} mb={15} className="text-h6 text-heading-primary">
-            Applicants List
-          </Title>
+          {/* Table header row: title left, Download All button right */}
+          <Group justify="space-between" align="center" mb={15}>
+            <Title order={4} className="text-h6 text-heading-primary">
+              Applicants List
+            </Title>
+            <Button
+              component="a"
+              href={`http://localhost:5000/api/applications/job/${jobId}/download-zip`}
+              download
+              size="sm"
+              className="btn-primary"
+              leftSection={<IconFileZip size={16} />}
+              disabled={applicants.length === 0 || loading}
+            >
+              Download All CVs
+            </Button>
+          </Group>
           <Divider mb={20} />
 
           {loading ? (
@@ -140,10 +147,7 @@ export default function ApplicantsPage() {
                       Applied Date
                     </Table.Th>
                     <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">
-                      CV File Name
-                    </Table.Th>
-                    <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">
-                      Download
+                      CV File
                     </Table.Th>
                   </Table.Tr>
                 </Table.Thead>
@@ -159,30 +163,34 @@ export default function ApplicantsPage() {
                         <Table.Td className="text-p">
                           {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : "N/A"}
                         </Table.Td>
-                        <Table.Td className="text-p">
-                          <Group gap={6}>
-                            <IconFileText size={16} color="var(--color-heading-secondary)" />
-                            <Text className="text-p">{getCvFileName(app.cvPath)}</Text>
-                          </Group>
-                        </Table.Td>
+                        {/* CV File Name — clickable download link */}
                         <Table.Td className="text-p">
                           <Button
                             component="a"
                             href={getCvUrl(app.cvPath)}
                             target="_blank"
                             download={getCvFileName(app.cvPath)}
+                            variant="subtle"
                             size="xs"
-                            className="btn-primary"
                             leftSection={<IconDownload size={14} />}
+                            styles={{
+                              root: {
+                                color: "var(--color-heading-secondary)",
+                                fontWeight: 500,
+                                textDecoration: "underline",
+                                textUnderlineOffset: "3px",
+                                padding: "4px 8px",
+                              },
+                            }}
                           >
-                            Download CV
+                            {getCvFileName(app.cvPath)}
                           </Button>
                         </Table.Td>
                       </Table.Tr>
                     ))
                   ) : (
                     <Table.Tr>
-                      <Table.Td colSpan={6} style={{ textAlign: "center", padding: "20px" }} className="text-p">
+                      <Table.Td colSpan={5} style={{ textAlign: "center", padding: "20px" }} className="text-p">
                         No applicants found for this job post.
                       </Table.Td>
                     </Table.Tr>

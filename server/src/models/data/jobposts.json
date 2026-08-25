@@ -9,7 +9,7 @@
   },
   {
     "id": 2,
-    "companyId": 2,
+    "companyId": 1,
     "jobGroup": "Engineering",
     "startDate": "2026-06-10",
     "endDate": "2026-09-10",
@@ -17,7 +17,7 @@
   },
   {
     "id": 3,
-    "companyId": 3,
+    "companyId": 1,
     "jobGroup": "Engineering",
     "startDate": "2026-07-13",
     "endDate": "2026-10-13",
