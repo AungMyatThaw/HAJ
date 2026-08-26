@@ -4,21 +4,7 @@
     "jobPostId": 1,
     "jobPropertyKey": "title",
     "title": null,
-    "body": "Frontend Developer"
-  },
-  {
-    "id": 2,
-    "jobPostId": 1,
-    "jobPropertyKey": "Description",
-    "title": null,
-    "body": "React developer needed for our team."
-  },
-  {
-    "id": 3,
-    "jobPostId": 1,
-    "jobPropertyKey": "Requirement",
-    "title": "Requirements",
-    "body": "2+ years React experience"
+    "body": "Frontend Developers"
   },
   {
     "id": 4,
@@ -69,7 +55,7 @@
     "id": 16,
     "jobPostId": 4,
     "jobPropertyKey": "title",
-    "body": "Car driver"
+    "body": "Car drivers"
   },
   {
     "id": 17,
@@ -106,18 +92,6 @@
     "jobPostId": 6,
     "jobPropertyKey": "description",
     "body": "111"
-  },
-  {
-    "id": 21,
-    "jobPostId": 4,
-    "jobPropertyKey": "Requirement",
-    "body": "Driver lessons"
-  },
-  {
-    "id": 25,
-    "jobPostId": 4,
-    "jobPropertyKey": "Bonus",
-    "body": "Here is a bonus"
   },
   {
     "id": 26,
@@ -414,6 +388,31 @@
     "body": "3"
   },
   {
+    "id": 24,
+    "jobPostId": 6,
+    "jobPropertyKey": "hi",
+    "body": "hi"
+  },
+  {
+    "id": 39,
+    "jobPostId": 11,
+    "jobPropertyKey": "bonus",
+    "body": "boss"
+  },
+  {
+    "id": 42,
+    "jobPostId": 12,
+    "jobPropertyKey": "Holidays",
+    "body": "Will get Saturday and Sunday as holidays"
+  },
+  {
+    "id": 3,
+    "jobPostId": 1,
+    "jobPropertyKey": "Requirement",
+    "title": "Requirements",
+    "body": "2+ years React experience"
+  },
+  {
     "id": 9,
     "jobPostId": 1,
     "jobPropertyKey": "Bonus",
@@ -434,21 +433,15 @@
     "body": "Need a team work"
   },
   {
-    "id": 24,
-    "jobPostId": 6,
-    "jobPropertyKey": "hi",
-    "body": "hi"
+    "id": 21,
+    "jobPostId": 4,
+    "jobPropertyKey": "Requirement",
+    "body": "Driver lessons"
   },
   {
-    "id": 39,
-    "jobPostId": 11,
-    "jobPropertyKey": "bonus",
-    "body": "boss"
-  },
-  {
-    "id": 42,
-    "jobPostId": 12,
-    "jobPropertyKey": "Holidays",
-    "body": "Will get Saturday and Sunday as holidays"
+    "id": 25,
+    "jobPostId": 4,
+    "jobPropertyKey": "Bonus",
+    "body": "Here is a bonus"
   }
 ]
