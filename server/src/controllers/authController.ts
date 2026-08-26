@@ -884,10 +884,10 @@ export async function forgotPassword(req: Request, res: Response): Promise<void 
       success: true,
       message: "OTP sent to your email address. Please check your inbox.",
     });
-} catch (error) {
-  return handleError(res, error);
-}
-
+  } catch (error: any) {
+    console.error("forgotPassword error:", error);
+    res.status(500).json({ message: error.message || "Failed to send OTP email. Please check server email configuration." });
+  }
 }
 
 // POST /verify-otp

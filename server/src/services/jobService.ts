@@ -365,10 +365,12 @@ export async function getJobById(id: string | number, includeInactive = false): 
   const titleRow = propertyRows.find(
     (p) => p.jobPropertyKey.toLowerCase() === "title"
   );
+
   const descriptionRow = propertyRows.find(
     (p) => p.jobPropertyKey.toLowerCase() === 'description'
   );
   // Added logo and companyPhone to the returned object
+
   return {
     id: jp.id,
     company: company?.name ?? null,

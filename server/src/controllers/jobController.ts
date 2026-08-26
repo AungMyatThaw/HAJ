@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
 import { getJobs, getJobById, getAdminJobOverview, updateJob, createJob, updateJobStatus} from "../services/jobService.js";
 
+
 export async function toggleJobStatusController(req: Request, res: Response) {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
