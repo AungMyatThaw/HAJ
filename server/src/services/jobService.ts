@@ -206,7 +206,7 @@ export async function updateJob(
   return getJobById(jobId, true); // admin context: bypass status/expiry gate
 }
 
-export async function getJobs(includeInactive = false): Promise<JobListItem[]> {
+export async function getJobs(includeInactive = false, companyId?: number): Promise<JobListItem[]> {
   const [
     jobposts,
     companies,
@@ -241,9 +241,13 @@ export async function getJobs(includeInactive = false): Promise<JobListItem[]> {
     }
   }
 
+  const basePosts = companyId !== undefined
+    ? jobposts.filter((jp) => jp.companyId === companyId)
+    : jobposts;
+
   const visiblePosts = includeInactive
-    ? jobposts
-    : jobposts.filter((jp) => {
+    ? basePosts
+    : basePosts.filter((jp) => {
       const statusEntry = jobStatuses.find((s) => s.jobPostId === jp.id);
       const manualActive = statusEntry ? statusEntry.isActive : true;
       return manualActive && !isDateExpired(jp.endDate);
@@ -405,7 +409,7 @@ export interface AdminJobOverviewItem {
   applicants: number;
 }
 
-export async function getAdminJobOverview(): Promise<AdminJobOverviewItem[]> {
+export async function getAdminJobOverview(companyId?: number): Promise<AdminJobOverviewItem[]> {
   const [jobposts, jobproperties] = await Promise.all([
     readTable<JobPostRow>("jobposts"),
     readTable<JobPropertyRow>("jobproperties"),
@@ -426,7 +430,11 @@ export async function getAdminJobOverview(): Promise<AdminJobOverviewItem[]> {
     jobStatuses = [];
   }
 
-  return jobposts.map((jp) => {
+  const filteredPosts = companyId !== undefined
+    ? jobposts.filter((jp) => jp.companyId === companyId)
+    : jobposts;
+
+  return filteredPosts.map((jp) => {
     const titleRow = jobproperties.find(
       (p) => p.jobPostId === jp.id && p.jobPropertyKey.toLowerCase() === "title"
     );

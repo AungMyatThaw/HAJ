@@ -40,18 +40,6 @@
     "body": "Here is new ones"
   },
   {
-    "id": 12,
-    "jobPostId": 2,
-    "jobPropertyKey": "Requirement",
-    "body": "Require to add a 10 year experience in full-stack coding"
-  },
-  {
-    "id": 13,
-    "jobPostId": 2,
-    "jobPropertyKey": "Bonus",
-    "body": "This is a new ones!!! Holidays"
-  },
-  {
     "id": 16,
     "jobPostId": 4,
     "jobPropertyKey": "title",
@@ -443,5 +431,29 @@
     "jobPostId": 4,
     "jobPropertyKey": "Bonus",
     "body": "Here is a bonus"
+  },
+  {
+    "id": 12,
+    "jobPostId": 2,
+    "jobPropertyKey": "Requirement",
+    "body": "Require to add a 10 year experience in full-stack coding"
+  },
+  {
+    "id": 13,
+    "jobPostId": 2,
+    "jobPropertyKey": "Bonus",
+    "body": "This is a new ones!!! Holidays"
+  },
+  {
+    "id": 80,
+    "jobPostId": 30,
+    "jobPropertyKey": "title",
+    "body": "Doctor"
+  },
+  {
+    "id": 81,
+    "jobPostId": 30,
+    "jobPropertyKey": "description",
+    "body": "This is a test"
   }
 ]

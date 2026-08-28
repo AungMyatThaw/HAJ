@@ -13,7 +13,13 @@
     "jobGroup": "Restaurant",
     "startDate": "2026-06-10",
     "endDate": "2026-09-10",
-    "createdAt": "2026-06-10T09:00:00.000Z"
+    "createdAt": "2026-06-10T09:00:00.000Z",
+    "images": [
+      "/uploads/jobs/2/job-image-1787714794283-721078686.jpg",
+      "/uploads/jobs/2/job-image-1787714794295-352381494.avif",
+      "/uploads/jobs/2/job-image-1787714794302-2331839.jpg",
+      "/uploads/jobs/2/job-image-1787714794314-443884154.avif"
+    ]
   },
   {
     "id": 3,
@@ -257,5 +263,21 @@
     "startDate": "2026-08-20",
     "endDate": "2026-09-02",
     "createdAt": "2026-08-20T03:43:17.903Z"
+  },
+  {
+    "id": 30,
+    "images": [
+      "/uploads/jobs/30/job-image-1787724487566-597257723.webp",
+      "/uploads/jobs/30/job-image-1787724487576-258145651.jpg",
+      "/uploads/jobs/30/job-image-1787724487604-516381308.avif",
+      "/uploads/jobs/30/job-image-1787724519000-146496760.jpg",
+      "/uploads/jobs/30/job-image-1787724519037-790151408.avif",
+      "/uploads/jobs/30/job-image-1787724519047-294342356.jpg"
+    ],
+    "companyId": 11,
+    "jobGroup": "Office",
+    "startDate": "2026-08-26",
+    "endDate": "2026-08-27",
+    "createdAt": "2026-08-26T06:08:07.498Z"
   }
 ]

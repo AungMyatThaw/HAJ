@@ -33,7 +33,8 @@ export async function updateJobController(req: Request, res: Response) {
 export async function getAllJobs(req: Request, res: Response) {
   try {
     const includeInactive = req.query.admin === "true" || req.query.all === "true";
-    const jobs = await getJobs(includeInactive);
+    const companyId = req.query.companyId ? parseInt(String(req.query.companyId), 10) : undefined;
+    const jobs = await getJobs(includeInactive, isNaN(companyId as number) ? undefined : companyId);
     res.json(jobs);
   } catch (error) {
     handleError(res, error);
@@ -42,7 +43,8 @@ export async function getAllJobs(req: Request, res: Response) {
 
 export async function getJobOverview(req: Request, res: Response) {
   try {
-    const overview = await getAdminJobOverview();
+    const companyId = req.query.companyId ? parseInt(String(req.query.companyId), 10) : undefined;
+    const overview = await getAdminJobOverview(isNaN(companyId as number) ? undefined : companyId);
     res.json(overview);
   } catch (error) {
     handleError(res, error);
@@ -54,8 +56,8 @@ export async function getJobOverview(req: Request, res: Response) {
 export async function getJob(req: Request, res: Response) {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    const includeInactive = req.query.admin === "true";
-    const job = await getJobById(id, includeInactive)
+    const includeInactive = req.query.admin === "true" || req.query.all === "true";
+    const job = await getJobById(id, includeInactive);
     if (!job) {
       return res.status(404).json({ message: "Job not found" });
     }
