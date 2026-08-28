@@ -1,42 +1,7 @@
 [
   {
-    "email": "mikkixmtk@gmaill.com",
-    "status": "pending",
-    "createdAt": 1787022226138
-  },
-  {
-    "email": "mikkixmtk@gmail.co",
-    "status": "pending",
-    "createdAt": 1787108141165
-  },
-  {
-    "email": "aungmyat1104@gmail.com",
-    "status": "pending",
-    "createdAt": 1787196929949
-  },
-  {
-    "email": "mikkimtk@gmail.com",
-    "status": "pending",
-    "createdAt": 1787296949755
-  },
-  {
-    "email": "mikkixmtk@gmaili.com",
-    "status": "pending",
-    "createdAt": 1787297057624
-  },
-  {
     "email": "mikkixmtk@gmail.com",
     "status": "approved",
-    "createdAt": 1787301106534
-  },
-  {
-    "email": "mikkimtk@gmail.com",
-    "status": "pending",
-    "createdAt": 1787557544160
-  },
-  {
-    "email": "aungmyat1104@gmail.com",
-    "status": "pending",
-    "createdAt": 1787565202877
+    "createdAt": 1787650453072
   }
 ]

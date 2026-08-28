@@ -877,7 +877,15 @@ export default function RegisterPage() {
             style={{ width: "100%", boxSizing: "border-box" }}
           >
             {errors.general && (
-              <Alert icon={<IconAlertCircle size={16} />} color="red" title="Registration Notice" mb={20} radius="md">
+              <Alert
+                icon={<IconAlertCircle size={16} />}
+                color="red"
+                title="Registration Notice"
+                mb={20}
+                radius="md"
+                withCloseButton
+                onClose={() => setErrors((prev) => ({ ...prev, general: null }))}
+              >
                 {errors.general}
               </Alert>
             )}
@@ -904,9 +912,22 @@ export default function RegisterPage() {
                     type="email"
                     value={email}
                     onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (errors.email) {
+                      const val = e.target.value;
+                      setEmail(val);
+                      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                      if (!val.trim()) {
                         setErrors((prev) => ({ ...prev, email: null }));
+                      } else if (!emailRegex.test(val.trim())) {
+                        setErrors((prev) => ({ ...prev, email: "Please enter a valid email address (e.g. admin@company.com)." }));
+                      } else {
+                        setErrors((prev) => ({ ...prev, email: null }));
+                      }
+                    }}
+                    onBlur={(e) => {
+                      const val = e.target.value.trim();
+                      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                      if (val && !emailRegex.test(val)) {
+                        setErrors((prev) => ({ ...prev, email: "Please enter a valid email address (e.g. admin@company.com)." }));
                       }
                     }}
                     error={errors.email}
@@ -954,22 +975,7 @@ export default function RegisterPage() {
                   </Text>
                 </Alert>
 
-                {/* Auto-advance notice */}
-                <Alert icon={<IconCheck size={16} />} color="green" radius="md" variant="light">
-                  <Text size="sm" fw={600} c="#15803D">
-                    ✅ Keep this page open — it will automatically advance to Step 3 the moment admin approves.
-                  </Text>
-                  <Text size="xs" mt={4} c="#166534">
-                    You do NOT need to click the link in your email if this page is already open.
-                    The email link is only needed if you closed this browser tab.
-                  </Text>
-                </Alert>
 
-                <Alert icon={<IconMail size={16} />} color="blue" radius="md" variant="light">
-                  <Text size="sm" c="#1E40AF">
-                    A confirmation email has been sent to <strong>{email}</strong>. Please check your inbox.
-                  </Text>
-                </Alert>
 
                 <Button
                   size="xs"
@@ -994,20 +1000,11 @@ export default function RegisterPage() {
             {step === 3 && (
               <form onSubmit={handleVerifyOtp} noValidate>
                 <Stack gap="md">
-                  {otpSuccessMsg && (
-                    <Alert icon={<IconCheck size={16} />} color="green" radius="md">
-                      {otpSuccessMsg}
-                    </Alert>
-                  )}
-
                   <Box style={{ textAlign: "center" }} mt={5}>
                     <IconShieldCheck size={44} color="#2563EB" style={{ marginBottom: "6px" }} />
                     <Title order={3} size="h4" c="#1E293B">
                       Step 3: Enter OTP Verification Code
                     </Title>
-                    <Text size="xs" c="dimmed" mt={4}>
-                      An OTP code has been sent to <strong>{email}</strong> upon system admin approval.
-                    </Text>
                     <Text size="xs" c="orange.7" mt={4}>
                       ⏳ OTP code expires <strong>48 hours</strong> after admin approval.
                     </Text>
@@ -1263,6 +1260,30 @@ export default function RegisterPage() {
                     className="btn-primary"
                   >
                     Complete Admin Registration
+                  </Button>
+
+                  <Button
+                    size="xs"
+                    variant="subtle"
+                    color="gray"
+                    leftSection={<IconArrowLeft size={14} />}
+                    onClick={async () => {
+                      await clearSession(sessionId);
+                      setStep(1);
+                      setEmail("");
+                      setOtpCode("");
+                      setOtpSuccessMsg(null);
+                      setOtpVerified(false);
+                      setCompanyName("");
+                      setPhoneNumber("");
+                      setUsername("");
+                      setPassword("");
+                      setConfirmPassword("");
+                      setErrors({});
+                    }}
+                    style={{ alignSelf: "center" }}
+                  >
+                    Change Email
                   </Button>
                 </Stack>
               </form>

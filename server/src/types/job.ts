@@ -12,7 +12,8 @@ export interface CompanyRow {
   id: number;
   name: string;
   logo: string;
-  companyPhone: string;
+  companyPhone?: string;
+  phoneNumber?: string;
 }
 
 export interface LocationRow {

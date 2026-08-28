@@ -2,8 +2,11 @@ import type { JobListItem } from "../types/job";
 
 const API_BASE_URL = "http://localhost:5000/api";
 
-export async function getJobs(): Promise<JobListItem[]> {
-  const response = await fetch(`${API_BASE_URL}/jobs`);
+export async function getJobs(companyId?: number): Promise<JobListItem[]> {
+  const url = companyId !== undefined
+    ? `${API_BASE_URL}/jobs?companyId=${companyId}`
+    : `${API_BASE_URL}/jobs`;
+  const response = await fetch(url);
   if (!response.ok) {
     throw new Error("Failed to fetch jobs.");
   }
@@ -21,8 +24,11 @@ export interface AdminJobOverviewItem {
   applicants: number;
 }
 
-export async function getJobOverview(): Promise<AdminJobOverviewItem[]> {
-  const response = await fetch(`${API_BASE_URL}/jobs/overview`);
+export async function getJobOverview(companyId?: number): Promise<AdminJobOverviewItem[]> {
+  const url = companyId !== undefined
+    ? `${API_BASE_URL}/jobs/overview?companyId=${companyId}`
+    : `${API_BASE_URL}/jobs/overview`;
+  const response = await fetch(url);
   if (!response.ok) {
     throw new Error("Failed to fetch job overview.");
   }

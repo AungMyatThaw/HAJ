@@ -207,8 +207,7 @@ export async function sendRegistrationApprovalRequestEmail(registeringEmail: str
             A new user is requesting to register an Admin Account on JKT Recruit:
           </p>
           <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
-            <p style="margin: 0; font-size: 13px; color: #1E40AF;"><strong>Registering Email:</strong> ${registeringEmail}</p>
-            <p style="margin: 6px 0 0; font-size: 13px; color: #1E40AF;"><strong>Approver Email (.env):</strong> ${systemAdminEmail}</p>
+            <p style="margin: 0; font-size: 13px; color: #1E40AF;"><strong>Requesting Admin Email:</strong> ${registeringEmail}</p>
           </div>
           <p style="color: #475569; font-size: 13px; margin-bottom: 20px;">
             Please click <strong>Approve</strong> to allow this registration (an OTP will be sent to the user),
