@@ -10,7 +10,70 @@ import type {
   JobStatusRow,
   JobListItem,
   JobDetail,
+  SkillKeyRow,
+  SkillSetRow,
+  SkillCategoryRow,
 } from "../types/job.js";
+import fs from "fs/promises";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Returns true if the given date string (YYYY-MM-DD or ISO) is in the past
+function isDateExpired(dateStr: string | undefined | null): boolean {
+  if (!dateStr) return false;
+  const end = new Date(dateStr);
+  if (isNaN(end.getTime())) return false;
+  // Compare date-only (strip time) so the job is still active on endDate itself
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  end.setHours(0, 0, 0, 0);
+  return end < today;
+}
+
+interface ApplicationRow {
+  jobId: string | number;
+  [key: string]: unknown;
+}
+
+// Shared helper: resolve the unique skill category names used by a given job,
+// via skillSets -> skillKeys -> skillCategories. Used by both getJobs and getJobById
+
+function getSkillCategoriesForJob(
+  jobPostId: number,
+  skillsets: SkillSetRow[],
+  skillkeys: SkillKeyRow[],
+  skillcategories: SkillCategoryRow[]
+): string[] {
+  const jobSkillSets = skillsets.filter((ss) => ss.jobPostId === jobPostId);
+  const categoryNames = new Set<string>();
+  for (const ss of jobSkillSets) {
+    const key = skillkeys.find((k) => k.id === ss.skillKeyId);
+    if (!key) continue;
+    const category = skillcategories.find((c) => c.id === key.skillCategoryId);
+    if (category) categoryNames.add(category.name);
+  }
+  return Array.from(categoryNames);
+}
+
+// Shared helper: resolve the unique skill key names (e.g. "React", "TypeScript")
+// used by a given job, via skillSets -> skillKeys. Used by both getJobs and getJobById
+// to power the skill-based filter chips on the Jobs page.
+
+function getSkillsForJob(
+  jobPostId: number,
+  skillsets: SkillSetRow[],
+  skillkeys: SkillKeyRow[]
+): string[] {
+  const jobSkillSets = skillsets.filter((ss) => ss.jobPostId === jobPostId);
+  const skillNames = new Set<string>();
+  for (const ss of jobSkillSets) {
+    const key = skillkeys.find((k) => k.id === ss.skillKeyId);
+    if (key) skillNames.add(key.name);
+  }
+  return Array.from(skillNames);
+}
 
 export async function updateJob(
   id: string | number,
@@ -122,16 +185,13 @@ export async function updateJob(
     }
   }
 
-  // 6. Company name / logo / phone
-  if (data.company !== undefined || data.logo !== undefined || data.companyPhone !== undefined) {
+  // 6. Company logo/phone (see caveat above)
+  if (data.logo !== undefined || data.companyPhone !== undefined) {
     const companyRow = companies.find((c) => c.id === jp.companyId);
     if (companyRow) {
-      if (data.company !== undefined && data.company !== null) companyRow.name = data.company;
       if (data.logo !== undefined) companyRow.logo = data.logo ?? companyRow.logo;
-      if (data.companyPhone !== undefined) {
+      if (data.companyPhone !== undefined)
         companyRow.companyPhone = data.companyPhone ?? companyRow.companyPhone;
-        companyRow.phoneNumber = data.companyPhone ?? companyRow.phoneNumber;
-      }
     }
   }
 
@@ -143,30 +203,10 @@ export async function updateJob(
     writeTable("companies", companies),
   ]);
 
-  return getJobById(jobId, true);
+  return getJobById(jobId, true); // admin context: bypass status/expiry gate
 }
 
-function isDateExpired(endDateStr?: string): boolean {
-  if (!endDateStr) return false;
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
-  const todayStr = `${year}-${month}-${day}`;
-  return endDateStr < todayStr;
-}
-
-export async function getJobs(
-  includeInactive = false,
-  companyId?: number
-): Promise<JobListItem[]> {
-  let jobStatuses: JobStatusRow[] = [];
-  try {
-    jobStatuses = await readTable<JobStatusRow>("jobStatus");
-  } catch (err) {
-    jobStatuses = [];
-  }
-
+export async function getJobs(includeInactive = false, companyId?: number): Promise<JobListItem[]> {
   const [
     jobposts,
     companies,
@@ -175,6 +215,9 @@ export async function getJobs(
     jobsalaries,
     jobproperties,
     jobemploymenttypes,
+    skillsets,
+    skillkeys,
+    skillcategories,
   ] = await Promise.all([
     readTable<JobPostRow>("jobposts"),
     readTable<CompanyRow>("companies"),
@@ -183,19 +226,34 @@ export async function getJobs(
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
+    readTable<SkillSetRow>("skillSets"),
+    readTable<SkillKeyRow>("skillKeys"),
+    readTable<SkillCategoryRow>("skillCategories"),
   ]);
 
-  // Filter out inactive or expired jobs for client view unless includeInactive is true, and filter by companyId if provided
-  const activeJobPosts = jobposts.filter((jp) => {
-    if (companyId !== undefined && jp.companyId !== companyId) return false;
-    if (includeInactive) return true;
-    const statusEntry = jobStatuses.find((s) => s.jobPostId === jp.id);
-    const manualActive = statusEntry ? statusEntry.isActive : true;
-    const expired = isDateExpired(jp.endDate);
-    return manualActive && !expired;
-  });
+  // Load job statuses only when we need to filter (public view)
+  let jobStatuses: JobStatusRow[] = [];
+  if (!includeInactive) {
+    try {
+      jobStatuses = await readTable<JobStatusRow>("jobStatus");
+    } catch {
+      jobStatuses = [];
+    }
+  }
 
-  return activeJobPosts.map((jp) => {
+  const basePosts = companyId !== undefined
+    ? jobposts.filter((jp) => jp.companyId === companyId)
+    : jobposts;
+
+  const visiblePosts = includeInactive
+    ? basePosts
+    : basePosts.filter((jp) => {
+      const statusEntry = jobStatuses.find((s) => s.jobPostId === jp.id);
+      const manualActive = statusEntry ? statusEntry.isActive : true;
+      return manualActive && !isDateExpired(jp.endDate);
+    });
+
+  return visiblePosts.map((jp) => {
     const company = companies.find((c) => c.id === jp.companyId);
     const jobLoc = joblocations.find((jl) => jl.jobPostId === jp.id);
     const location = jobLoc
@@ -212,14 +270,23 @@ export async function getJobs(
       (et) => et.jobPostId === jp.id
     );
 
+    const skillCategories = getSkillCategoriesForJob(
+      jp.id,
+      skillsets,
+      skillkeys,
+      skillcategories
+    );
+    const skills = getSkillsForJob(jp.id, skillsets, skillkeys);
+
     return {
       id: jp.id,
       title: titleRow?.body ?? null,
       description: descRow?.body ?? null,
       company: company?.name ?? null,
-      logo: company?.logo ?? null,
-      companyPhone: company?.phoneNumber || company?.companyPhone || null,
       location: location?.address ?? null,
+      jobGroup: jp.jobGroup ?? null,
+      skillCategories,
+      skills,
       salaryMin: salary?.salaryMin ?? null,
       salaryMax: salary?.salaryMax ?? null,
       type: employmentType?.name ?? null,
@@ -228,11 +295,8 @@ export async function getJobs(
   });
 }
 
-export async function getJobById(
-  id: string | number,
-  includeInactive = false
-): Promise<JobDetail | null> {
-  const jobId = typeof id === "string" ? parseInt(id, 10) : id;
+export async function getJobById(id: string | number, includeInactive = false): Promise<JobDetail | null> {
+  const jobId = typeof id === "string" ? parseInt(id) : id;
 
   const [
     jobposts,
@@ -242,6 +306,9 @@ export async function getJobById(
     jobsalaries,
     jobproperties,
     jobemploymenttypes,
+    skillsets,
+    skillkeys,
+    skillcategories,
   ] = await Promise.all([
     readTable<JobPostRow>("jobposts"),
     readTable<CompanyRow>("companies"),
@@ -250,25 +317,31 @@ export async function getJobById(
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
+    readTable<SkillSetRow>("skillSets"),
+    readTable<SkillKeyRow>("skillKeys"),
+    readTable<SkillCategoryRow>("skillCategories"),
   ]);
 
   const jp = jobposts.find((j) => j.id === jobId);
   if (!jp) return null;
 
-  let jobStatuses: JobStatusRow[] = [];
-  try {
-    jobStatuses = await readTable<JobStatusRow>("jobStatus");
-  } catch (err) {
-    jobStatuses = [];
-  }
+  // Only apply status/expiry gate for public (non-admin) requests
+  if (!includeInactive) {
+    let jobStatuses: JobStatusRow[] = [];
+    try {
+      jobStatuses = await readTable<JobStatusRow>("jobStatus");
+    } catch (err) {
+      jobStatuses = [];
+    }
 
-  const statusEntry = jobStatuses.find((s) => s.jobPostId === jobId);
-  const manualActive = statusEntry ? statusEntry.isActive : true;
-  const expired = isDateExpired(jp.endDate);
+    const statusEntry = jobStatuses.find((s) => s.jobPostId === jobId);
+    const manualActive = statusEntry ? statusEntry.isActive : true;
+    const expired = isDateExpired(jp.endDate);
 
-  if (!includeInactive && (!manualActive || expired)) {
-    // If inactive or expired, return null for client view
-    return null;
+    if (!manualActive || expired) {
+      // If inactive or expired, return null for client view
+      return null;
+    }
   }
 
   const company = companies.find((c) => c.id === jp.companyId);
@@ -281,6 +354,14 @@ export async function getJobById(
     (et) => et.jobPostId === jp.id
   );
 
+  const skillCategories = getSkillCategoriesForJob(
+    jp.id,
+    skillsets,
+    skillkeys,
+    skillcategories
+  );
+  const skills = getSkillsForJob(jp.id, skillsets, skillkeys);
+
   const propertyRows = jobproperties
     .filter((p) => p.jobPostId === jobId)
     .sort((a, b) => a.id - b.id);
@@ -288,16 +369,21 @@ export async function getJobById(
   const titleRow = propertyRows.find(
     (p) => p.jobPropertyKey.toLowerCase() === "title"
   );
+
   const descriptionRow = propertyRows.find(
     (p) => p.jobPropertyKey.toLowerCase() === 'description'
   );
+  // Added logo and companyPhone to the returned object
 
   return {
     id: jp.id,
     company: company?.name ?? null,
     logo: company?.logo ?? null,
-    companyPhone: company?.phoneNumber || company?.companyPhone || null,
+    companyPhone: company?.companyPhone ?? null,
     location: location?.address ?? null,
+    jobGroup: jp.jobGroup ?? null,
+    skillCategories,
+    skills,
     salaryMin: salary?.salaryMin ?? null,
     salaryMax: salary?.salaryMax ?? null,
     salaryType: salary?.salaryType ?? null,
@@ -305,6 +391,7 @@ export async function getJobById(
     createdAt: jp.createdAt,
     title: titleRow?.body ?? "(Untitled)",
     description: descriptionRow?.body ?? "",
+    images: jp.images ?? [],
     properties: propertyRows.filter(
       (p) => p.jobPropertyKey.toLowerCase() !== "title" && p.jobPropertyKey.toLowerCase() !== "description"
     ),
@@ -328,25 +415,26 @@ export async function getAdminJobOverview(companyId?: number): Promise<AdminJobO
     readTable<JobPropertyRow>("jobproperties"),
   ]);
 
-  const targetPosts = companyId !== undefined
-    ? jobposts.filter((jp) => jp.companyId === companyId)
-    : jobposts;
-
+  let applications: ApplicationRow[] = [];
   let jobStatuses: JobStatusRow[] = [];
+
+  try {
+    applications = await readTable<ApplicationRow>("applications");
+  } catch (err) {
+    applications = [];
+  }
+
   try {
     jobStatuses = await readTable<JobStatusRow>("jobStatus");
   } catch (err) {
     jobStatuses = [];
   }
 
-  let applications: any[] = [];
-  try {
-    applications = await readTable<any>("applications");
-  } catch (err) {
-    applications = [];
-  }
+  const filteredPosts = companyId !== undefined
+    ? jobposts.filter((jp) => jp.companyId === companyId)
+    : jobposts;
 
-  return targetPosts.map((jp) => {
+  return filteredPosts.map((jp) => {
     const titleRow = jobproperties.find(
       (p) => p.jobPostId === jp.id && p.jobPropertyKey.toLowerCase() === "title"
     );
@@ -379,6 +467,234 @@ export async function getAdminJobOverview(companyId?: number): Promise<AdminJobO
   });
 }
 
+///For create new job posts
+export interface CreateJobPayload {
+  title: string;
+  company: string;
+  location: string;
+  type: string;
+  jobGroup: string;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryType: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  properties: { jobPropertyKey: string; body: string }[];
+  skills: {
+    mode: "new" | "existing";
+    categoryId: number | null;
+    newKeyName: string;
+    existingKeyId: number | null;
+    importanceLevel: string;
+  }[];
+}
+
+export async function addJobImages(
+  id: string | number,
+  filePaths: string[]
+): Promise<JobDetail | null> {
+  const jobId = typeof id === "string" ? parseInt(id) : id;
+  const jobposts = await readTable<JobPostRow>("jobposts");
+
+  const jp = jobposts.find((j) => j.id === jobId);
+  if (!jp) return null;
+
+  jp.images = [...(jp.images ?? []), ...filePaths];
+  await writeTable("jobposts", jobposts);
+  return getJobById(jobId, true); // admin context: bypass status/expiry gate
+}
+
+//Delete function
+export async function deleteJobImage(
+  id: string | number,
+  imagePath: string
+): Promise<JobDetail | null> {
+  const jobId = typeof id === "string" ? parseInt(id) : id;
+  const jobposts = await readTable<JobPostRow>("jobposts");
+
+  const jp = jobposts.find((j) => j.id === jobId);
+  if (!jp) return null;
+
+  jp.images = (jp.images ?? []).filter((img) => img !== imagePath);
+  await writeTable("jobposts", jobposts);
+
+  const filePath = path.resolve(
+    __dirname,
+    "../../../data/uploads",
+    imagePath.replace(/^\/uploads\//, "")
+  );
+
+  try {
+    await fs.unlink(filePath);
+  } catch (err) {
+    console.log("Could not delete file:", filePath, err);
+  }
+
+  return getJobById(jobId, true); // admin context: bypass status/expiry gate
+}
+
+export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
+  const [
+    jobposts,
+    companies,
+    locations,
+    joblocations,
+    jobsalaries,
+    jobproperties,
+    jobemploymenttypes,
+    skillkeys,
+    skillsets,
+  ] = await Promise.all([
+    readTable<JobPostRow>("jobposts"),
+    readTable<CompanyRow>("companies"),
+    readTable<LocationRow>("locations"),
+    readTable<JobLocationRow>("joblocations"),
+    readTable<JobSalaryRow>("jobsalaries"),
+    readTable<JobPropertyRow>("jobproperties"),
+    readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
+    readTable<SkillKeyRow>("skillKeys"),
+    readTable<SkillSetRow>("skillSets"),
+  ]);
+
+  // 1. Resolve or create company
+  let companyRow = companies.find(
+    (c) => c.name.toLowerCase() === data.company.trim().toLowerCase()
+  );
+  if (!companyRow) {
+    const newCompanyId =
+      companies.length > 0 ? Math.max(...companies.map((c) => c.id)) + 1 : 1;
+    companyRow = {
+      id: newCompanyId,
+      name: data.company.trim(),
+      logo: "",
+      companyPhone: "",
+    };
+    companies.push(companyRow);
+  }
+
+  // 2. Resolve or create location
+  let locationRow = locations.find(
+    (l) => l.address.toLowerCase() === data.location.trim().toLowerCase()
+  );
+  if (!locationRow) {
+    const newLocationId =
+      locations.length > 0 ? Math.max(...locations.map((l) => l.id)) + 1 : 1;
+    locationRow = { id: newLocationId, address: data.location.trim() };
+    locations.push(locationRow);
+  }
+
+  // 3. Create jobposts row
+  const newJobId =
+    jobposts.length > 0 ? Math.max(...jobposts.map((j) => j.id)) + 1 : 1;
+  const newJobPost: JobPostRow = {
+    id: newJobId,
+    images: [],
+    companyId: companyRow.id,
+    jobGroup: data.jobGroup,
+    startDate: data.startDate,
+    endDate: data.endDate,
+    createdAt: new Date().toISOString(),
+  };
+  jobposts.push(newJobPost);
+
+  // 4. Link location
+  joblocations.push({ jobPostId: newJobId, locationId: locationRow.id });
+
+  // 5. Salary
+  jobsalaries.push({
+    jobPostId: newJobId,
+    salaryMin: data.salaryMin ?? 0,
+    salaryMax: data.salaryMax ?? 0,
+    salaryType: data.salaryType,
+  });
+
+  // 6. Employment type
+  jobemploymenttypes.push({ jobPostId: newJobId, name: data.type });
+
+  // 7. Title + description + sections (all jobproperties)
+  const nextPropertyId = () =>
+    jobproperties.length > 0
+      ? Math.max(...jobproperties.map((p) => p.id)) + 1
+      : 1;
+
+  jobproperties.push({
+    id: nextPropertyId(),
+    jobPostId: newJobId,
+    jobPropertyKey: "title",
+    body: data.title,
+  });
+  jobproperties.push({
+    id: nextPropertyId(),
+    jobPostId: newJobId,
+    jobPropertyKey: "description",
+    body: data.description,
+  });
+  for (const section of data.properties) {
+    jobproperties.push({
+      id: nextPropertyId(),
+      jobPostId: newJobId,
+      jobPropertyKey: section.jobPropertyKey,
+      body: section.body,
+    });
+  }
+
+  // 8. Skills
+  const nextSkillKeyId = () =>
+    skillkeys.length > 0 ? Math.max(...skillkeys.map((k) => k.id)) + 1 : 1;
+  const nextSkillSetId = () =>
+    skillsets.length > 0 ? Math.max(...skillsets.map((s) => s.id)) + 1 : 1;
+
+  for (const skill of data.skills) {
+    let skillKeyId: number | null = null;
+
+    if (skill.mode === "new" && skill.newKeyName && skill.categoryId) {
+      const existing = skillkeys.find(
+        (k) =>
+          k.name.toLowerCase() === skill.newKeyName.toLowerCase() &&
+          k.skillCategoryId === skill.categoryId
+      );
+      if (existing) {
+        skillKeyId = existing.id;
+      } else {
+        const newKey: SkillKeyRow = {
+          id: nextSkillKeyId(),
+          skillCategoryId: skill.categoryId,
+          name: skill.newKeyName.toLowerCase(),
+        };
+        skillkeys.push(newKey);
+        skillKeyId = newKey.id;
+      }
+    } else if (skill.mode === "existing" && skill.existingKeyId) {
+      skillKeyId = skill.existingKeyId;
+    }
+
+    if (skillKeyId !== null) {
+      skillsets.push({
+        id: nextSkillSetId(),
+        jobPostId: newJobId,
+        skillKeyId,
+        importanceLevel: skill.importanceLevel,
+      });
+    }
+  }
+
+  await Promise.all([
+    writeTable("jobposts", jobposts),
+    writeTable("companies", companies),
+    writeTable("locations", locations),
+    writeTable("joblocations", joblocations),
+    writeTable("jobsalaries", jobsalaries),
+    writeTable("jobemploymenttypes", jobemploymenttypes),
+    writeTable("jobproperties", jobproperties),
+    writeTable("skillKeys", skillkeys),
+    writeTable("skillSets", skillsets),
+  ]);
+
+  const created = await getJobById(newJobId);
+  if (!created) throw new Error("Failed to load newly created job.");
+  return created;
+}
 export async function updateJobStatus(
   id: string | number,
   isActive: boolean,

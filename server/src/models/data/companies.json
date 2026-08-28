@@ -17,28 +17,54 @@
     "id": 3,
     "name": "Creative Minds Inc.",
     "logo": "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-3.png",
-    "companyPhone": "555-0199",
-    "phoneNumber": "555-0199"
+    "companyPhone": "555-0199"
   },
   {
     "id": 4,
-    "name": "heelo",
-    "phoneNumber": "0945334",
-    "companyPhone": "0945334",
-    "logo": "/images/company-logo-1786675489292.png"
+    "name": "JKT",
+    "logo": "",
+    "companyPhone": "09-123456789"
   },
   {
     "id": 5,
-    "name": "hello",
-    "phoneNumber": "09232323",
-    "companyPhone": "09232323",
-    "logo": "/images/company-logo-1787283248583.png"
+    "name": "Toyota",
+    "logo": "",
+    "companyPhone": "09-123456789"
   },
   {
     "id": 6,
-    "name": "ggg",
-    "phoneNumber": "096756",
-    "companyPhone": "096756",
-    "logo": "/images/company-logo-1787300356089.png"
+    "name": "Mizema",
+    "logo": "",
+    "companyPhone": ""
+  },
+  {
+    "id": 7,
+    "name": "Misubishi company",
+    "logo": "",
+    "companyPhone": "09-987654321"
+  },
+  {
+    "id": 8,
+    "name": "Grand Palace",
+    "logo": "",
+    "companyPhone": ""
+  },
+  {
+    "id": 9,
+    "name": "Red Bull",
+    "logo": "",
+    "companyPhone": ""
+  },
+  {
+    "id": 10,
+    "name": "Panama",
+    "logo": "",
+    "companyPhone": ""
+  },
+  {
+    "id": 11,
+    "name": "Tech Innovators",
+    "logo": "",
+    "companyPhone": ""
   }
 ]

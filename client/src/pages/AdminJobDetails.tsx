@@ -18,11 +18,15 @@ import {
   Textarea,
   NumberInput,
   ActionIcon,
-  Alert,
+  SimpleGrid,
+
+
 } from "@mantine/core";
 import { useParams, useNavigate } from "react-router-dom";
-import { IconTrash, IconPlus, IconAlertCircle, IconArrowLeft } from "@tabler/icons-react";
+import { IconTrash, IconPlus, IconX, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import type { JobDetail, JobPropertyRow } from "../types/job";
+import { FileInput } from "@mantine/core";
+import { IconPhoto } from "@tabler/icons-react"
 
 function AdminJobDetails() {
   const { id } = useParams<{ id: string }>();
@@ -31,16 +35,13 @@ function AdminJobDetails() {
   const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (!id) return;
 
     fetch(`http://localhost:5000/api/jobs/${id}?admin=true`)
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to load job details");
-        return res.json();
-      })
+      .then((res) => res.json())
       .then((data: JobDetail) => {
         setJob(data);
         setLoading(false);
@@ -89,21 +90,58 @@ function AdminJobDetails() {
     });
   };
 
+  const [uploadingImages, setUploadingImages] = useState(false);
+
+  const handleImageUpload = async (files: File[]) => {
+    if (!files.length || !id) return;
+    setUploadingImages(true);
+    try {
+      const formData = new FormData();
+      files.forEach((file) => formData.append("images", file));
+
+      const res = await fetch(`http://localhost:5000/api/jobs/${id}`, {
+        method: "POST",
+        body: formData,
+      });
+      if (!res.ok) throw new Error("Upload failed");
+      const updated: JobDetail = await res.json();
+      setJob(updated);
+    } catch (err) {
+      console.log(err);
+    } finally {
+      setUploadingImages(false);
+    }
+  };
+
+  const handleImageDelete = async (imagePath: string) => {
+    if (!id) return;
+    try {
+      const res = await fetch(`http://localhost:5000/api/jobs/${id}/images`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imagePath }),
+      });
+      if (!res.ok) throw new Error("Delete failed");
+      const updated: JobDetail = await res.json();
+      setJob(updated);
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
   const handleSave = async () => {
     if (!job || !id) return;
     setSaving(true);
-    setSaveError(null);
     try {
       const res = await fetch(`http://localhost:5000/api/jobs/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(job),
       });
-      if (!res.ok) throw new Error("Save failed. Please check your data and try again.");
-      navigate("/dashboard");
-    } catch (err: any) {
-      console.error(err);
-      setSaveError(err.message || "Failed to save job changes.");
+      if (!res.ok) throw new Error("Save failed");
+      navigate("/admin/jobs", { state: { highlightId: job.id } });
+    } catch (err) {
+      console.log(err);
     } finally {
       setSaving(false);
     }
@@ -111,22 +149,20 @@ function AdminJobDetails() {
 
   if (loading)
     return (
-      <Container size="lg" py={100} style={{ textAlign: "center" }}>
-        <Loader size="xl" color="green" />
+      <Container size="lg" py={100}>
+        <Loader size="xl" />
       </Container>
     );
 
   if (!job)
     return (
       <Container size="lg" py={100}>
-        <Stack align="center" gap="md">
-          <Text size="xl" fw={700}>
-            Job not found
-          </Text>
-          <Button color="green" leftSection={<IconArrowLeft size={16} />} onClick={() => navigate("/dashboard")}>
-            Back to Dashboard
-          </Button>
-        </Stack>
+        <Text size="xl" fw={700}>
+          Job not found
+        </Text>
+        <Button mt="md" color="green" onClick={() => navigate("/admin/jobs")}>
+          Back to Admin Jobs
+        </Button>
       </Container>
     );
 
@@ -135,21 +171,11 @@ function AdminJobDetails() {
       <AppShell.Header withBorder>
         <Container size="lg" h="100%">
           <Group h="100%" justify="space-between">
-            <Group gap="sm">
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                onClick={() => navigate("/dashboard")}
-                title="Back to Dashboard"
-              >
-                <IconArrowLeft size={20} />
-              </ActionIcon>
-              <Text fw={800} size="xl">
-                Edit Job #{job.id}
-              </Text>
-            </Group>
+            <Text fw={800} size="xl">
+              Edit Job
+            </Text>
             <Group>
-              <Button variant="default" onClick={() => navigate("/dashboard")}>
+              <Button variant="subtle" onClick={() => navigate("/dashboard")}>
                 Cancel
               </Button>
               <Button color="green" loading={saving} onClick={handleSave}>
@@ -162,11 +188,6 @@ function AdminJobDetails() {
 
       <AppShell.Main bg="gray.0">
         <Container size="lg" py="xl">
-          {saveError && (
-            <Alert icon={<IconAlertCircle size={16} />} color="red" radius="md" mb="lg">
-              {saveError}
-            </Alert>
-          )}
           {/* Header Card */}
           <Paper shadow="sm" radius="md" withBorder p="lg">
             <Stack gap="md">
@@ -224,8 +245,251 @@ function AdminJobDetails() {
                   updateField("description", e.currentTarget.value)
                 }
               />
+              <Stack gap="xs">
+                <Text size="sm" fw={500}>Job Images</Text>
+                {job.images.length > 0 && (
+                  <Group gap="sm" wrap="wrap">
+                    {job.images.map((imgPath) => (
+                      <div key={imgPath} style={{ position: "relative" }}>
+                        <img
+                          src={`http://localhost:5000${imgPath}`}
+                          alt="job"
+                          style={{
+                            width: 100,
+                            height: 100,
+                            objectFit: "cover",
+                            borderRadius: 8,
+                            border: "1px solid #dee2e6",
+                          }}
+                        />
+                        <ActionIcon
+                          size="xs"
+                          color="red"
+                          variant="filled"
+                          radius="xl"
+                          style={{ position: "absolute", top: -6, right: -6 }}
+                          onClick={() => handleImageDelete(imgPath)}
+                        >
+                          <IconTrash size={12} />
+                        </ActionIcon>
+                      </div>
+                    ))}
+                  </Group>
+                )}
+                <FileInput
+                  placeholder="Add more photos"
+                  leftSection={<IconPhoto size={16} />}
+                  multiple
+                  accept="image/*"
+                  disabled={uploadingImages || job.images.length >= 6}
+                  onChange={(files: File[]) => handleImageUpload(files ?? [])}
+                />
+              </Stack>
             </Stack>
+
           </Paper>
+
+          {job.images && job.images.length > 0 && (
+            <Paper shadow="sm" radius="md" withBorder p="md" mt="xl">
+              {(() => {
+                const imgs = job.images;
+                const count = imgs.length;
+
+                const renderImg = (img: string, index: number, height: number, span?: number, overlay?: number) => (
+                  <Box
+                    key={img}
+                    style={{
+                      position: "relative",
+                      cursor: "pointer",
+                      borderRadius: 8,
+                      overflow: "hidden",
+
+                      gridColumn: `span ${span || 1}`,
+                    }}
+                    onClick={() => setLightboxIndex(index)}
+                  >
+                    <img
+                      src={`http://localhost:5000${img}`}
+                      alt={`Photo ${index + 1}`}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        display: "block",
+                      }}
+                    />
+
+                    {overlay && overlay > 0 && (
+                      <Box
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          backgroundColor: "rgba(0,0,0,0.55)",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "white",
+                          fontWeight: 700,
+                          fontSize: 18,
+                        }}
+                      >
+                        +{overlay}
+                      </Box>
+                    )}
+                  </Box>
+                );
+
+                if (count === 1) {
+                  return renderImg(imgs[0], 0, 400);
+                }
+
+                if (count === 2) {
+                  return (
+                    <SimpleGrid cols={2} spacing="sm">
+                      {imgs.map((img, i) => renderImg(img, i, 300))}
+                    </SimpleGrid>
+                  );
+                }
+
+                if (count === 3) {
+                  return (
+                    <SimpleGrid cols={3} spacing="sm">
+                      {imgs.map((img, i) => renderImg(img, i, 260))}
+                    </SimpleGrid>
+                  );
+                }
+
+                if (count === 4) {
+                  return (
+                    <SimpleGrid cols={2} spacing="sm">
+                      {imgs.map((img, i) => renderImg(img, i, 220))}
+                    </SimpleGrid>
+                  );
+                }
+
+                // 5+: main photo + 4 tiles, last tile gets "+N" overlay if more remain
+                const visibleRest = imgs.slice(1, 5);
+                const extraCount = count - 5;
+
+                return (
+                  <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
+                    {renderImg(imgs[0], 0, 300, 2)}
+                    {visibleRest.map((img, i) =>
+                      renderImg(img, i + 1, 145, undefined, i === visibleRest.length - 1 ? extraCount : undefined)
+                    )}
+                  </SimpleGrid>
+                );
+              })()}
+            </Paper>
+          )}
+
+          {lightboxIndex !== null && job.images && (
+            <Box
+              style={{
+                position: "fixed",
+                inset: 0,
+                backgroundColor: "rgba(0,0,0,0.9)",
+                zIndex: 1000,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+              onClick={() => setLightboxIndex(null)}
+            >
+              {/* CLOSE BUTTON */}
+              <ActionIcon
+                variant="subtle"
+                color="gray.0"
+                size="xl"
+                style={{
+                  position: "absolute",
+                  top: 20,
+                  right: 20,
+                  zIndex: 2,
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIndex(null);
+                }}
+              >
+                <IconX size={28} />
+              </ActionIcon>
+
+              {/* LEFT ARROW */}
+              <ActionIcon
+                variant="subtle"
+                color="gray.0"
+                size="xl"
+                style={{
+                  position: "absolute",
+                  left: 20,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  zIndex: 2,
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+
+                  setLightboxIndex((prev) =>
+                    prev !== null
+                      ? (prev - 1 + job.images.length) % job.images.length
+                      : prev
+                  );
+                }}
+              >
+                <IconChevronLeft size={32} />
+              </ActionIcon>
+
+              {/* RIGHT ARROW */}
+              <ActionIcon
+                variant="subtle"
+                color="gray.0"
+                size="xl"
+                style={{
+                  position: "absolute",
+                  right: 20,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  zIndex: 2,
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+
+                  setLightboxIndex((prev) =>
+                    prev !== null
+                      ? (prev + 1) % job.images.length
+                      : prev
+                  );
+                }}
+              >
+                <IconChevronRight size={32} />
+              </ActionIcon>
+
+              {/* MAIN IMAGE */}
+              <img
+                src={`http://localhost:5000${job.images[lightboxIndex]}`}
+                alt={`Photo ${lightboxIndex + 1}`}
+                style={{
+                  maxWidth: "85%",
+                  maxHeight: "85%",
+                  objectFit: "contain",
+                }}
+                onClick={(e) => e.stopPropagation()}
+              />
+
+              {/* IMAGE COUNTER */}
+              <Text
+                style={{
+                  position: "absolute",
+                  bottom: 20,
+                  color: "white",
+                }}
+                size="sm"
+              >
+                {lightboxIndex + 1} / {job.images.length}
+              </Text>
+            </Box>
+          )}
 
           <Grid mt="xl">
             {/* Job Properties */}
@@ -281,7 +545,7 @@ function AdminJobDetails() {
                   ))}
                   {job.properties.length === 0 && (
                     <Text size="sm" c="dimmed">
-                     No sections yet. Click "Add Section" to create one.
+                      No sections yet. Click "Add Section" to create one.
                     </Text>
                   )}
                 </Stack>
@@ -295,18 +559,7 @@ function AdminJobDetails() {
                 <Divider my="md" />
 
                 <Group gap="sm" mb="md">
-                  <Avatar
-                    src={
-                      job.logo
-                        ? job.logo.startsWith("http")
-                          ? job.logo
-                          : `http://localhost:5000${job.logo}`
-                        : undefined
-                    }
-                    radius="md"
-                    size="lg"
-                    color="blue"
-                  >
+                  <Avatar src={job.logo ?? undefined} radius="md" size="lg" color="blue">
                     {(job.company ?? "??").slice(0, 2).toUpperCase()}
                   </Avatar>
                 </Group>

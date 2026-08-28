@@ -13,7 +13,10 @@ import {
   Box,
   CloseButton,
   PinInput,
+  Alert,
 } from "@mantine/core";
+
+import { setCurrentAdmin } from "../utils/auth"
 import { loginAdmin, forgotPassword, verifyOtp, resetPassword } from "../services/authService";
 
 // Custom Eye Icons for Password Visibility Toggle
@@ -159,7 +162,7 @@ export default function LoginPage() {
     try {
       const response = await loginAdmin(trimmedUsername, trimmedPassword);
       if (response.admin) {
-        sessionStorage.setItem("adminUser", JSON.stringify(response.admin));
+        setCurrentAdmin(response.admin);
       }
       navigate("/dashboard");
     } catch (err: any) {
@@ -315,8 +318,9 @@ export default function LoginPage() {
     try {
       await resetPassword(forgotEmail.trim(), newPassword);
       setResetSuccess(true);
-    } catch (err: any) {
-      setResetErrors({ general: err.message || "Failed to reset password." });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to reset password.";
+      setResetErrors({ general: msg });
     } finally {
       setResetLoading(false);
     }
@@ -327,8 +331,8 @@ export default function LoginPage() {
     forgotStep === "email"
       ? "Forgot Password"
       : forgotStep === "otp"
-      ? "Enter OTP Code"
-      : "Reset Password";
+        ? "Enter OTP Code"
+        : "Reset Password";
 
   return (
     <Box style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>

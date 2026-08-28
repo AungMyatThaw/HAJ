@@ -1,0 +1,41 @@
+[
+  { "id": 1, "jobPostId": 1, "skillKeyId": 1, "importanceLevel": "required" },
+  { "id": 2, "jobPostId": 1, "skillKeyId": 4, "importanceLevel": "required" },
+  { "id": 3, "jobPostId": 1, "skillKeyId": 7, "importanceLevel": "required" },
+
+  { "id": 4, "jobPostId": 4, "skillKeyId": 2, "importanceLevel": "required" },
+  { "id": 5, "jobPostId": 4, "skillKeyId": 5, "importanceLevel": "required" },
+  { "id": 6, "jobPostId": 4, "skillKeyId": 8, "importanceLevel": "preferred" },
+
+  { "id": 7, "jobPostId": 5, "skillKeyId": 3, "importanceLevel": "required" },
+  { "id": 8, "jobPostId": 5, "skillKeyId": 9, "importanceLevel": "preferred" },
+
+  { "id": 9, "jobPostId": 8, "skillKeyId": 1, "importanceLevel": "required" },
+  { "id": 10, "jobPostId": 8, "skillKeyId": 6, "importanceLevel": "required" },
+  { "id": 11, "jobPostId": 8, "skillKeyId": 7, "importanceLevel": "preferred" },
+
+  { "id": 12, "jobPostId": 13, "skillKeyId": 2, "importanceLevel": "required" },
+  { "id": 13, "jobPostId": 13, "skillKeyId": 4, "importanceLevel": "required" },
+  { "id": 14, "jobPostId": 13, "skillKeyId": 9, "importanceLevel": "preferred" },
+
+  { "id": 15, "jobPostId": 18, "skillKeyId": 1, "importanceLevel": "required" },
+  { "id": 16, "jobPostId": 18, "skillKeyId": 5, "importanceLevel": "required" },
+
+  { "id": 17, "jobPostId": 19, "skillKeyId": 3, "importanceLevel": "required" },
+  { "id": 18, "jobPostId": 19, "skillKeyId": 8, "importanceLevel": "required" },
+
+  { "id": 19, "jobPostId": 24, "skillKeyId": 4, "importanceLevel": "required" },
+  { "id": 20, "jobPostId": 24, "skillKeyId": 7, "importanceLevel": "required" },
+
+  { "id": 21, "jobPostId": 25, "skillKeyId": 2, "importanceLevel": "required" },
+  { "id": 22, "jobPostId": 25, "skillKeyId": 6, "importanceLevel": "preferred" },
+  { "id": 23, "jobPostId": 25, "skillKeyId": 9, "importanceLevel": "preferred" },
+
+  { "id": 24, "jobPostId": 26, "skillKeyId": 1, "importanceLevel": "required" },
+  { "id": 25, "jobPostId": 26, "skillKeyId": 4, "importanceLevel": "required" },
+  { "id": 26, "jobPostId": 26, "skillKeyId": 5, "importanceLevel": "preferred" },
+
+  { "id": 27, "jobPostId": 27, "skillKeyId": 3, "importanceLevel": "required" },
+  { "id": 28, "jobPostId": 27, "skillKeyId": 7, "importanceLevel": "required" },
+  { "id": 29, "jobPostId": 27, "skillKeyId": 8, "importanceLevel": "preferred" }
+]

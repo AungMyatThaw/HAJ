@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Container,
@@ -21,25 +21,12 @@ import {
   Switch,
   Radio,
   ActionIcon,
-  Select,
-  Grid,
+
 } from "@mantine/core";
-import {
-  IconPencil,
-  IconUpload,
-  IconCheck,
-  IconAlertCircle,
-  IconSearch,
-  IconX,
-  IconArrowsSort,
-  IconChevronUp,
-  IconChevronDown,
-} from "@tabler/icons-react";
+import { IconPencil, IconUpload, IconCheck, IconAlertCircle } from "@tabler/icons-react";
 import { getCompanies, updateCompanyInfo, type AdminUser, type Company } from "../services/authService";
 import { getJobOverview, updateJobStatus, type AdminJobOverviewItem } from "../services/jobService";
-
-type SortField = "group" | "title" | "startDate" | "endDate";
-type SortDirection = "asc" | "desc" | null;
+import { getCurrentAdmin, clearCurrentAdmin } from "../utils/auth";
 
 export default function DashboardPage() {
   const navigate = useNavigate();
@@ -47,16 +34,6 @@ export default function DashboardPage() {
   const [company, setCompany] = useState<Company | null>(null); 
   const [_loadingCompany, setLoadingCompany] = useState(false);
   const [jobPosts, setJobPosts] = useState<AdminJobOverviewItem[]>([]);
-
-  // Sorting states
-  const [sortField, setSortField] = useState<SortField | null>(null);
-  const [sortDirection, setSortDirection] = useState<SortDirection>(null);
-
-  // Filter states
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string | null>("All");
-  const [startDateFilter, setStartDateFilter] = useState("");
-  const [endDateFilter, setEndDateFilter] = useState("");
 
   // Edit Modal states
   const [editOpened, setEditOpened] = useState(false);
@@ -69,31 +46,30 @@ export default function DashboardPage() {
 
   useEffect(() => {
     // Check authentication state
-    const storedUser = sessionStorage.getItem("adminUser");
-    if (!storedUser) {
+    const currentAdmin = getCurrentAdmin();
+    if (!currentAdmin) {
       navigate("/login");
     } else {
-      const parsedAdmin: AdminUser = JSON.parse(storedUser);
-      setAdmin(parsedAdmin);
-      if (parsedAdmin.companyId) {
+      setAdmin(currentAdmin);
+      if (currentAdmin.companyId) {
         setLoadingCompany(true);
         getCompanies()
           .then((companies) => {
-            const found = companies.find((c) => c.id === parsedAdmin.companyId);
+            const found = companies.find((c) => c.id === currentAdmin.companyId);
             setCompany(found || null);
           })
           .catch((err) => console.error("Error loading company info:", err))
           .finally(() => setLoadingCompany(false));
       }
 
-      getJobOverview(parsedAdmin.companyId)
+      getJobOverview()
         .then((data) => setJobPosts(data))
         .catch((err) => console.error("Error loading job overview:", err));
     }
   }, [navigate]);
 
   const handleLogout = () => {
-    sessionStorage.removeItem("adminUser");
+    clearCurrentAdmin();
     navigate("/login");
   };
 
@@ -200,7 +176,7 @@ export default function DashboardPage() {
     } catch (err) {
       console.error("Failed to reactivate job:", err);
     } finally {
-      setReactiving(false);
+      setReactivating(false);
     }
   };
 
@@ -230,11 +206,6 @@ export default function DashboardPage() {
       );
       setCompany(updated);
       setSaveSuccess("Company information updated successfully!");
-      if (admin?.companyId) {
-        getJobOverview(admin.companyId)
-          .then((data) => setJobPosts(data))
-          .catch((err) => console.error("Error loading job overview:", err));
-      }
       setTimeout(() => {
         setEditOpened(false);
         setSaveSuccess(null);
@@ -244,118 +215,6 @@ export default function DashboardPage() {
     } finally {
       setSaving(false);
     }
-  };
-
-  // Filtered Job Posts
-  const filteredJobs = useMemo(() => {
-    return jobPosts.filter((job) => {
-      // 1. Search text matches Job Title, Job Group, or ID
-      const query = search.trim().toLowerCase();
-      const matchesSearch =
-        !query ||
-        job.title.toLowerCase().includes(query) ||
-        job.group.toLowerCase().includes(query) ||
-        String(job.id).includes(query);
-
-      // 2. Status (All / Active / Inactive)
-      const matchesStatus =
-        !statusFilter ||
-        statusFilter === "All" ||
-        (statusFilter === "Active" && job.isActive) ||
-        (statusFilter === "Inactive" && !job.isActive);
-
-      // 3. Start Date filter (job starts on or after startDateFilter)
-      const matchesStartDate =
-        !startDateFilter || job.startDate >= startDateFilter;
-
-      // 4. End Date filter (job ends on or before endDateFilter)
-      const matchesEndDate =
-        !endDateFilter || job.endDate <= endDateFilter;
-
-      return (
-        matchesSearch &&
-        matchesStatus &&
-        matchesStartDate &&
-        matchesEndDate
-      );
-    });
-  }, [jobPosts, search, statusFilter, startDateFilter, endDateFilter]);
-
-  const hasActiveFilters = Boolean(
-    search.trim() ||
-    (statusFilter && statusFilter !== "All") ||
-    startDateFilter ||
-    endDateFilter
-  );
-
-  const handleResetFilters = () => {
-    setSearch("");
-    setStatusFilter("All");
-    setStartDateFilter("");
-    setEndDateFilter("");
-  };
-
-  const handleFilterStartDateChange = (val: string) => {
-    setStartDateFilter(val);
-    if (endDateFilter && val && endDateFilter < val) {
-      setEndDateFilter(val);
-    }
-  };
-
-  const handleFilterEndDateChange = (val: string) => {
-    if (startDateFilter && val && val < startDateFilter) {
-      setEndDateFilter(startDateFilter);
-    } else {
-      setEndDateFilter(val);
-    }
-  };
-
-  const handleSort = (field: SortField) => {
-    if (sortField === field) {
-      if (sortDirection === "asc") {
-        setSortDirection("desc");
-      } else if (sortDirection === "desc") {
-        setSortField(null);
-        setSortDirection(null);
-      } else {
-        setSortDirection("asc");
-      }
-    } else {
-      setSortField(field);
-      setSortDirection("asc");
-    }
-  };
-
-  // Sorted Jobs
-  const sortedJobs = useMemo(() => {
-    if (!sortField || !sortDirection) return filteredJobs;
-
-    return [...filteredJobs].sort((a, b) => {
-      let valA: any = a[sortField];
-      let valB: any = b[sortField];
-
-      if (sortField === "id") {
-        valA = Number(valA);
-        valB = Number(valB);
-      } else {
-        valA = (valA ?? "").toString().toLowerCase();
-        valB = (valB ?? "").toString().toLowerCase();
-      }
-
-      if (valA < valB) return sortDirection === "asc" ? -1 : 1;
-      if (valA > valB) return sortDirection === "asc" ? 1 : -1;
-      return 0;
-    });
-  }, [filteredJobs, sortField, sortDirection]);
-
-  const renderSortIcon = (field: SortField) => {
-    if (sortField !== field || !sortDirection) {
-      return <IconArrowsSort size={14} style={{ opacity: 0.65 }} />;
-    }
-    if (sortDirection === "asc") {
-      return <IconChevronUp size={14} style={{ color: "#FEF08A" }} />;
-    }
-    return <IconChevronDown size={14} style={{ color: "#FEF08A" }} />;
   };
 
   if (!admin) {
@@ -449,17 +308,22 @@ export default function DashboardPage() {
 
       {/* Main Content Area */}
       <Container size="xl" py={30}>
+        {/* Main Body Title & Overview Subtitle */}
+        <Box mb={24}>
+          <Title order={2} className="text-h6 text-heading-primary" style={{ fontWeight: 800 }}>
+            Job Portal Admin Console
+          </Title>
+          <Text className="text-xs text-dimmed">
+            Control panel & overview
+          </Text>
+        </Box>
+
         {/* Job Management Table Card */}
         <Paper withBorder radius="md" className="card-paper" p={30} style={{ width: "100%" }}>
-          <Group justify="space-between" mb={15} wrap="wrap" gap="sm">
-            <Box>
-              <Title order={4} className="text-h6 text-heading-primary">
-                Job Posts Overview
-              </Title>
-              <Text size="xs" c="dimmed">
-                Showing {sortedJobs.length} of {jobPosts.length} job posts
-              </Text>
-            </Box>
+          <Group justify="space-between" mb={15}>
+            <Title order={4} className="text-h6 text-heading-primary">
+              Job Posts Overview
+            </Title>
             <Button
               variant="outline"
               color="green"
@@ -470,77 +334,6 @@ export default function DashboardPage() {
             </Button>
           </Group>
 
-          {/* Filters Bar */}
-          <Box mb={20} mt={10}>
-            <Grid gutter="sm" align="flex-end">
-              <Grid.Col span={{ base: 12, sm: 6, md: 3.25 }}>
-                <TextInput
-                  label="Search Job Title / Group"
-                  placeholder="Search title or group..."
-                  leftSection={<IconSearch size={16} />}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  size="sm"
-                  rightSection={
-                    search ? (
-                      <ActionIcon size="xs" variant="transparent" c="dimmed" onClick={() => setSearch("")}>
-                        <IconX size={14} />
-                      </ActionIcon>
-                    ) : null
-                  }
-                />
-              </Grid.Col>
-
-              <Grid.Col span={{ base: 12, sm: 6, md: 2 }}>
-                <Select
-                  label="Status"
-                  data={[
-                    { value: "All", label: "All Status" },
-                    { value: "Active", label: "Active" },
-                    { value: "Inactive", label: "Inactive" },
-                  ]}
-                  value={statusFilter}
-                  onChange={setStatusFilter}
-                  size="sm"
-                />
-              </Grid.Col>
-
-              <Grid.Col span={{ base: 12, sm: 6, md: 2.75 }}>
-                <TextInput
-                  type="date"
-                  label="Start Date From"
-                  value={startDateFilter}
-                  onChange={(e) => handleFilterStartDateChange(e.target.value)}
-                  size="sm"
-                />
-              </Grid.Col>
-
-              <Grid.Col span={{ base: 12, sm: 6, md: 2.75 }}>
-                <TextInput
-                  type="date"
-                  label="End Date To"
-                  value={endDateFilter}
-                  min={startDateFilter || undefined}
-                  onChange={(e) => handleFilterEndDateChange(e.target.value)}
-                  size="sm"
-                />
-              </Grid.Col>
-
-              <Grid.Col span={{ base: 12, sm: 12, md: 1.25 }} style={{ display: "flex", justifyContent: "flex-end" }}>
-                <Button
-                  variant="light"
-                  color="orange"
-                  size="sm"
-                  fullWidth
-                  onClick={handleResetFilters}
-                  disabled={!hasActiveFilters}
-                  title="Reset all filters"
-                >
-                  Reset
-                </Button>
-              </Grid.Col>
-            </Grid>
-          </Box>
           
           <Divider mb={20} />
 
@@ -548,66 +341,19 @@ export default function DashboardPage() {
             <Table highlightOnHover withTableBorder withColumnBorders>
               <Table.Thead style={{ backgroundColor: "var(--color-primary-base)" }}>
                 <Table.Tr>
-                  <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">
-                    #
-                  </Table.Th>
-
-                  <Table.Th
-                    style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px", cursor: "pointer", userSelect: "none" }}
-                    className="text-p"
-                    onClick={() => handleSort("group")}
-                    title="Sort by Job Group"
-                  >
-                    <Group gap={6} wrap="nowrap" align="center">
-                      <span>Job Group</span>
-                      {renderSortIcon("group")}
-                    </Group>
-                  </Table.Th>
-
-                  <Table.Th
-                    style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px", cursor: "pointer", userSelect: "none" }}
-                    className="text-p"
-                    onClick={() => handleSort("title")}
-                    title="Sort by Job Post Title"
-                  >
-                    <Group gap={6} wrap="nowrap" align="center">
-                      <span>Job Post</span>
-                      {renderSortIcon("title")}
-                    </Group>
-                  </Table.Th>
-
-                  <Table.Th
-                    style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px", cursor: "pointer", userSelect: "none" }}
-                    className="text-p"
-                    onClick={() => handleSort("startDate")}
-                    title="Sort by Start Date"
-                  >
-                    <Group gap={6} wrap="nowrap" align="center">
-                      <span>Start Date</span>
-                      {renderSortIcon("startDate")}
-                    </Group>
-                  </Table.Th>
-
-                  <Table.Th
-                    style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px", cursor: "pointer", userSelect: "none" }}
-                    className="text-p"
-                    onClick={() => handleSort("endDate")}
-                    title="Sort by End Date"
-                  >
-                    <Group gap={6} wrap="nowrap" align="center">
-                      <span>End Date</span>
-                      {renderSortIcon("endDate")}
-                    </Group>
-                  </Table.Th>
-
+                  <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">#</Table.Th>
+                  <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">Job Group</Table.Th>
+                  <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">Job Post</Table.Th>
+                  <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">Start Date</Table.Th>
+                  <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">End Date</Table.Th>
                   <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">Status</Table.Th>
                   <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">Applicants</Table.Th>
                   <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 16px" }} className="text-p">Actions</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
-                {sortedJobs.length > 0 ? (
-                  sortedJobs.map((job) => (
+                {jobPosts.length > 0 ? (
+                  jobPosts.map((job) => (
                     <Table.Tr key={job.id}>
                       <Table.Td className="text-p" style={{ fontWeight: 600 }}>{job.id}</Table.Td>
                       <Table.Td className="text-p">{job.group}</Table.Td>
@@ -655,19 +401,8 @@ export default function DashboardPage() {
                   ))
                 ) : (
                   <Table.Tr>
-                    <Table.Td colSpan={8} style={{ textAlign: "center", padding: "30px 20px" }} className="text-p">
-                      <Stack align="center" gap="xs">
-                        <Text fw={600} size="sm">
-                          {hasActiveFilters
-                            ? "No job posts match the selected filters."
-                            : "No job posts found for this company."}
-                        </Text>
-                        {hasActiveFilters && (
-                          <Button variant="light" color="orange" size="xs" onClick={handleResetFilters}>
-                            Clear Filters
-                          </Button>
-                        )}
-                      </Stack>
+                    <Table.Td colSpan={7} style={{ textAlign: "center", padding: "20px" }} className="text-p">
+                      No job posts found.
                     </Table.Td>
                   </Table.Tr>
                 )}

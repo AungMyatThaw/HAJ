@@ -9,6 +9,10 @@
   },
   {
     "jobPostId": 3,
-    "isActive": false
+    "isActive": true
+  },
+  {
+    "jobPostId": 28,
+    "isActive": true
   }
 ]

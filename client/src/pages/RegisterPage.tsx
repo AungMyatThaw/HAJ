@@ -714,8 +714,8 @@ export default function RegisterPage() {
       await clearSession(sessionId);
       setSuccess(true);
       await loadInitialData();
-    } catch (err: any) {
-      const msg = err.message || "";
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
       if (msg.toLowerCase().includes("username is already taken")) {
         setErrors({ username: msg });
       } else if (

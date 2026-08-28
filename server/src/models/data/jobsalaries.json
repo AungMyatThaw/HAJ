@@ -3,18 +3,174 @@
     "jobPostId": 1,
     "salaryMin": 400000,
     "salaryMax": 600000,
-    "salaryType": "monthly"
+    "salaryType": "Monthly"
   },
   {
     "jobPostId": 2,
     "salaryMin": 500000,
     "salaryMax": 700000,
-    "salaryType": "monthly"
+    "salaryType": "Monthly"
   },
   {
     "jobPostId": 3,
     "salaryMin": 600000,
     "salaryMax": 800000,
-    "salaryType": "monthly"
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 4,
+    "salaryMin": 15000,
+    "salaryMax": 20000,
+    "salaryType": "Hourly"
+  },
+  {
+    "jobPostId": 5,
+    "salaryMin": 200000,
+    "salaryMax": 300000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 6,
+    "salaryMin": 11000,
+    "salaryMax": 111000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 7,
+    "salaryMin": 50000,
+    "salaryMax": 75000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 8,
+    "salaryMin": 2000,
+    "salaryMax": 20000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 9,
+    "salaryMin": 1000,
+    "salaryMax": 10000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 10,
+    "salaryMin": 15000,
+    "salaryMax": 200000,
+    "salaryType": "Yearly"
+  },
+  {
+    "jobPostId": 11,
+    "salaryMin": 3000,
+    "salaryMax": 50000,
+    "salaryType": "Yearly"
+  },
+  {
+    "jobPostId": 12,
+    "salaryMin": 4000,
+    "salaryMax": 60000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 13,
+    "salaryMin": 45000,
+    "salaryMax": 550000,
+    "salaryType": "Hourly"
+  },
+  {
+    "jobPostId": 14,
+    "salaryMin": 3000,
+    "salaryMax": 33000,
+    "salaryType": "Hourly"
+  },
+  {
+    "jobPostId": 15,
+    "salaryMin": 1000,
+    "salaryMax": 15000,
+    "salaryType": "Yearly"
+  },
+  {
+    "jobPostId": 16,
+    "salaryMin": 1000,
+    "salaryMax": 11000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 17,
+    "salaryMin": 55000,
+    "salaryMax": 555000,
+    "salaryType": "Hourly"
+  },
+  {
+    "jobPostId": 18,
+    "salaryMin": 6000,
+    "salaryMax": 66000,
+    "salaryType": "Yearly"
+  },
+  {
+    "jobPostId": 19,
+    "salaryMin": 5000,
+    "salaryMax": 55000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 20,
+    "salaryMin": 2000,
+    "salaryMax": 22000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 21,
+    "salaryMin": 4000,
+    "salaryMax": 44000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 22,
+    "salaryMin": 2000,
+    "salaryMax": 22000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 23,
+    "salaryMin": 30000,
+    "salaryMax": 330000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 24,
+    "salaryMin": 2000,
+    "salaryMax": 22000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 25,
+    "salaryMin": 2000,
+    "salaryMax": 22000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 26,
+    "salaryMin": 2000,
+    "salaryMax": 222000,
+    "salaryType": "Hourly"
+  },
+  {
+    "jobPostId": 27,
+    "salaryMin": 2000,
+    "salaryMax": 22000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 28,
+    "salaryMin": 2000,
+    "salaryMax": 22000,
+    "salaryType": "Hourly"
+  },
+  {
+    "jobPostId": 29,
+    "salaryMin": 3000,
+    "salaryMax": 33000,
+    "salaryType": "Monthly"
   }
 ]

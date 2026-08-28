@@ -1,0 +1,11 @@
+[
+  { "id": 1, "skillCategoryId": 1, "name": "JavaScript" },
+  { "id": 2, "skillCategoryId": 1, "name": "TypeScript" },
+  { "id": 3, "skillCategoryId": 1, "name": "Python" },
+  { "id": 4, "skillCategoryId": 2, "name": "React" },
+  { "id": 5, "skillCategoryId": 2, "name": "Node.js" },
+  { "id": 6, "skillCategoryId": 2, "name": "Express" },
+  { "id": 7, "skillCategoryId": 3, "name": "Git" },
+  { "id": 8, "skillCategoryId": 3, "name": "Docker" },
+  { "id": 9, "skillCategoryId": 3, "name": "AWS" }
+]

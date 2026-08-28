@@ -1,17 +1,118 @@
 [
   {
-    "id": 1,
     "jobPostId": 1,
     "name": "Full-time"
   },
   {
-    "id": 2,
     "jobPostId": 2,
     "name": "Full-time"
   },
   {
-    "id": 3,
     "jobPostId": 3,
     "name": "Part-time"
+  },
+  {
+    "jobPostId": 4,
+    "name": "Permanent"
+  },
+  {
+    "jobPostId": 5,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 6,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 7,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 8,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 9,
+    "name": "Internship"
+  },
+  {
+    "jobPostId": 10,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 11,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 12,
+    "name": "Full-time"
+  },
+  {
+    "jobPostId": 13,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 14,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 15,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 16,
+    "name": "Internship"
+  },
+  {
+    "jobPostId": 17,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 18,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 19,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 20,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 21,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 22,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 23,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 24,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 25,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 26,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 27,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 28,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 29,
+    "name": "Internship"
   }
 ]
