@@ -1,0 +1,212 @@
+/* Brand tokens (from design system)
+   Primary:   #16A34A base / #15803D hover / #40C057 light / #DCFCE7 light-bg
+   Secondary: #2563EB base / #3B82F6 light / #1c4db7 dark
+   Neutrals:  #F8FAFC page bg / #FFFFFF surface / #E2E8F0 border / #CBD5E1 border-card
+   Text:      #1E293B heading / #334155 heading-sec / #475569 body / #64748B dimmed
+*/
+:global(html){
+  scroll-behavior: smooth;
+}
+
+.page {
+  background: #f8fafc;
+  color: #475569;
+}
+
+.eyebrow,
+.eyebrowDark {
+  font-family: "IBM Plex Mono", "SFMono-Regular", monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+
+.eyebrow {
+  color: #16a34a;
+}
+
+.eyebrowDark {
+  color: #64748b;
+}
+
+/* Hero */
+.hero {
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 6rem 0 5rem;
+}
+
+.heroInner {
+  max-width: 640px;
+}
+
+.heroTitle {
+  font-family: Georgia, "Iowan Old Style", serif;
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  line-height: 1.1;
+  color: #1e293b;
+  margin-bottom: 1rem;
+}
+
+.heroSubtitle {
+  font-size: 1.125rem;
+  color: #475569;
+  margin-bottom: 2rem;
+}
+
+.heroActions {
+  gap: 0.75rem;
+}
+
+.primaryBtn {
+  background-color: #16a34a !important;
+  color: #ffffff !important;
+  border: none !important;
+  font-weight: 600;
+}
+
+.primaryBtn:hover {
+  background-color: #15803d !important;
+}
+
+.secondaryBtn {
+  border-color: #2563eb !important;
+  color: #2563eb !important;
+}
+
+.secondaryBtn:hover {
+  background-color: #eff6ff !important;
+}
+
+.textBtn {
+  color: #2563eb !important;
+  font-weight: 600;
+}
+
+/* Sections */
+.section {
+  padding: 5rem 0;
+}
+
+.sectionTitle {
+  font-family: Georgia, "Iowan Old Style", serif;
+  font-size: 2rem;
+  color: #1e293b;
+}
+
+.aboutGrid {
+  align-items: start;
+}
+
+.bodyText {
+  color: #475569;
+  line-height: 1.6;
+}
+
+/* Services */
+.servicesSection {
+  background: #dcfce7;
+  padding: 5rem 0;
+}
+
+.servicesGrid {
+  margin-top: 1rem;
+}
+
+.serviceCard {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  padding: 1.75rem !important;
+}
+
+.serviceCode {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  color: #16a34a;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.5rem;
+}
+
+.serviceTitle {
+  color: #1e293b;
+  font-size: 1.15rem;
+  margin-bottom: 0.5rem;
+}
+
+.serviceBody {
+  color: #475569;
+  font-size: 0.925rem;
+  line-height: 1.55;
+}
+
+/* Latest jobs */
+.jobsHeader {
+  margin-bottom: 2rem;
+}
+
+.jobCard {
+  border: 1px solid #e2e8f0 !important;
+  background: #ffffff !important;
+  padding: 1.5rem !important;
+  transition: border-color 0.15s ease;
+}
+
+.jobCard:hover {
+  border-color: #40c057 !important;
+}
+
+.jobBadge {
+  background: #dcfce7 !important;
+  color: #15803d !important;
+  width: fit-content;
+  margin-bottom: 0.75rem;
+}
+
+.jobTitle {
+  font-size: 1.1rem;
+  color: #1e293b;
+  margin-bottom: 0.25rem;
+}
+
+.jobCompany {
+  color: #64748b;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.jobSkills {
+  flex-wrap: wrap;
+}
+
+.skillTag {
+  font-size: 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  padding: 0.15rem 0.5rem;
+  color: #334155;
+}
+
+/* Contact */
+.contactSection {
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  padding: 5rem 0;
+}
+
+.contactCard {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  padding: 2rem !important;
+}
+
+.input input,
+.input textarea {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+
+.input input:focus,
+.input textarea:focus {
+  border-color: #2563eb;
+}

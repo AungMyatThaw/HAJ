@@ -4,6 +4,7 @@ import {
     Route
 } from "react-router-dom";
 
+import Home from "../pages/Home";
 import Jobs from "../pages/Jobs";
 import JobDetails from "../pages/JobDetails";
 import ApplyJob from "../pages/applyJob";
@@ -20,6 +21,10 @@ function AppRoutes(){
         <BrowserRouter>
 
             <Routes>
+                <Route
+                    path="/Home"
+                    element={<div className="main-scaled"><Home /> </div>}
+                />
 
                 <Route 
                     path="/"

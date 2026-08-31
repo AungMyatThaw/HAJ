@@ -241,7 +241,7 @@
     "id": 56,
     "jobPostId": 1,
     "jobPropertyKey": "description",
-    "body": "Hi"
+    "body": "This is a demo type section in which we can freely type example sentences about job postings."
   },
   {
     "id": 57,
@@ -373,7 +373,7 @@
     "id": 79,
     "jobPostId": 29,
     "jobPropertyKey": "description",
-    "body": "3"
+    "body": "A job post description provides detailed information about an available position and helps potential applicants understand what the job involves. It typically includes the job title, responsibilities and duties, required qualifications, skills, experience, salary or benefits, working location, employment type, and information about the company. A clear and well-structured job description allows candidates to determine whether they are suitable for the position and helps employers attract applicants who match their requirements."
   },
   {
     "id": 24,
@@ -392,33 +392,6 @@
     "jobPostId": 12,
     "jobPropertyKey": "Holidays",
     "body": "Will get Saturday and Sunday as holidays"
-  },
-  {
-    "id": 3,
-    "jobPostId": 1,
-    "jobPropertyKey": "Requirement",
-    "title": "Requirements",
-    "body": "2+ years React experience"
-  },
-  {
-    "id": 9,
-    "jobPostId": 1,
-    "jobPropertyKey": "Bonus",
-    "title": "Bonus",
-    "body": "Performance bonus available"
-  },
-  {
-    "id": 10,
-    "jobPostId": 1,
-    "jobPropertyKey": "Benefits",
-    "title": "Benefits",
-    "body": "Health insurance and paid time off"
-  },
-  {
-    "id": 15,
-    "jobPostId": 1,
-    "jobPropertyKey": "Communication",
-    "body": "Need a team work"
   },
   {
     "id": 21,
@@ -455,5 +428,32 @@
     "jobPostId": 30,
     "jobPropertyKey": "description",
     "body": "This is a test"
+  },
+  {
+    "id": 3,
+    "jobPostId": 1,
+    "jobPropertyKey": "Requirement",
+    "title": "Requirements",
+    "body": "2+ years React experience"
+  },
+  {
+    "id": 9,
+    "jobPostId": 1,
+    "jobPropertyKey": "Bonus",
+    "title": "Bonus",
+    "body": "Performance bonus available"
+  },
+  {
+    "id": 10,
+    "jobPostId": 1,
+    "jobPropertyKey": "Benefits",
+    "title": "Benefits",
+    "body": "Health insurance and paid time off"
+  },
+  {
+    "id": 15,
+    "jobPostId": 1,
+    "jobPropertyKey": "Communication",
+    "body": "Need a team work"
   }
 ]

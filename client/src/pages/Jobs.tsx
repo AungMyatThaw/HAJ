@@ -196,7 +196,7 @@ function Jobs() {
                 size="sm"
                 underline="never"
                 className="nav-link"
-                onClick={() => navigate("/")}
+                onClick={() => navigate("/home")}
               >
                 Home
               </Anchor>
@@ -214,14 +214,30 @@ function Jobs() {
                 underline="never"
                 className="nav-link"
               >
-                Companies
+                Ads
+              </Anchor>
+              <Anchor
+                component="button"
+                size="sm"
+                underline="never"
+                className="nav-link"
+              >
+                Jobs
+              </Anchor>
+              <Anchor
+                component="button"
+                size="sm"
+                underline="never"
+                className="nav-link"
+              >
+                Contact 
               </Anchor>
             </Group>
 
             <Group gap="md">
               <Button
                 size="sm"
-                className="btn-primary"
+                className="btn-primary" display={"none"}
                 onClick={() => navigate("/")}
               >
                 Browse Jobs

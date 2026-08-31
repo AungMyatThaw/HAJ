@@ -239,7 +239,7 @@ function ApplyJob() {
                   <TextInput
                     size="sm"
                     label="Phone Number"
-                    placeholder="+95 9xx xxx xxxx"
+                    placeholder="+95 123 345 678"
                     type="tel"
                     value={phone}
                     onChange={(e) => {
