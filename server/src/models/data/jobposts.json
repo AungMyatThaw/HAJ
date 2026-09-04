@@ -3,8 +3,8 @@
     "id": 1,
     "companyId": 1,
     "jobGroup": "Engineering",
-    "startDate": "2026-08-28",
-    "endDate": "2026-08-28",
+    "startDate": "2026-09-21",
+    "endDate": "2026-10-03",
     "createdAt": "2026-06-01T09:00:00.000Z",
     "images": [
       "/uploads/jobs/1/job-image-1787903358146-921184521.webp",
@@ -46,8 +46,8 @@
     "id": 5,
     "companyId": 5,
     "jobGroup": "IT",
-    "startDate": "2026-07-13",
-    "endDate": "2026-10-13",
+    "startDate": "2026-09-04",
+    "endDate": "2026-10-03",
     "createdAt": "2026-08-11T08:25:52.288Z"
   },
   {

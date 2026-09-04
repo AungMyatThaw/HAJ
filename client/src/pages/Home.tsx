@@ -153,15 +153,6 @@ export default function Home() {
                     About
                   </Anchor>
                   <Anchor
-                    href="#ads"
-
-                    size="sm"
-                    underline="never"
-                    className="nav-link"
-                  >
-                    Ads
-                  </Anchor>
-                  <Anchor
                     href="#jobs"
                     size="sm"
                     underline="never"
@@ -237,28 +228,29 @@ export default function Home() {
                   </Text>
                 </Stack>
               </SimpleGrid>
+              <Box className={classes.servicesSection}>
+                <Container size="lg">
+                  <Text className={classes.eyebrowDark}>SECTION02 · What you get</Text>
+                  <Title order={2} className={classes.sectionTitle}>
+                    Built for both sides of the listing.
+                  </Title>
+                  <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg" className={classes.servicesGrid}>
+                    {SERVICES.map((service) => (
+                      <Card key={service.code} className={classes.serviceCard}>
+                        <Text className={classes.serviceCode}>{service.code}</Text>
+                        <Title order={3} className={classes.serviceTitle}>
+                          {service.title}
+                        </Title>
+                        <Text className={classes.serviceBody}>{service.body}</Text>
+                      </Card>
+                    ))}
+                  </SimpleGrid>
+                </Container>
+              </Box>
             </Container>
 
             {/* Services */}
-            <Box id="ads" className={classes.servicesSection}>
-              <Container size="lg">
-                <Text className={classes.eyebrowDark}>SECTION02 · What you get</Text>
-                <Title order={2} className={classes.sectionTitle}>
-                  Built for both sides of the listing.
-                </Title>
-                <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg" className={classes.servicesGrid}>
-                  {SERVICES.map((service) => (
-                    <Card key={service.code} className={classes.serviceCard}>
-                      <Text className={classes.serviceCode}>{service.code}</Text>
-                      <Title order={3} className={classes.serviceTitle}>
-                        {service.title}
-                      </Title>
-                      <Text className={classes.serviceBody}>{service.body}</Text>
-                    </Card>
-                  ))}
-                </SimpleGrid>
-              </Container>
-            </Box>
+
 
             {/* Latest job posts */}
             <Container id="jobs" size="lg" className={classes.section}>

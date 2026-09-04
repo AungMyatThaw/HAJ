@@ -1,7 +1,7 @@
 [
   {
     "jobPostId": 1,
-    "isActive": false
+    "isActive": true
   },
   {
     "jobPostId": 2,
@@ -9,7 +9,7 @@
   },
   {
     "jobPostId": 3,
-    "isActive": true
+    "isActive": false
   },
   {
     "jobPostId": 28,
@@ -18,5 +18,13 @@
   {
     "jobPostId": 25,
     "isActive": false
+  },
+  {
+    "jobPostId": 4,
+    "isActive": false
+  },
+  {
+    "jobPostId": 5,
+    "isActive": true
   }
 ]

@@ -278,7 +278,7 @@ function Jobs() {
               <Card shadow="xl" radius="lg" p={6} w="100%" maw={700} withBorder mt="md">
                 <Group wrap="nowrap" gap="xs">
                   <TextInput
-                    placeholder="Job title, keywords, or company..."
+                    placeholder="Search by job posts title"
                     radius="md"
                     size="h3"
                     flex={1}

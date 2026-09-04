@@ -14,11 +14,20 @@ export interface CompanyRow {
   logo: string;
   companyPhone?: string;
   phoneNumber?: string;
+  images: string[];
 }
 
 export interface LocationRow {
   id: number;
+  companyId: number;   // add
+  title: string;       // add
   address: string;
+  postalCodes: string; // add
+  country: string;     // add
+  latitude: number;    // add
+  longitude: number;   // add
+  createdAt: string;   // add
+  updatedAt: string;   // add
 }
 
 export interface JobLocationRow {
@@ -95,3 +104,4 @@ export interface SkillSetRow {
   skillKeyId: number;
   importanceLevel: string;
 }
+

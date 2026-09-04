@@ -10,6 +10,7 @@ const __dirname = path.dirname(__filename);
 export const imagesDir = path.resolve(__dirname, "../../../client/public/images");
 export const cvsDir = path.resolve(__dirname, "../../../data/uploads/cvs");
 export const jobImagesBaseDir = path.resolve(__dirname, "../../../data/uploads/jobs");
+export const companyImagesBaseDir = path.resolve(__dirname, "../../../data/uploads/companies");
 
 function createDestination(dir: string) {
   return async (
@@ -93,7 +94,7 @@ const jobImagesStorage = multer.diskStorage({
     const safeName = `job-image-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
     cb(null, safeName);
   },
-});
+}); 
 
 export const uploadJobImages = multer({
   storage: jobImagesStorage,

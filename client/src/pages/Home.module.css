@@ -97,6 +97,7 @@
 
 .aboutGrid {
   align-items: start;
+  padding: 1.75rem !important;
 }
 
 .bodyText {
