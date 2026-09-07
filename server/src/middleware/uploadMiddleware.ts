@@ -107,3 +107,46 @@ export const uploadJobImages = multer({
     cb(new Error("Only image files are allowed."));
   },
 }).array("images", 6);
+
+function createCompanyImagesDestination() {
+  return async (
+    req: Request,
+    _file: Express.Multer.File,
+    cb: (error: Error | null, destination: string) => void
+  ) => {
+    try {
+      const companyId = Array.isArray(req.params.id) 
+      ? req.params.id[0] : req.params.id || "Unknown";
+      const dir = path.join(companyImagesBaseDir, companyId);
+      await fs.mkdir(dir, {recursive: true});
+      cb(null, dir);
+    }
+    catch(error) {
+      cb(error instanceof Error ? error: new Error(String(error)), companyImagesBaseDir);
+    }
+  };
+}
+
+const companyImagesStorage = multer.diskStorage({
+  destination : createCompanyImagesDestination(),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+
+  const safeName = `company-image-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+    cb (null, safeName);
+      },
+});
+
+export const uploadCompanyImages = multer ({
+  storage: companyImagesStorage,
+  limits: { fileSize: 5* 1024 * 1024},
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype.startsWith("image/")){
+      cb(null, true);
+      return;
+    }
+    cb(new Error("Only image files are allowed."))
+  },
+}).array("images", 6);
+
+

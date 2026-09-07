@@ -568,6 +568,7 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
       id: newCompanyId,
       name: data.company.trim(),
       logo: "",
+      images: [],
       companyPhone: "",
     };
     companies.push(companyRow);
@@ -580,7 +581,18 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
   if (!locationRow) {
     const newLocationId =
       locations.length > 0 ? Math.max(...locations.map((l) => l.id)) + 1 : 1;
-    locationRow = { id: newLocationId, address: data.location.trim() };
+    locationRow = {
+    id: newLocationId,
+    companyId: companyRow.id,
+    title: data.location.trim(),
+    address: data.location.trim(),
+    postalCodes: "",
+    country: "",
+    latitude: 0,
+    longitude: 0,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
     locations.push(locationRow);
   }
 
