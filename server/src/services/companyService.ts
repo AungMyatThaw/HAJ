@@ -11,17 +11,17 @@ export interface CompanyDetail extends CompanyRow {
 }
 
 export async function getCompanyById(id: string | number): Promise<CompanyDetail | null> {
-  const companyId = typeof id === "string" ? parseInt(id) : id;
+  const companyId = typeof id === "string" ? parseInt(id, 10) : id;
 
   const [companies, locations] = await Promise.all([
     readTable<CompanyRow>("companies"),
     readTable<LocationRow>("locations"),
   ]);
 
-  const company = companies.find((c) => c.id === companyId);
+  const company = companies.find((c) => Number(c.id) === companyId);
   if (!company) return null;
 
-  const companyLocations = locations.filter((l) => l.companyId === companyId);
+  const companyLocations = locations.filter((l) => Number(l.companyId) === companyId);
 
   return {
     ...company,
@@ -33,7 +33,7 @@ export async function addCompanyImages(
   id: string | number,
   filePaths: string[]
 ): Promise<CompanyRow | null> {
-  const companyId = typeof id === "string" ? parseInt(id) : id;
+  const companyId = typeof id === "string" ? parseInt(id, 10) : id;
   const companies = await readTable<CompanyRow>("companies");
 
   const company = companies.find((c) => c.id === companyId);
@@ -48,7 +48,7 @@ export async function deleteCompanyImage(
   id: string | number,
   imagePath: string
 ): Promise<CompanyRow | null> {
-  const companyId = typeof id === "string" ? parseInt(id) : id;
+  const companyId = typeof id === "string" ? parseInt(id, 10) : id;
   const companies = await readTable<CompanyRow>("companies");
 
   const company = companies.find((c) => c.id === companyId);
@@ -70,4 +70,34 @@ export async function deleteCompanyImage(
   }
 
   return company;
+}
+
+export interface UpdateCompanyInput {
+  name?: string;
+  phoneNumber?: string;
+  companyPhone?: string;
+  logo?: string;
+}
+
+export async function updateCompanyFull(
+  id: string | number,
+  data: UpdateCompanyInput
+): Promise<CompanyDetail | null> {
+  const companyId = typeof id === "string" ? parseInt(id, 10) : id;
+
+  const companies = await readTable<CompanyRow>("companies");
+  const companyIndex = companies.findIndex((c) => c.id === companyId);
+  if (companyIndex === -1) return null;
+
+  const existingCompany = companies[companyIndex];
+  companies[companyIndex] = {
+    ...existingCompany,
+    name: data.name ?? existingCompany.name,
+    phoneNumber: data.phoneNumber ?? existingCompany.phoneNumber,
+    companyPhone: data.companyPhone ?? existingCompany.companyPhone,
+    logo: data.logo ?? existingCompany.logo,
+  };
+  await writeTable("companies", companies);
+
+  return getCompanyById(companyId);
 }

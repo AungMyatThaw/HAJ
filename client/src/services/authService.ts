@@ -13,6 +13,7 @@ export interface AdminUser {
   name: string;
   username: string;
   email: string;
+  role: "chief_admin" | "admin";
 }
 
 export interface RegistrationData {

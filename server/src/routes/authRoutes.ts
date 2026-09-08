@@ -26,7 +26,7 @@ const router = express.Router();
 // Define routes
 router.get("/companies", getCompanies);
 router.post("/companies", uploadCompanyLogo, createCompany);
-router.put("/companies/:id", uploadCompanyLogo, updateCompany);
+
 router.get("/admins", getAdmins);
 router.post("/admins", uploadCompanyLogo, registerAdmin);
 router.post("/login", loginAdmin);

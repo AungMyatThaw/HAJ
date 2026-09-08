@@ -85,7 +85,10 @@ function Jobs() {
     const set = new Set<string>();
     jobs.forEach((job) => {
       if (job.company) set.add(job.company);
+
     });
+
+
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [jobs]);
 
@@ -609,7 +612,7 @@ function Jobs() {
                       {job.type || "Not specified"}
                     </Badge>
                     <Avatar
-                      src={job.logo ?? undefined}
+                      src={job.logo || undefined}
                       alt={job.company ?? "Company"}
                       radius="md"
                       size="md"

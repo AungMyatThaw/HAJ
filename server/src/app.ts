@@ -14,7 +14,7 @@ import geocodeRoutes from "./routes/geocodeRoutes.js"
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
-
+app.get("/proof-of-life", (_req, res) => res.json({ alive: Date.now() }));
 app.use(cors());
 
 app.use(express.json());

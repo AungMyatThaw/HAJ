@@ -31,6 +31,7 @@ export interface AdminData {
   username: string;
   email: string;
   passwordHash: string;
+  role: "chief_admin" | "admin";
 }
 
 interface OtpEntry {
@@ -358,6 +359,7 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       email,
       password,
       confirmPassword,
+      
     } = req.body;
 
     // Validate Input fields
@@ -464,6 +466,7 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       username,
       email,
       passwordHash: password, // plain text mock password
+      role: "chief_admin",
     };
 
     admins.push(newAdmin);
@@ -523,7 +526,7 @@ export async function loginAdmin(req: Request, res: Response): Promise<void | Re
     res.json({
       success: true,
       message: "Login successful.",
-      admin: safeAdmin,
+      admin: { ...safeAdmin, role: safeAdmin.role ?? "chief_admin" },
     });
 } catch (error) {
   return handleError(res, error);

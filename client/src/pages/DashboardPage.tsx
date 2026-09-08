@@ -28,6 +28,9 @@ import { getCompanies, updateCompanyInfo, type AdminUser, type Company } from ".
 import { getJobOverview, updateJobStatus, type AdminJobOverviewItem } from "../services/jobService";
 import { getCurrentAdmin, clearCurrentAdmin } from "../utils/auth";
 
+import AdminHeader from "../components/adminHeader";
+import AdminTabs from "../components/AdminTabs";
+
 export default function DashboardPage() {
   const navigate = useNavigate();
   const [admin, setAdmin] = useState<AdminUser | null>(null);
@@ -241,73 +244,16 @@ export default function DashboardPage() {
 
   return (
     <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
-      {/* Top Header Panel */}
-      <Box className="nav-header px-30" style={{ display: "flex", alignItems: "center" }}>
-        <Container size="xl" style={{ width: "100%" }}>
-          <Group justify="space-between" align="center">
-            {/* Company Information on Nav Left (No card / no border) */}
-            <Group gap="sm" align="center">
-              {logoUrl ? (
-                <Image
-                  src={logoUrl}
-                  alt={company?.name || "Company Logo"}
-                  w={48}
-                  h={48}
-                  fit="cover"
-                  radius="sm"
-                  style={{ border: "1px solid #CBD5E1" }}
-                />
-              ) : (
-                <Avatar color="green" radius="sm" size={48}>
-                  {company?.name?.[0]?.toUpperCase() || "C"}
-                </Avatar>
-              )}
-
-              <Box style={{ display: "flex", flexDirection: "column", justifyContent: "center", lineHeight: 1.2 }}>
-                <Group gap={6} align="center">
-                  <Text className="text-h6" fw={700} c="#16A34A" style={{ lineHeight: 1.1 }}>
-                    {company?.name || "N/A"}
-                  </Text>
-                  <ActionIcon
-                    variant="subtle"
-                    color="gray"
-                    size="xs"
-                    onClick={handleOpenEdit}
-                    title="Edit Company Info"
-                  >
-                    <IconPencil size={14} />
-                  </ActionIcon>
-                </Group>
-                <Text size="xs" c="dimmed" style={{ marginTop: "2px" }}>
-                  Phone: {company?.phoneNumber || (company as any)?.companyPhone || "N/A"}
-                </Text>
-              </Box>
-            </Group>
-
-            {/* Admin User Info & Logout */}
-            <Group gap="md" align="center">
-              <Box style={{ textAlign: "right" }}>
-                <Text fw={600} className="text-sm text-body">
-                  Logged in: <span style={{ color: "#16A34A" }}>{admin.username}</span>
-                </Text>
-                <Text className="text-xs" style={{ color: "var(--color-heading-secondary)" }}>
-                  {admin.email}
-                </Text>
-              </Box>
-              <button
-                type="button"
-                className="btn-danger"
-                onClick={handleLogout}
-              >
-                Log Out
-              </button>
-            </Group>
-          </Group>
-        </Container>
-      </Box>
+            <AdminHeader
+        company={company}
+        admin={admin}
+        onEditCompany={handleOpenEdit}
+        onLogout={handleLogout}
+      />
 
       {/* Main Content Area */}
       <Container size="xl" py={30}>
+        <AdminTabs />
         {/* Main Body Title & Overview Subtitle */}
         <Box mb={24}>
           <Title order={2} className="text-h6 text-heading-primary" style={{ fontWeight: 800 }}>

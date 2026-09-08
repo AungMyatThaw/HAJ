@@ -1,34 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import {
-  Box,
-  Container,
-  Group,
-  Text,
-  Title,
-  Button,
-  Avatar,
-  SimpleGrid,
-  Paper,
-  ActionIcon,
-  Loader,
-  Divider,
+  Box, Container, Group, Text, Title, Button, Avatar,
+  SimpleGrid, Paper, ActionIcon, Loader,
 } from "@mantine/core";
 import { IconX, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { useRequireAdmin } from "../utils/adminCheck";
-
-interface LocationRow {
-  id: number;
-  companyId: number;
-  title: string;
-  address: string;
-  postalCodes: string;
-  country: string;
-  latitude: number;
-  longitude: number;
-  createdAt: string;
-  updatedAt: string;
-}
+import AdminTabs from "../components/AdminTabs";
+import CompanyEditModal from "../components/companyEditModal";
+import { useDisclosure } from "@mantine/hooks";
 
 interface CompanyDetail {
   id: number;
@@ -37,7 +16,7 @@ interface CompanyDetail {
   companyPhone?: string;
   phoneNumber?: string;
   images: string[];
-  locations: LocationRow[];
+  locations: any[];
 }
 
 const MAX_VISIBLE_IMAGES = 6;
@@ -49,11 +28,10 @@ export default function CompanyProfile() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [editOpened, { open: openEdit, close: closeEdit }] = useDisclosure(false);
 
   useEffect(() => {
-    if (!admin) {
-      return;
-    }
+    if (!admin) return;
 
     if (!admin.companyId) {
       setError("No company linked to this admin account.");
@@ -68,38 +46,29 @@ export default function CompanyProfile() {
         setLoading(true);
         setError(null);
 
-        const res = await fetch(
-          `http://localhost:5000/api/companies/${companyId}`
-        );
-
-        if (!res.ok) {
-          throw new Error("Failed to load company profile.");
-        }
+        const res = await fetch(`http://localhost:5000/api/companies/${companyId}`);
+        if (!res.ok) throw new Error("Failed to load company profile.");
 
         const data = await res.json();
-        setCompany(data);
+        setCompany({
+          ...data,
+          images: Array.isArray(data.images) ? data.images : [],
+          locations: Array.isArray(data.locations) ? data.locations : [],
+        });
       } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Something went wrong."
-        );
+        setError(err instanceof Error ? err.message : "Something went wrong.");
       } finally {
         setLoading(false);
       }
     };
 
     fetchCompany();
-
-    // IMPORTANT: only companyId
   }, [admin?.companyId]);
 
   if (loading) {
     return (
       <Container py="xl">
-        <Group justify="center">
-          <Loader />
-        </Group>
+        <Group justify="center"><Loader /></Group>
       </Container>
     );
   }
@@ -107,42 +76,24 @@ export default function CompanyProfile() {
   if (error || !company) {
     return (
       <Container py="xl">
-        <Text c="red">
-          {error ?? "Company not found."}
-        </Text>
+        <Text c="red">{error ?? "Company not found."}</Text>
       </Container>
     );
   }
 
-
-
-  const images = company.images ?? [];
+  const images = company.images;
   const visibleImages = images.slice(0, MAX_VISIBLE_IMAGES);
-  const overflowCount = images.length - MAX_VISIBLE_IMAGES;
+  const overflowCount = Math.max(0, images.length - MAX_VISIBLE_IMAGES);
 
   return (
     <Container py="xl">
-      <Title order={3} mb="md">
-        Chief Admin Dashboard
-      </Title>
+      <Title order={3} mb="md">Chief Admin Dashboard</Title>
 
-      <Group gap="lg" mb="md">
-        <Link to="/dashboard" style={{ textDecoration: "none", color: "inherit" }}>
-          <Text size="sm">Job Post Lists</Text>
-        </Link>
-        <Text size="sm" c="dimmed">
-          Manage Admins
-        </Text>
-        <Text size="sm" fw={700} style={{ borderBottom: "2px solid black" }}>
-          Company Profile
-        </Text>
-      </Group>
-
-      <Divider mb="lg" />
+      <AdminTabs />
 
       <Group justify="space-between" mb="lg">
         <Title order={4}>Company Profile</Title>
-        <Button variant="default">Edit Company Profile</Button>
+        <Button variant="default" onClick={openEdit}>Edit Company Profile</Button>
       </Group>
 
       <Avatar src={company.logo || undefined} radius="md" size={80} mb="md" />
@@ -152,31 +103,9 @@ export default function CompanyProfile() {
         Company Phone Number : {company.companyPhone || company.phoneNumber || "-"}
       </Text>
 
-      <Text fw={600} mb="xs">
-        Location
-      </Text>
-      {company.locations.length === 0 && (
-        <Text size="sm" c="dimmed" mb="md">
-          No locations added yet.
-        </Text>
-      )}
-      {company.locations.map((loc, i) => (
-        <Box key={loc.id} mb="md">
-          <Text size="sm">Location Name : {loc.title}</Text>
-          <Text size="sm">Latitude : {loc.latitude}</Text>
-          <Text size="sm">Longitude : {loc.longitude}</Text>
-          {i < company.locations.length - 1 && <Divider mt="sm" />}
-        </Box>
-      ))}
-
-      <Text fw={600} mt="lg" mb="xs">
-        Company Images
-      </Text>
-
+      <Text fw={600} mt="lg" mb="xs">Company Images</Text>
       {images.length === 0 && (
-        <Text size="sm" c="dimmed">
-          No images uploaded yet.
-        </Text>
+        <Text size="sm" c="dimmed">No images uploaded yet.</Text>
       )}
 
       {images.length > 0 && (
@@ -189,12 +118,7 @@ export default function CompanyProfile() {
                 key={img}
                 withBorder
                 radius="md"
-                style={{
-                  position: "relative",
-                  cursor: "pointer",
-                  overflow: "hidden",
-                  aspectRatio: "1 / 1",
-                }}
+                style={{ position: "relative", cursor: "pointer", overflow: "hidden", aspectRatio: "1 / 1" }}
                 onClick={() => setLightboxIndex(index)}
               >
                 <img
@@ -205,15 +129,9 @@ export default function CompanyProfile() {
                 {showOverflow && (
                   <Box
                     style={{
-                      position: "absolute",
-                      inset: 0,
-                      backgroundColor: "rgba(0,0,0,0.55)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      color: "white",
-                      fontWeight: 700,
-                      fontSize: 16,
+                      position: "absolute", inset: 0, backgroundColor: "rgba(0,0,0,0.55)",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      color: "white", fontWeight: 700, fontSize: 16,
                     }}
                   >
                     +{overflowCount}
@@ -225,36 +143,24 @@ export default function CompanyProfile() {
         </SimpleGrid>
       )}
 
-      {lightboxIndex !== null && (
+      {lightboxIndex !== null && images.length > 0 && (
         <Box
           style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0,0,0,0.9)",
-            zIndex: 1000,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
+            position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.9)", zIndex: 1000,
+            display: "flex", alignItems: "center", justifyContent: "center",
           }}
           onClick={() => setLightboxIndex(null)}
         >
           <ActionIcon
-            variant="subtle"
-            color="gray.0"
-            size="xl"
+            variant="subtle" color="gray.0" size="xl"
             style={{ position: "absolute", top: 20, right: 20, zIndex: 2 }}
-            onClick={(e) => {
-              e.stopPropagation();
-              setLightboxIndex(null);
-            }}
+            onClick={(e) => { e.stopPropagation(); setLightboxIndex(null); }}
           >
             <IconX size={28} />
           </ActionIcon>
 
           <ActionIcon
-            variant="subtle"
-            color="gray.0"
-            size="xl"
+            variant="subtle" color="gray.0" size="xl"
             style={{ position: "absolute", left: 20, top: "50%", transform: "translateY(-50%)", zIndex: 2 }}
             onClick={(e) => {
               e.stopPropagation();
@@ -265,9 +171,7 @@ export default function CompanyProfile() {
           </ActionIcon>
 
           <ActionIcon
-            variant="subtle"
-            color="gray.0"
-            size="xl"
+            variant="subtle" color="gray.0" size="xl"
             style={{ position: "absolute", right: 20, top: "50%", transform: "translateY(-50%)", zIndex: 2 }}
             onClick={(e) => {
               e.stopPropagation();
@@ -289,6 +193,19 @@ export default function CompanyProfile() {
           </Text>
         </Box>
       )}
+
+      <CompanyEditModal
+        opened={editOpened}
+        onClose={closeEdit}
+        company={company}
+        onSaved={(updated) =>
+          setCompany({
+            ...updated,
+            images: Array.isArray(updated.images) ? updated.images : [],
+            locations: Array.isArray(updated.locations) ? updated.locations : [],
+          })
+        }
+      />
     </Container>
   );
 }

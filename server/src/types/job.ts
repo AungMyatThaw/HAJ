@@ -82,9 +82,9 @@ export interface JobDetail extends Omit<JobListItem, "title"> {
   salaryType: string | null;
   images: string[];
   properties: JobPropertyRow[];
-  logo?: string | null;          
-  companyPhone?: string | null;  
-  createdAt: string;
+  // logo?: string | null;          
+  // companyPhone?: string | null;  
+  // createdAt: string;
 }
 
 export interface SkillCategoryRow {

@@ -16,3 +16,21 @@ export function useRequireAdmin(): AdminUser | null {
     }, [currentAdmin, navigate]);
     return currentAdmin;
 }
+
+export function useRequireChiefAdmin(): AdminUser | null {
+    const navigate = useNavigate();
+    const currentAdmin = getCurrentAdmin();
+
+    useEffect(() => {
+        if(!currentAdmin) {
+            navigate ("/login");
+        }
+        else if (currentAdmin.role !== "chief_admin") {
+            navigate("/dashboard");
+        }
+
+        },
+        [currentAdmin, navigate]);
+        return currentAdmin;
+
+}

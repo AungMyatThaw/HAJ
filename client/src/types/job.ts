@@ -68,9 +68,9 @@ export type JobDetail = Omit<JobListItem, "title"> & {
   images: string[];
   salaryType: string | null;
   properties: JobPropertyRow[];
-  logo?: string | null;
-  companyPhone?: string | null;
-  createdAt: string;
+  // logo?: string | null;
+  // companyPhone?: string | null;
+  // createdAt: string;
 };
 
 export interface SkillcategoryRow {
