@@ -18,6 +18,8 @@ import {
   Alert,
   Divider,
   UnstyledButton,
+  Modal
+
 } from "@mantine/core";
 import { IconUpload, IconFileCheck, IconAlertCircle } from "@tabler/icons-react";
 
@@ -83,7 +85,7 @@ function ApplyJob() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
-
+  const [termsOpen, setTermsOpen] = useState(false);
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
@@ -196,9 +198,9 @@ function ApplyJob() {
             </Paper>
           ) : (
             <Paper shadow="sm" p="xl" radius="md" withBorder bg="white">
-              <Title order={1} size="h3">Apply for this Job</Title>
+              <Title order={1} size="h3">Job Application</Title>
               <Text size="sm" c="dimmed" mt={4} mb="lg">
-                Fill in your details below. Fields marked required must be completed before submitting.
+                Fill your details and CV.
               </Text>
 
               {errors.general && (
@@ -212,7 +214,7 @@ function ApplyJob() {
                   <TextInput
                     size="sm"
                     label="Full Name"
-                    placeholder="Jane Doe"
+                    placeholder="Mg Mg"
                     value={name}
                     onChange={(e) => {
                       setName(e.target.value);
@@ -225,7 +227,7 @@ function ApplyJob() {
                   <TextInput
                     size="sm"
                     label="Email Address"
-                    placeholder="jane@example.com"
+                    placeholder="mg@example.com"
                     type="email"
                     value={email}
                     onChange={(e) => {
@@ -308,11 +310,11 @@ function ApplyJob() {
                         Female
                       </UnstyledButton>
                     </Box>
-                      {errors.gender && (
-                        <Text size="xs" c="red" mt={4}>
-                          {errors.gender}
-                        </Text>
-                      )}
+                    {errors.gender && (
+                      <Text size="xs" c="red" mt={4}>
+                        {errors.gender}
+                      </Text>
+                    )}
                   </Box>
 
                   <TextInput
@@ -347,12 +349,16 @@ function ApplyJob() {
                     label={
                       <Text size="sm">
                         I have read and agree to the{" "}
-                        <Anchor component="button" type="button" size="sm">
-                          Terms and Conditions
-                        </Anchor>{" "}
-                        and{" "}
-                        <Anchor component="button" type="button" size="sm">
-                          Privacy Policy
+                        <Anchor
+                          component="button"
+                          type="button"
+                          size="sm"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setTermsOpen(true);
+                          }}
+                        >
+                          Terms and Conditions & Privacy Policy
                         </Anchor>
                         .
                       </Text>
@@ -390,6 +396,35 @@ function ApplyJob() {
                   </Button>
                 </Stack>
               </form>
+              <Modal
+                opened={termsOpen}
+                onClose={() => setTermsOpen(false)}
+                title={<Title order={4}>Reminder</Title>}
+                styles={{
+                  title: { width: '100%', textAlign: 'center' },
+                }}
+              >
+
+                <Stack gap="md">
+                  <Title order={4}>Terms and Conditions</Title>
+
+                  <Text size="sm">
+                    By accessing and using our website or services, you agree to follow these Terms and Conditions. You are responsible for using our services lawfully and appropriately. We reserve the right to update, modify, or discontinue our services when necessary. By continuing to use our services after changes are made, you agree to the updated terms.
+                  </Text>
+
+
+
+                  <Divider />
+
+                  <Title order={4}>Privacy Policy</Title>
+
+                  <Text size="sm">
+                    We respect your privacy and are committed to protecting your personal information. We may collect information that you provide when using our website or services and use it to provide, maintain, and improve our services. We will take reasonable measures to protect your information and will not sell your personal information to third parties.
+                  </Text>
+
+
+                </Stack>
+              </Modal>
             </Paper>
           )}
         </Container>

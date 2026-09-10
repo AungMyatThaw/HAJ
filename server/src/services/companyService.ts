@@ -29,6 +29,59 @@ export async function getCompanyById(id: string | number): Promise<CompanyDetail
   };
 }
 
+export interface AddLocationInput {
+  title: string;
+  address: string;
+  postalCodes: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+}
+
+export async function addCompanyLocation(
+  companyId: string | number,
+  data: AddLocationInput
+): Promise<LocationRow | null> {
+  const id =
+    typeof companyId === "string"
+      ? parseInt(companyId, 10)
+      : companyId;
+
+  const companies = await readTable<CompanyRow>("companies");
+
+  const company = companies.find((c) => Number(c.id) === id);
+
+  if (!company) return null;
+
+  const locations = await readTable<LocationRow>("locations");
+
+  const nextId =
+    locations.length > 0
+      ? Math.max(...locations.map((location) => Number(location.id))) + 1
+      : 1;
+
+  const now = new Date().toISOString();
+
+  const newLocation: LocationRow = {
+    id: nextId,
+    companyId: id,
+    title: data.title,
+    address: data.address,
+    postalCodes: data.postalCodes,
+    country: data.country,
+    latitude: data.latitude,
+    longitude: data.longitude,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  locations.push(newLocation);
+
+  await writeTable("locations", locations);
+
+  return newLocation;
+}
+
 export async function addCompanyImages(
   id: string | number,
   filePaths: string[]

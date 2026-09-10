@@ -68,6 +68,8 @@ export type JobDetail = Omit<JobListItem, "title"> & {
   images: string[];
   salaryType: string | null;
   properties: JobPropertyRow[];
+  startDate?: string | null;
+  endDate?: string | null;
   // logo?: string | null;
   // companyPhone?: string | null;
   // createdAt: string;

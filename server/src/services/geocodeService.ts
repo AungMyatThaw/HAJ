@@ -1,4 +1,3 @@
-// server/src/services/geocodeService.ts
 export interface GeocodeResult {
   latitude: number;
   longitude: number;
@@ -11,10 +10,20 @@ interface NominatimResult {
   lat: string;
   lon: string;
   display_name: string;
+  addresstype?: string;
   address?: {
     postcode?: string;
     country?: string;
   };
+}
+
+const TOO_VAGUE_TYPES = new Set(["country", "state", "region", "county"]);
+
+export class GeocodeTooVagueError extends Error {
+  constructor(matchType: string) {
+    super(`Location is too vague (matched at "${matchType}" level). Please include a city.`);
+    this.name = "GeocodeTooVagueError";
+  }
 }
 
 export async function geocodeAddress(address: string): Promise<GeocodeResult | null> {
@@ -22,7 +31,6 @@ export async function geocodeAddress(address: string): Promise<GeocodeResult | n
 
   const res = await fetch(url, {
     headers: {
-      // Nominatim's usage policy requires a real identifying User-Agent
       "User-Agent": "job-portal-app/1.0 (admin-company-locations)",
     },
   });
@@ -33,6 +41,11 @@ export async function geocodeAddress(address: string): Promise<GeocodeResult | n
   if (!results.length) return null;
 
   const top = results[0];
+
+  if (top.addresstype && TOO_VAGUE_TYPES.has(top.addresstype)) {
+    throw new GeocodeTooVagueError(top.addresstype);
+  }
+
   return {
     latitude: parseFloat(top.lat),
     longitude: parseFloat(top.lon),

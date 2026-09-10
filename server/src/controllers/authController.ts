@@ -15,6 +15,7 @@ const adminsPath = path.resolve(__dirname, "../models/data/admins.json");
 const otpsPath = path.resolve(__dirname, "../models/data/otps.json");
 const approvalRequestsPath = path.resolve(__dirname, "../models/data/approvalRequests.json");
 const registerSessionsPath = path.resolve(__dirname, "../models/data/registerSessions.json");
+const locationsPath = path.resolve(__dirname, "../models/data/locations.json");
 
 export interface CompanyData {
   id: number;
@@ -22,6 +23,7 @@ export interface CompanyData {
   phoneNumber?: string;
   companyPhone?: string;
   logo?: string;
+  images?: string[];
 }
 
 export interface AdminData {
@@ -223,6 +225,21 @@ async function writeCompanies(companies: CompanyData[]): Promise<void> {
   await fs.writeFile(companiesPath, JSON.stringify(companies, null, 2), "utf-8");
 }
 
+// Helper: Read locations
+async function readLocations(): Promise<any[]> {
+  try {
+    const data = await fs.readFile(locationsPath, "utf-8");
+    return JSON.parse(data);
+  } catch {
+    return [];
+  }
+}
+
+// Helper: Write locations
+async function writeLocations(locations: any[]): Promise<void> {
+  await fs.writeFile(locationsPath, JSON.stringify(locations, null, 2), "utf-8");
+}
+
 // Helper: Read admins
 async function readAdmins(): Promise<AdminData[]> {
   try {
@@ -275,7 +292,7 @@ export async function getCompanies(_req: Request, res: Response): Promise<void |
 // POST /companies
 export async function createCompany(req: Request, res: Response): Promise<void | Response> {
   try {
-    const { name, phoneNumber } = req.body;
+    const { name, phoneNumber, locations: reqLocations, adminId } = req.body;
     if (!name) {
       return res.status(400).json({ message: "Company name is required." });
     }
@@ -286,16 +303,62 @@ export async function createCompany(req: Request, res: Response): Promise<void |
       id: newId,
       name,
       phoneNumber: phoneNumber || "",
+      companyPhone: phoneNumber || "",
       logo: getLogoPathFromFile(req.file),
+      images: [],
     };
 
     companies.push(newCompany);
     await writeCompanies(companies);
 
+    // Save locations if provided
+    let parsedLocations: any[] = [];
+    if (reqLocations) {
+      try {
+        parsedLocations = typeof reqLocations === "string" ? JSON.parse(reqLocations) : reqLocations;
+      } catch {
+        parsedLocations = [];
+      }
+    }
+
+    if (Array.isArray(parsedLocations) && parsedLocations.length > 0) {
+      const locations = await readLocations();
+      let nextLocId = locations.length > 0 ? Math.max(...locations.map((l: any) => Number(l.id))) + 1 : 1;
+      const now = new Date().toISOString();
+
+      for (let i = 0; i < parsedLocations.length; i++) {
+        const loc = parsedLocations[i];
+        if (!loc.address && !loc.title) continue;
+        locations.push({
+          id: nextLocId++,
+          companyId: newId,
+          title: loc.title || `Branch ${i + 1}`,
+          address: loc.address || "",
+          postalCodes: loc.postalCodes || "",
+          country: loc.country || "",
+          latitude: Number(loc.latitude) || 0,
+          longitude: Number(loc.longitude) || 0,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+      await writeLocations(locations);
+    }
+
+    // Link admin to newly created company if adminId provided
+    if (adminId) {
+      const admins = await readAdmins();
+      const adminIdx = admins.findIndex((a) => a.id === Number(adminId));
+      if (adminIdx !== -1) {
+        admins[adminIdx].companyId = newId;
+        await writeAdmins(admins);
+      }
+    }
+
     res.status(201).json(newCompany);
-} catch (error) {
-  return handleError(res, error);
-}
+  } catch (error) {
+    return handleError(res, error);
+  }
 }
 
 // PUT /companies/:id

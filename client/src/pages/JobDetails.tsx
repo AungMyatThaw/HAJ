@@ -446,9 +446,18 @@ function JobDetails() {
                   </div>
                 </Group>
 
-                {/* Posted Date */}
+                {/* Post Duration */}
                 <Text size="sm" c="dimmed">
-                  Posted on {job.createdAt ? new Date(job.createdAt).toLocaleDateString() : "N/A"}
+                  Post duration:{" "}
+                  {job.startDate
+                    ? new Date(job.startDate).toLocaleDateString()
+                    : job.createdAt
+                    ? new Date(job.createdAt).toLocaleDateString()
+                    : "N/A"}{" "}
+                  ~{" "}
+                  {job.endDate
+                    ? new Date(job.endDate).toLocaleDateString()
+                    : "N/A"}
                 </Text>
               </Card>
             </Grid.Col>

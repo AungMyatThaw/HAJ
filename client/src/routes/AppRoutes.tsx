@@ -16,7 +16,8 @@ import AdminJobs from "../pages/AdminJobs";
 import AdminJobDetails from "../pages/AdminJobDetails";
 import AdminJobCreate from "../pages/AdminJobCreate";
 import CompanyProfile from "../pages/companyProfile";
-function AppRoutes(){
+import CompanyCreate from "../pages/CompanyCreate";
+function AppRoutes() {
 
     return (
         <BrowserRouter>
@@ -27,11 +28,11 @@ function AppRoutes(){
                     element={<div className="main-scaled"><Home /> </div>}
                 />
 
-                <Route 
+                <Route
                     path="/"
                     element={<div className="main-scaled"><Jobs /></div>}
                 />
-                <Route 
+                <Route
                     path="/jobs/:id"
                     element={<div className="main-scaled"><JobDetails /></div>}
                 />
@@ -39,37 +40,45 @@ function AppRoutes(){
                     path="/jobs/:id/apply"
                     element={<div className="main-scaled"><ApplyJob /></div>}
                 />
-                <Route 
+                <Route
                     path="/login"
                     element={<LoginPage />}
                 />
-                <Route 
+                <Route
                     path="/register"
                     element={<RegisterPage />}
                 />
-                <Route 
+                <Route
                     path="/dashboard"
                     element={<DashboardPage />}
                 />
-                <Route 
+                <Route
                     path="/admin/jobs/:jobId/applicants"
                     element={<ApplicantsPage />}
                 />
-                <Route 
+                <Route
                     path="/admin/jobs"
                     element={<AdminJobs />}
                 />
-                <Route 
+                <Route
                     path="/admin/jobs/:id/edit"
                     element={<AdminJobDetails />}
                 />
                 <Route
                     path="/admin/jobs/new"
-                    element={<AdminJobCreate/>}
+                    element={<AdminJobCreate />}
                 />
                 <Route
                     path="/admin/company-profile"
-                    element = {<CompanyProfile/>}
+                    element={<CompanyProfile />}
+                />
+                <Route
+                    path="/admin/company/new"
+                    element={<CompanyCreate />}
+                />
+                <Route
+                    path="/admin/company-create"
+                    element={<CompanyCreate />}
                 />
 
             </Routes>

@@ -1,1 +1,62 @@
-[]
+[
+  {
+    "id": 1,
+    "companyId": 1,
+    "title": "Branch 1",
+    "address": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
+    "postalCodes": "05024",
+    "country": "မြန်မာ",
+    "latitude": 21.9596834,
+    "longitude": 96.0948743,
+    "createdAt": "2026-09-09T08:18:03.586Z",
+    "updatedAt": "2026-09-10T04:02:25.042Z"
+  },
+  {
+    "id": 1,
+    "companyId": 1,
+    "title": "Branch 2",
+    "address": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+    "postalCodes": "",
+    "country": "မြန်မာ",
+    "latitude": 16.7967129,
+    "longitude": 96.1609916,
+    "createdAt": "2026-09-09T08:32:39.048Z",
+    "updatedAt": "2026-09-10T04:02:25.042Z"
+  },
+  {
+    "id": 2,
+    "companyId": 1,
+    "title": "Branch 3",
+    "address": "大阪市, 大阪府, 日本",
+    "postalCodes": "",
+    "country": "日本",
+    "latitude": 34.6937569,
+    "longitude": 135.5014539,
+    "createdAt": "2026-09-09T08:32:39.048Z",
+    "updatedAt": "2026-09-10T04:02:25.042Z"
+  },
+  {
+    "id": 1,
+    "companyId": 1,
+    "title": "Branch 4",
+    "address": "横浜市, 神奈川県, 231-0017, 日本",
+    "postalCodes": "231-0017",
+    "country": "日本",
+    "latitude": 35.4503381,
+    "longitude": 139.6343802,
+    "createdAt": "2026-09-09T10:29:50.465Z",
+    "updatedAt": "2026-09-10T04:02:25.042Z"
+  },
+  {
+    "id": 1,
+    "companyId": 1,
+    "title": "Branch 5",
+    "address": "နေပြည်တော်, ဇမ္ဗူသီရိမြို့နယ်, ပျဉ်းမနားခရိုင်, နေပြည်တော် ပြည်ထောင်စုနယ်မြေ, 15011, မြန်မာ",
+    "postalCodes": "15011",
+    "country": "မြန်မာ",
+    "latitude": 19.7753289,
+    "longitude": 96.1032552,
+    "createdAt": "2026-09-09T10:31:13.080Z",
+    "updatedAt": "2026-09-10T04:02:25.042Z"
+  }
+]
