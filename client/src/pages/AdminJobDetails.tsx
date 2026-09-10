@@ -19,23 +19,25 @@ import {
   NumberInput,
   ActionIcon,
   SimpleGrid,
-
-
 } from "@mantine/core";
 import { useParams, useNavigate } from "react-router-dom";
-import { IconTrash, IconPlus, IconX, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
+import { IconTrash, IconPlus, IconX, IconChevronLeft, IconChevronRight, IconPhoto } from "@tabler/icons-react";
 import type { JobDetail, JobPropertyRow } from "../types/job";
-import { FileInput } from "@mantine/core";
-import { IconPhoto } from "@tabler/icons-react"
+import { useRequireAdmin } from "../utils/adminCheck";
+import CompanyImagePicker from "../components/CompanyImagePicker";
 
 function AdminJobDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const admin = useRequireAdmin();
 
   const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  const [companyImages, setCompanyImages] = useState<string[]>([]);
+  const [pickerOpened, setPickerOpened] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -48,6 +50,14 @@ function AdminJobDetails() {
       })
       .catch(() => setLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    if (!admin?.companyId) return;
+    fetch(`http://localhost:5000/api/companies/${admin.companyId}`)
+      .then((res) => res.json())
+      .then((data: { images?: string[] }) => setCompanyImages(data.images ?? []))
+      .catch((err) => console.log(err));
+  }, [admin]);
 
   const updateField = <K extends keyof JobDetail>(
     field: K,
@@ -73,7 +83,7 @@ function AdminJobDetails() {
     setJob((prev) => {
       if (!prev) return prev;
       const newProp: JobPropertyRow = {
-        id: -Date.now(), // temp negative id, backend should assign real one
+        id: -Date.now(),
         jobPostId: prev.id,
         jobPropertyKey: "",
         body: "",
@@ -90,43 +100,10 @@ function AdminJobDetails() {
     });
   };
 
-  const [uploadingImages, setUploadingImages] = useState(false);
-
-  const handleImageUpload = async (files: File[]) => {
-    if (!files.length || !id) return;
-    setUploadingImages(true);
-    try {
-      const formData = new FormData();
-      files.forEach((file) => formData.append("images", file));
-
-      const res = await fetch(`http://localhost:5000/api/jobs/${id}`, {
-        method: "POST",
-        body: formData,
-      });
-      if (!res.ok) throw new Error("Upload failed");
-      const updated: JobDetail = await res.json();
-      setJob(updated);
-    } catch (err) {
-      console.log(err);
-    } finally {
-      setUploadingImages(false);
-    }
-  };
-
-  const handleImageDelete = async (imagePath: string) => {
-    if (!id) return;
-    try {
-      const res = await fetch(`http://localhost:5000/api/jobs/${id}/images`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imagePath }),
-      });
-      if (!res.ok) throw new Error("Delete failed");
-      const updated: JobDetail = await res.json();
-      setJob(updated);
-    } catch (err) {
-      console.log(err);
-    }
+  const removeSelectedImage = (imgPath: string) => {
+    setJob((prev) =>
+      prev ? { ...prev, images: prev.images.filter((img) => img !== imgPath) } : prev
+    );
   };
 
   const handleSave = async () => {
@@ -245,8 +222,13 @@ function AdminJobDetails() {
                   updateField("description", e.currentTarget.value)
                 }
               />
+
               <Stack gap="xs">
                 <Text size="sm" fw={500}>Job Images</Text>
+                <Text size="xs" c="dimmed">
+                  Choose photos from your company gallery to feature on this job post.
+                </Text>
+
                 {job.images.length > 0 && (
                   <Group gap="sm" wrap="wrap">
                     {job.images.map((imgPath) => (
@@ -268,7 +250,7 @@ function AdminJobDetails() {
                           variant="filled"
                           radius="xl"
                           style={{ position: "absolute", top: -6, right: -6 }}
-                          onClick={() => handleImageDelete(imgPath)}
+                          onClick={() => removeSelectedImage(imgPath)}
                         >
                           <IconTrash size={12} />
                         </ActionIcon>
@@ -276,17 +258,29 @@ function AdminJobDetails() {
                     ))}
                   </Group>
                 )}
-                <FileInput
-                  placeholder="Add more photos"
-                  leftSection={<IconPhoto size={16} />}
-                  multiple
-                  accept="image/*"
-                  disabled={uploadingImages || job.images.length >= 6}
-                  onChange={(files: File[]) => handleImageUpload(files ?? [])}
-                />
-              </Stack>
-            </Stack>
 
+                <Button
+                  variant="light"
+                  color="green"
+                  leftSection={<IconPhoto size={16} />}
+                  onClick={() => setPickerOpened(true)}
+                  disabled={job.images.length >= 6}
+                  style={{ alignSelf: "flex-start" }}
+                >
+                  {job.images.length >= 6
+                    ? "Maximum 6 photos selected"
+                    : "Choose from Company Photos"}
+                </Button>
+              </Stack>
+
+              <CompanyImagePicker
+                opened={pickerOpened}
+                onClose={() => setPickerOpened(false)}
+                images={companyImages}
+                initialSelected={job.images}
+                onConfirm={(selected) => updateField("images", selected)}
+              />
+            </Stack>
           </Paper>
 
           {job.images && job.images.length > 0 && (
@@ -303,7 +297,6 @@ function AdminJobDetails() {
                       cursor: "pointer",
                       borderRadius: 8,
                       overflow: "hidden",
-
                       gridColumn: `span ${span || 1}`,
                     }}
                     onClick={() => setLightboxIndex(index)}
@@ -367,7 +360,6 @@ function AdminJobDetails() {
                   );
                 }
 
-                // 5+: main photo + 4 tiles, last tile gets "+N" overlay if more remain
                 const visibleRest = imgs.slice(1, 5);
                 const extraCount = count - 5;
 
@@ -396,7 +388,6 @@ function AdminJobDetails() {
               }}
               onClick={() => setLightboxIndex(null)}
             >
-              {/* CLOSE BUTTON */}
               <ActionIcon
                 variant="subtle"
                 color="gray.0"
@@ -415,7 +406,6 @@ function AdminJobDetails() {
                 <IconX size={28} />
               </ActionIcon>
 
-              {/* LEFT ARROW */}
               <ActionIcon
                 variant="subtle"
                 color="gray.0"
@@ -440,7 +430,6 @@ function AdminJobDetails() {
                 <IconChevronLeft size={32} />
               </ActionIcon>
 
-              {/* RIGHT ARROW */}
               <ActionIcon
                 variant="subtle"
                 color="gray.0"
@@ -465,7 +454,6 @@ function AdminJobDetails() {
                 <IconChevronRight size={32} />
               </ActionIcon>
 
-              {/* MAIN IMAGE */}
               <img
                 src={`http://localhost:5000${job.images[lightboxIndex]}`}
                 alt={`Photo ${lightboxIndex + 1}`}
@@ -477,7 +465,6 @@ function AdminJobDetails() {
                 onClick={(e) => e.stopPropagation()}
               />
 
-              {/* IMAGE COUNTER */}
               <Text
                 style={{
                   position: "absolute",

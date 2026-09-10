@@ -547,12 +547,20 @@ function Jobs() {
                     >
                       {job.type || "Not specified"}
                     </Badge>
-                    <Avatar
+                    {/* <Avatar
                       src={job.logo || undefined}
                       alt={job.company ?? "Company"}
                       radius="md"
                       size="md"
                       color="blue"
+                    >
+                      {(job.company ?? "??").slice(0, 2).toUpperCase()}
+                    </Avatar> */}
+                    <Avatar
+                      src={job.logo ? `/images/${job.logo}` : undefined}
+                      alt="Company Logo"
+                      radius="md"
+                      size="lg"
                     >
                       {(job.company ?? "??").slice(0, 2).toUpperCase()}
                     </Avatar>

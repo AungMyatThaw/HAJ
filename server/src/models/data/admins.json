@@ -28,7 +28,7 @@
   },
   {
     "id": 3,
-    "companyId": 0,
+    "companyId": 1,
     "name": "chiefAdmin",
     "username": "chiefAdmin",
     "email": "mikkixmtk@gmail.com",
@@ -51,12 +51,12 @@
   },
   {
     "id": 5,
-    "companyId": 9,
+    "companyId": 1,
     "name": "Admin003",
     "username": "Admin003",
     "email": "admin003@company.com",
     "passwordHash": "12345678",
-    "role": "admin",
+    "role": "chief",
     "assignedJobGroups": []
   }
 ]
