@@ -621,7 +621,7 @@ function Jobs() {
                       {(job.company ?? "??").slice(0, 2).toUpperCase()}
                     </Avatar> */}
                     <Avatar
-                      src={job.logo ? `/images/${job.logo}` : undefined}
+                      src={job.logo || undefined}
                       alt="Company Logo"
                       radius="md"
                       size="lg"
