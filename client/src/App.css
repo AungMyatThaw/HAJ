@@ -666,3 +666,12 @@ input::-webkit-credentials-auto-fill-button {
 .mantine-ScrollArea-viewport::-webkit-scrollbar-thumb:hover {
   background: #94a3b8 !important;
 }
+
+/* Disable table row hover across all pages */
+.mantine-Table-tr:hover,
+.mantine-Table-tbody tr:hover,
+.mantine-Table-table tr:hover,
+table tbody tr:hover,
+table tr:hover {
+  background-color: transparent !important;
+}

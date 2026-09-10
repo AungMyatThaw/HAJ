@@ -354,7 +354,7 @@ function AdminJobCreate() {
               Post New Job
             </Text>
             <Group>
-              <Button variant="subtle" onClick={() => navigate("/admin/jobs")}>
+              <Button variant="subtle" onClick={() => navigate("/dashboard")}>
                 Cancel
               </Button>
               <Button color="green" loading={saving} onClick={handleSave}>

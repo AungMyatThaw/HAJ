@@ -9,7 +9,7 @@ import authRoutes from "./routes/authRoutes.js";
 import applicantRoutes from "./routes/applicantRoutes.js";
 import { imagesDir, cvsDir } from "./middleware/uploadMiddleware.js";
 import skillRoutes from "./routes/skillRoutes.js";
-
+import companyRoutes from "./routes/companyRoutes.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
@@ -26,6 +26,7 @@ app.use("/api/jobs", jobRoutes);
 app.use("/api/applications", applicantRoutes);
 app.use("/api/applicants", applicantRoutes);
 app.use("/api", authRoutes);
+app.use("/api/companies", companyRoutes);
 
 app.get("/test", (_req: Request, res: Response) => {
   res.json({ cors: "working" });

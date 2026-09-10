@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1,
+    "name": "Software Engineer",
+    "companyId": 1,
+    "adminId": 1
+  },
+  {
+    "id": 2,
+    "name": "Web Developer",
+    "companyId": 1,
+    "adminId": 1
+  },
+  {
+    "id": 3,
+    "name": "Marketing",
+    "companyId": 1,
+    "adminId": 1
+  },
+  {
+    "id": 4,
+    "name": "Human Resources",
+    "companyId": 1,
+    "adminId": 2
+  },
+  {
+    "id": 5,
+    "name": "Accounting & Finance",
+    "companyId": 1,
+    "adminId": 2
+  },
+  {
+    "id": 6,
+    "name": "Customer Support",
+    "companyId": 1,
+    "adminId": 2
+  },
+  {
+    "id": 7,
+    "name": "Sales",
+    "companyId": 1,
+    "adminId": 2
+  },
+  {
+    "id": 8,
+    "name": "Administration",
+    "companyId": 1,
+    "adminId": 2
+  },
+  {
+    "id": 9,
+    "name": "Engineering",
+    "companyId": 1,
+    "adminId": null
+  },
+  {
+    "id": 10,
+    "name": "IT",
+    "companyId": 1,
+    "adminId": null
+  },
+  {
+    "id": 11,
+    "name": "Office",
+    "companyId": 1,
+    "adminId": null
+  },
+  {
+    "id": 12,
+    "name": "Kaigo",
+    "companyId": 1,
+    "adminId": null
+  },
+  {
+    "id": 13,
+    "name": "Driver",
+    "companyId": 1,
+    "adminId": null
+  },
+  {
+    "id": 14,
+    "name": "Construction",
+    "companyId": 1,
+    "adminId": null
+  },
+  {
+    "id": 15,
+    "name": "Restaurant",
+    "companyId": 1,
+    "adminId": null
+  },
+  {
+    "id": 16,
+    "name": "Shipping",
+    "companyId": 1,
+    "adminId": null
+  },
+  {
+    "id": 17,
+    "name": "Teaching",
+    "companyId": 1,
+    "adminId": null
+  },
+  {
+    "id": 18,
+    "name": "Docker",
+    "companyId": 1,
+    "adminId": null
+  },
+  {
+    "id": 19,
+    "name": "Testing",
+    "companyId": 1,
+    "adminId": null
+  },
+  {
+    "id": 20,
+    "name": "saling",
+    "companyId": 1,
+    "adminId": null
+  }
+]

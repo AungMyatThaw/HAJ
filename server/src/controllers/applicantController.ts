@@ -7,12 +7,27 @@ import zlib from "zlib";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-import { createApplicant, getApplicantsByJobId } from "../services/applicantService.js";
+import { createApplicant, getApplicantsByJobId, deleteApplicants } from "../services/applicantService.js";
 
 export async function storeApplicant(req: Request, res: Response) {
   try {
     const applicant = await createApplicant(req);
     res.status(201).json(applicant);
+  } catch (error) {
+    handleError(res, error);
+  }
+}
+
+export async function removeApplicants(req: Request, res: Response) {
+  try {
+    const { ids } = req.body || {};
+    const idsArray = Array.isArray(ids) ? ids : req.params.id ? [req.params.id] : [];
+    if (idsArray.length === 0) {
+      res.status(400).json({ message: "No applicant IDs provided." });
+      return;
+    }
+    const result = await deleteApplicants(idsArray);
+    res.json({ message: `Successfully deleted ${result.deletedCount} applicant(s).`, ...result });
   } catch (error) {
     handleError(res, error);
   }

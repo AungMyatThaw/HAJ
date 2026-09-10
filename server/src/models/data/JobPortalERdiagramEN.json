@@ -1,185 +1,197 @@
 {
   "databaseSchema": {
+    "version": "2.0",
+    "updatedAt": "2026-09-09",
     "tables": [
       {
         "tableName": "admins",
+        "description": "Stores Chief Admin and Normal Admin accounts with role and assigned job groups",
         "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "companyId", "key": "FK" },
-          { "name": "name" },
-          { "name": "email" },
-          { "name": "passwordHash" }
-        ]
-      },
-      {
-        "tableName": "assignments",
-        "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "companyId", "key": "FK" },
-          { "name": "adminId", "key": "FK" },
-          { "name": "startsAt" },
-          { "name": "endsAt" }
+          { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "companyId", "key": "FK", "type": "INTEGER", "description": "Foreign key to companies (0 for Chief Admin)" },
+          { "name": "name", "type": "VARCHAR(255)" },
+          { "name": "username", "type": "VARCHAR(100)", "note": "NEW - Used for admin login identification" },
+          { "name": "email", "type": "VARCHAR(255)" },
+          { "name": "passwordHash", "type": "VARCHAR(255)" },
+          { "name": "role", "type": "VARCHAR(50)", "note": "NEW - 'chief' | 'admin'" },
+          { "name": "assignedJobGroups", "type": "JSON_ARRAY", "note": "NEW - Array of job group names assigned to the admin" }
         ]
       },
       {
         "tableName": "companies",
+        "description": "Stores company profiles and contact details",
         "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "name" },
-          { "name": "url" },
-          { "name": "phoneNumber" }
+          { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "name", "type": "VARCHAR(255)" },
+          { "name": "logo", "type": "VARCHAR(500)", "note": "NEW - Company logo image path or URL" },
+          { "name": "companyPhone", "type": "VARCHAR(50)", "note": "NEW - Primary company contact phone" },
+          { "name": "phoneNumber", "type": "VARCHAR(50)" },
+          { "name": "url", "type": "VARCHAR(500)" },
+          { "name": "images", "type": "JSON_ARRAY", "note": "NEW - Gallery images array for company profile" }
         ]
       },
       {
         "tableName": "jobGroups",
+        "description": "Available job groups for grouping job posts and assigning admin permissions",
         "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "adminId", "key": "FK" },
-          { "name": "companyId", "key": "FK" },
-          { "name": "name" }
-        ]
-      },
-      {
-        "tableName": "jobStatus",
-        "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "typeName" }
-        ]
-      },
-      {
-        "tableName": "jobImages",
-        "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "jobPostId", "key": "FK" },
-          { "name": "url" },
-          { "name": "imageType" },
-          { "name": "sortOrder" }
-        ]
-      },
-      {
-        "tableName": "jobSalaries",
-        "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "jobPostId", "key": "FK" },
-          { "name": "salaryMin" },
-          { "name": "salaryMax" },
-          { "name": "salaryType" }
-        ]
-      },
-      {
-        "tableName": "locations",
-        "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "title" },
-          { "name": "postalCodes" },
-          { "name": "country" },
-          { "name": "address" },
-          { "name": "latitude" },
-          { "name": "longitude" },
-          { "name": "createdAt" },
-          { "name": "updatedAt" }
-        ]
-      },
-      {
-        "tableName": "jobLocations",
-        "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "jobPostId", "key": "FK" },
-          { "name": "locationId", "key": "FK" }
+          { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "name", "type": "VARCHAR(100)", "note": "Job group title (e.g. Software Engineer, Marketing)" },
+          { "name": "companyId", "key": "FK", "type": "INTEGER", "optional": true },
+          { "name": "adminId", "key": "FK", "type": "INTEGER", "optional": true }
         ]
       },
       {
         "tableName": "jobPosts",
+        "description": "Core job postings created by admins",
         "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "jobStatusId", "key": "FK" },
-          { "name": "jobGroupsId", "key": "FK" },
-          { "name": "companyId", "key": "FK" },
-          { "name": "createdAt" },
-          { "name": "updatedAt" },
-          { "name": "createdBy" }
+          { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "companyId", "key": "FK", "type": "INTEGER" },
+          { "name": "jobGroup", "type": "VARCHAR(100)", "note": "Assigned job group name (mapped to jobGroups)" },
+          { "name": "startDate", "type": "DATE", "note": "NEW/EMBEDDED - Publication start date" },
+          { "name": "endDate", "type": "DATE", "note": "NEW/EMBEDDED - Publication expiration date" },
+          { "name": "images", "type": "JSON_ARRAY", "note": "NEW/EMBEDDED - Job post banner & gallery image URLs" },
+          { "name": "createdAt", "type": "TIMESTAMP" },
+          { "name": "updatedAt", "type": "TIMESTAMP", "optional": true },
+          { "name": "createdBy", "type": "INTEGER", "optional": true }
         ]
       },
       {
-        "tableName": "jobProperties",
+        "tableName": "jobStatus",
+        "description": "Tracks active / inactive toggle status for job postings",
         "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "jobPostId", "key": "FK" },
-          { "name": "jobPropertyKey" },
-          { "name": "title" },
-          { "name": "body" }
+          { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "jobPostId", "key": "FK", "type": "INTEGER" },
+          { "name": "isActive", "type": "BOOLEAN", "note": "NEW - Manual active/inactive toggle switch" },
+          { "name": "updatedAt", "type": "TIMESTAMP" }
         ]
       },
       {
-        "tableName": "skillSets",
+        "tableName": "jobSalaries",
+        "description": "Salary ranges and compensation type for job posts",
         "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "jobPostId", "key": "FK" },
-          { "name": "skillKeyId", "key": "FK" },
-          { "name": "importanceLevel" }
-        ]
-      },
-      {
-        "tableName": "skillKey",
-        "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "skillCategoryId", "key": "FK" },
-          { "name": "name" }
-        ]
-      },
-      {
-        "tableName": "skillCategory",
-        "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "name" }
+          { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "jobPostId", "key": "FK", "type": "INTEGER" },
+          { "name": "salaryMin", "type": "NUMERIC" },
+          { "name": "salaryMax", "type": "NUMERIC" },
+          { "name": "salaryType", "type": "VARCHAR(50)" }
         ]
       },
       {
         "tableName": "jobEmploymentTypes",
+        "description": "Employment type classification (Full-time, Part-time, etc.)",
         "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "jobPostId", "key": "FK" },
-          { "name": "name" }
+          { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "jobPostId", "key": "FK", "type": "INTEGER" },
+          { "name": "name", "type": "VARCHAR(100)" }
         ]
       },
       {
-        "tableName": "jobPublicationPeriods",
+        "tableName": "jobProperties",
+        "description": "Extensible custom key-value content for jobs (Title, Description, Requirements, etc.)",
         "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "jobPostId", "key": "FK" },
-          { "name": "startDate" },
-          { "name": "endDate" }
+          { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "jobPostId", "key": "FK", "type": "INTEGER" },
+          { "name": "jobPropertyKey", "type": "VARCHAR(100)" },
+          { "name": "title", "type": "VARCHAR(255)" },
+          { "name": "body", "type": "TEXT" }
         ]
       },
       {
-        "tableName": "jobApplications",
+        "tableName": "locations",
+        "description": "Physical workplace addresses and geographic coordinates",
         "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "jobPostId", "key": "FK" },
-          { "name": "candidateId", "key": "FK" },
-          { "name": "resumeId", "key": "FK" },
-          { "name": "status" },
-          { "name": "appliedAt" }
+          { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "title", "type": "VARCHAR(255)" },
+          { "name": "postalCodes", "type": "VARCHAR(50)" },
+          { "name": "country", "type": "VARCHAR(100)" },
+          { "name": "address", "type": "TEXT" },
+          { "name": "latitude", "type": "NUMERIC" },
+          { "name": "longitude", "type": "NUMERIC" },
+          { "name": "createdAt", "type": "TIMESTAMP" },
+          { "name": "updatedAt", "type": "TIMESTAMP" }
         ]
       },
       {
-        "tableName": "candidates",
+        "tableName": "jobLocations",
+        "description": "Associates job posts with physical locations",
         "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "name" },
-          { "name": "email" },
-          { "name": "phNo" },
-          { "name": "gender" },
-          { "name": "age" }
+          { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "jobPostId", "key": "FK", "type": "INTEGER" },
+          { "name": "locationId", "key": "FK", "type": "INTEGER" }
         ]
       },
       {
-        "tableName": "resume",
+        "tableName": "skillCategory",
+        "description": "High level skill categories (e.g. Frontend, Backend, Design)",
         "columns": [
-          { "name": "id", "key": "PK" },
-          { "name": "candidateId", "key": "FK" },
-          { "name": "fileUrl" },
-          { "name": "uploadedAt" }
+          { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "name", "type": "VARCHAR(100)" }
+        ]
+      },
+      {
+        "tableName": "skillKey",
+        "description": "Specific individual skills (e.g. React, Python, Figma)",
+        "columns": [
+          { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "skillCategoryId", "key": "FK", "type": "INTEGER" },
+          { "name": "name", "type": "VARCHAR(100)" }
+        ]
+      },
+      {
+        "tableName": "skillSets",
+        "description": "Skills linked to a job post with importance level",
+        "columns": [
+          { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "jobPostId", "key": "FK", "type": "INTEGER" },
+          { "name": "skillKeyId", "key": "FK", "type": "INTEGER" },
+          { "name": "importanceLevel", "type": "VARCHAR(50)" }
+        ]
+      },
+      {
+        "tableName": "applications",
+        "description": "Job application submissions from candidates (consolidated model)",
+        "columns": [
+          { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "jobId", "key": "FK", "type": "INTEGER" },
+          { "name": "name", "type": "VARCHAR(255)" },
+          { "name": "email", "type": "VARCHAR(255)" },
+          { "name": "phone", "type": "VARCHAR(50)" },
+          { "name": "gender", "type": "VARCHAR(20)" },
+          { "name": "age", "type": "VARCHAR(10)" },
+          { "name": "cvPath", "type": "VARCHAR(500)", "note": "Uploaded PDF / CV file path" },
+          { "name": "appliedAt", "type": "TIMESTAMP" }
+        ]
+      },
+      {
+        "tableName": "otps",
+        "description": "NEW TABLE - Temporary OTP verification codes for email registration & password reset",
+        "columns": [
+          { "name": "email", "type": "VARCHAR(255)" },
+          { "name": "otp", "type": "VARCHAR(10)" },
+          { "name": "attempts", "type": "INTEGER" },
+          { "name": "used", "type": "BOOLEAN" },
+          { "name": "createdAt", "type": "BIGINT" }
+        ]
+      },
+      {
+        "tableName": "approvalRequests",
+        "description": "NEW TABLE - Registration approval requests dispatched to System Admin",
+        "columns": [
+          { "name": "email", "type": "VARCHAR(255)" },
+          { "name": "status", "type": "VARCHAR(50)", "note": "'pending' | 'approved' | 'rejected'" },
+          { "name": "createdAt", "type": "BIGINT" }
+        ]
+      },
+      {
+        "tableName": "registerSessions",
+        "description": "NEW TABLE - Multi-step registration sessions supporting cross-browser URL sharing",
+        "columns": [
+          { "name": "sid", "key": "PK", "type": "VARCHAR(100)" },
+          { "name": "step", "type": "INTEGER", "note": "Step 1 to 4 in registration" },
+          { "name": "email", "type": "VARCHAR(255)" },
+          { "name": "otpVerified", "type": "BOOLEAN" },
+          { "name": "otpSuccessMsg", "type": "VARCHAR(500)" },
+          { "name": "createdAt", "type": "BIGINT" }
         ]
       }
     ]

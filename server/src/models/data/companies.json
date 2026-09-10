@@ -4,67 +4,80 @@
     "name": "Tech Innovator",
     "logo": "/images/company-logo-1784887031191.jpg",
     "companyPhone": "123-456-7890",
-    "phoneNumber": "123-456-7890"
+    "phoneNumber": "123-456-7890",
+    "images": [
+      "/uploads/companies/1/company-image-1788514180136-457563329.jpg"
+    ]
   },
   {
     "id": 2,
     "name": "Digital Solutions Ltd.",
     "logo": "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-2.png",
     "companyPhone": "098-765-4321",
-    "phoneNumber": "098-765-4321"
+    "phoneNumber": "098-765-4321",
+    "images": []
   },
   {
     "id": 3,
     "name": "Creative Minds Inc.",
     "logo": "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-3.png",
-    "companyPhone": "555-0199"
+    "companyPhone": "555-0199",
+    "images": []
   },
   {
     "id": 4,
     "name": "JKT",
     "logo": "",
-    "companyPhone": "09-123456789"
+    "companyPhone": "09-123456789",
+    "images": []
   },
   {
     "id": 5,
     "name": "Toyota",
     "logo": "",
-    "companyPhone": "09-123456789"
+    "companyPhone": "09-123456789",
+    "images": []
   },
   {
     "id": 6,
     "name": "Mizema",
     "logo": "",
-    "companyPhone": ""
+    "companyPhone": "",
+    "images": []
   },
   {
     "id": 7,
     "name": "Misubishi company",
     "logo": "",
-    "companyPhone": "09-987654321"
+    "companyPhone": "09-987654321",
+    "images": []
   },
   {
     "id": 8,
     "name": "Grand Palace",
     "logo": "",
-    "companyPhone": ""
+    "companyPhone": "",
+    "images": []
   },
   {
     "id": 9,
     "name": "Red Bull",
     "logo": "",
-    "companyPhone": ""
+    "companyPhone": "",
+    "images": []
   },
   {
     "id": 10,
     "name": "Panama",
     "logo": "",
-    "companyPhone": ""
+    "companyPhone": "",
+    "images": []
   },
   {
     "id": 11,
     "name": "Tech Innovators",
     "logo": "",
-    "companyPhone": ""
+    "companyPhone": "",
+    "images": []
   }
 ]

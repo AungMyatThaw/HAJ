@@ -206,7 +206,11 @@ export async function updateJob(
   return getJobById(jobId, true); // admin context: bypass status/expiry gate
 }
 
-export async function getJobs(includeInactive = false, companyId?: number): Promise<JobListItem[]> {
+export async function getJobs(
+  includeInactive = false,
+  companyId?: number,
+  assignedGroups?: string[]
+): Promise<JobListItem[]> {
   const [
     jobposts,
     companies,
@@ -241,9 +245,13 @@ export async function getJobs(includeInactive = false, companyId?: number): Prom
     }
   }
 
-  const basePosts = companyId !== undefined
+  let basePosts = companyId !== undefined
     ? jobposts.filter((jp) => jp.companyId === companyId)
     : jobposts;
+
+  if (assignedGroups && assignedGroups.length > 0) {
+    basePosts = basePosts.filter((jp) => jp.jobGroup && assignedGroups.includes(jp.jobGroup));
+  }
 
   const visiblePosts = includeInactive
     ? basePosts
@@ -409,7 +417,7 @@ export interface AdminJobOverviewItem {
   applicants: number;
 }
 
-export async function getAdminJobOverview(companyId?: number): Promise<AdminJobOverviewItem[]> {
+export async function getAdminJobOverview(companyId?: number, assignedGroups?: string[]): Promise<AdminJobOverviewItem[]> {
   const [jobposts, jobproperties] = await Promise.all([
     readTable<JobPostRow>("jobposts"),
     readTable<JobPropertyRow>("jobproperties"),
@@ -430,9 +438,13 @@ export async function getAdminJobOverview(companyId?: number): Promise<AdminJobO
     jobStatuses = [];
   }
 
-  const filteredPosts = companyId !== undefined
+  let filteredPosts = companyId !== undefined
     ? jobposts.filter((jp) => jp.companyId === companyId)
     : jobposts;
+
+  if (assignedGroups && assignedGroups.length > 0) {
+    filteredPosts = filteredPosts.filter((jp) => jp.jobGroup && assignedGroups.includes(jp.jobGroup));
+  }
 
   return filteredPosts.map((jp) => {
     const titleRow = jobproperties.find(
@@ -568,6 +580,7 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
       id: newCompanyId,
       name: data.company.trim(),
       logo: "",
+      images: [],
       companyPhone: "",
     };
     companies.push(companyRow);
@@ -580,7 +593,18 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
   if (!locationRow) {
     const newLocationId =
       locations.length > 0 ? Math.max(...locations.map((l) => l.id)) + 1 : 1;
-    locationRow = { id: newLocationId, address: data.location.trim() };
+    locationRow = {
+    id: newLocationId,
+    companyId: companyRow.id,
+    title: data.location.trim(),
+    address: data.location.trim(),
+    postalCodes: "",
+    country: "",
+    latitude: 0,
+    longitude: 0,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
     locations.push(locationRow);
   }
 
@@ -735,4 +759,68 @@ export async function updateJobStatus(
   }
 
   return { jobPostId: jobId, isActive, startDate: finalStartDate, endDate: finalEndDate };
+}
+
+export async function deleteJob(id: string | number): Promise<{ success: boolean; deletedJobId: number; deletedApplicantsCount: number }> {
+  const jobId = typeof id === "string" ? parseInt(id, 10) : id;
+
+  const [
+    jobposts,
+    jobproperties,
+    jobsalaries,
+    jobemploymenttypes,
+    joblocations,
+    skillsets,
+  ] = await Promise.all([
+    readTable<JobPostRow>("jobposts"),
+    readTable<JobPropertyRow>("jobproperties"),
+    readTable<JobSalaryRow>("jobsalaries"),
+    readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
+    readTable<JobLocationRow>("joblocations"),
+    readTable<SkillSetRow>("skillSets"),
+  ]);
+
+  let jobStatuses: JobStatusRow[] = [];
+  try {
+    jobStatuses = await readTable<JobStatusRow>("jobStatus");
+  } catch {
+    jobStatuses = [];
+  }
+
+  let applications: ApplicationRow[] = [];
+  try {
+    applications = await readTable<ApplicationRow>("applications");
+  } catch {
+    applications = [];
+  }
+
+  // Filter out the job from all tables
+  const newJobPosts = jobposts.filter((jp) => jp.id !== jobId);
+  const newProperties = jobproperties.filter((p) => p.jobPostId !== jobId);
+  const newSalaries = jobsalaries.filter((s) => s.jobPostId !== jobId);
+  const newEmpTypes = jobemploymenttypes.filter((e) => e.jobPostId !== jobId);
+  const newLocations = joblocations.filter((l) => l.jobPostId !== jobId);
+  const newSkillSets = skillsets.filter((s) => s.jobPostId !== jobId);
+  const newJobStatuses = jobStatuses.filter((s) => s.jobPostId !== jobId);
+
+  const relatedApps = applications.filter((app) => String(app.jobId) === String(jobId));
+  const newApplications = applications.filter((app) => String(app.jobId) !== String(jobId));
+
+  // Write updated tables
+  await Promise.all([
+    writeTable("jobposts", newJobPosts),
+    writeTable("jobproperties", newProperties),
+    writeTable("jobsalaries", newSalaries),
+    writeTable("jobemploymenttypes", newEmpTypes),
+    writeTable("joblocations", newLocations),
+    writeTable("skillSets", newSkillSets),
+    writeTable("jobStatus", newJobStatuses),
+    writeTable("applications", newApplications),
+  ]);
+
+  return {
+    success: true,
+    deletedJobId: jobId,
+    deletedApplicantsCount: relatedApps.length,
+  };
 }

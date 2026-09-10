@@ -18,6 +18,12 @@ import {
   getRegisterSession,
   deleteRegisterSession,
   getRegisterSessionByEmail,
+  getJobGroups,
+  createJobGroup,
+  createAdminAccount,
+  updateAdminJobGroups,
+  resetAdminPassword,
+  deleteAdmin,
 } from "../controllers/authController.js";
 import { uploadCompanyLogo } from "../middleware/uploadMiddleware.js";
 
@@ -42,5 +48,13 @@ router.post("/register-session", saveRegisterSession);
 router.get("/register-session-by-email", getRegisterSessionByEmail);
 router.get("/register-session/:sid", getRegisterSession);
 router.delete("/register-session/:sid", deleteRegisterSession);
+
+// Job Groups and Admin Management routes
+router.get("/job-groups", getJobGroups);
+router.post("/job-groups", createJobGroup);
+router.post("/admin-management/admins", createAdminAccount);
+router.put("/admin-management/admins/:id/job-groups", updateAdminJobGroups);
+router.put("/admin-management/admins/:id/password", resetAdminPassword);
+router.delete("/admin-management/admins/:id", deleteAdmin);
 
 export default router;

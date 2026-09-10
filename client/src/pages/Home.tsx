@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   AppShell,
   Anchor,
@@ -18,6 +18,7 @@ import {
   ActionIcon
 } from "@mantine/core";
 import { getCurrentAdmin } from "../utils/auth";
+import ClientSiteHeader from "../components/ClientSiteHeader";
 import classes from "./Home.module.css";
 import {
   SiFacebook,
@@ -60,7 +61,17 @@ const SERVICES = [
 
 export default function Home() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [latestJobs, setLatestJobs] = useState<LatestJob[]>([]);
+
+  useEffect(() => {
+    if (location.hash) {
+      const id = location.hash.replace("#", "");
+      requestAnimationFrame(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+      });
+    }
+  }, [location.hash]);
 
   useEffect(() => {
     // TODO: wire to your real endpoint, e.g.
@@ -122,66 +133,7 @@ export default function Home() {
                 },
               })}
             > 
-          <AppShell.Header withBorder>
-            <Container size="lg" h="100%">
-              <Group h="100%" justify="space-between">
-                <Group>
-                  <Box component="span" className="badge-brand">
-                    J
-                  </Box>
-                  <Text fw={800} size="xl" style={{ letterSpacing: "-0.5px" }}>
-                    JobPortal
-                  </Text>
-                </Group>
-    
-                <Group gap="xl" visibleFrom="sm">
-                  <Anchor
-                    href="#hero"
-                    size="sm"
-                    underline="never"
-                    className="nav-link"
-                    
-                  >
-                    Home
-                  </Anchor>
-                  <Anchor
-                    href="#about"
-                    size="sm"
-                    underline="never"
-                    className="nav-link"
-                  >
-                    About
-                  </Anchor>
-                  <Anchor
-                    href="#jobs"
-                    size="sm"
-                    underline="never"
-                    className="nav-link"
-                  >
-                    Jobs
-                  </Anchor>
-                  <Anchor
-                    href="#contact"
-                    size="sm"
-                    underline="never"
-                    className="nav-link"
-                  >
-                    Contact 
-                  </Anchor>
-                </Group>
-    
-                <Group gap="md">
-                  <Button
-                    size="sm"
-                    className="btn-primary"
-                    onClick={() => navigate("/")}
-                  >
-                    Browse Jobs
-                  </Button>
-                </Group>
-              </Group>
-            </Container>
-          </AppShell.Header>
+          <ClientSiteHeader />
           <Box className={classes.page}>
             {/* Hero */}
             <Box id="hero" className={classes.hero}>

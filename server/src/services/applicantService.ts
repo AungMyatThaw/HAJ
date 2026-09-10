@@ -1,6 +1,12 @@
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import type { Request } from "express";
 import type { JobPostRow, JobPropertyRow } from "../types/job.js";
 import { readTable, writeTable } from "../utils/jsonDB.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export interface ApplicationData {
   id: number;
@@ -14,17 +20,39 @@ export interface ApplicationData {
   appliedAt: string;
 }
 
-export async function getApplicantsByJobId(jobId: string): Promise<{ jobTitle: string; applicants: ApplicationData[] }> {
+function isDateExpired(dateStr: string | undefined | null): boolean {
+  if (!dateStr) return false;
+  const end = new Date(dateStr);
+  if (isNaN(end.getTime())) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  end.setHours(0, 0, 0, 0);
+  return end < today;
+}
+
+export async function getApplicantsByJobId(jobId: string): Promise<{ jobTitle: string; isActive: boolean; applicants: ApplicationData[] }> {
   const [jobposts, jobproperties] = await Promise.all([
     readTable<JobPostRow>("jobposts"),
     readTable<JobPropertyRow>("jobproperties"),
   ]);
+
+  let jobStatuses: { jobPostId: number; isActive: boolean }[] = [];
+  try {
+    jobStatuses = await readTable<{ jobPostId: number; isActive: boolean }>("jobStatus");
+  } catch {
+    jobStatuses = [];
+  }
 
   const jp = jobposts.find((j) => String(j.id) === String(jobId));
   const titleRow = jobproperties.find(
     (p) => String(p.jobPostId) === String(jobId) && p.jobPropertyKey.toLowerCase() === "title"
   );
   const jobTitle = titleRow?.body || (jp ? `Job Post #${jp.id}` : `Job Post #${jobId}`);
+
+  const statusEntry = jp ? jobStatuses.find((s) => s.jobPostId === jp.id) : null;
+  const manualActive = statusEntry ? statusEntry.isActive : true;
+  const isExpired = jp ? isDateExpired(jp.endDate) : false;
+  const isActive = !!jp && manualActive && !isExpired;
 
   let applications: ApplicationData[] = [];
   try {
@@ -37,9 +65,11 @@ export async function getApplicantsByJobId(jobId: string): Promise<{ jobTitle: s
 
   return {
     jobTitle,
+    isActive,
     applicants: filtered,
   };
 }
+
 function getCvPathFromFile(file?: Express.Multer.File): string {
   return file ? `/uploads/cvs/${file.filename}` : "";
 }
@@ -86,6 +116,39 @@ export async function createApplicant(req: Request) {
   await writeTable("applications", applications);
 
   return newApplication;
+}
+
+export async function deleteApplicants(ids: (number | string)[]): Promise<{ deletedCount: number }> {
+  const idSet = new Set(ids.map((id) => Number(id)));
+  let applications: ApplicationData[] = [];
+  try {
+    applications = await readTable<ApplicationData>("applications");
+  } catch (err) {
+    applications = [];
+  }
+
+  const initialCount = applications.length;
+  const uploadsBase = path.resolve(__dirname, "../../../data");
+  const toDelete = applications.filter((app) => idSet.has(Number(app.id)));
+
+  for (const app of toDelete) {
+    if (app.cvPath) {
+      try {
+        const relPath = app.cvPath.replace(/^\//, "");
+        const absPath = path.resolve(uploadsBase, relPath);
+        if (fs.existsSync(absPath)) {
+          fs.unlinkSync(absPath);
+        }
+      } catch (e) {
+        console.warn("Failed to remove CV file:", e);
+      }
+    }
+  }
+
+  const remaining = applications.filter((app) => !idSet.has(Number(app.id)));
+  await writeTable("applications", remaining);
+
+  return { deletedCount: initialCount - remaining.length };
 }
 
 

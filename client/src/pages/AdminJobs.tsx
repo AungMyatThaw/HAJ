@@ -61,10 +61,26 @@ function AdminJobs() {
   useEffect(() => {
     const storedUser = sessionStorage.getItem("adminUser");
     const adminUser = storedUser ? JSON.parse(storedUser) : null;
+    const isChief =
+      adminUser?.role === "chief" ||
+      adminUser?.username?.toLowerCase() === "chiefadmin" ||
+      adminUser?.companyId === 0;
     const companyQuery = adminUser?.companyId ? `&companyId=${adminUser.companyId}` : "";
-    fetch(`http://localhost:5000/api/jobs?admin=true${companyQuery}`)
+    const assignedQuery =
+      !isChief && adminUser?.assignedJobGroups && adminUser.assignedJobGroups.length > 0
+        ? `&assignedGroups=${adminUser.assignedJobGroups.join(",")}`
+        : "";
+
+    fetch(`http://localhost:5000/api/jobs?admin=true${companyQuery}${assignedQuery}`)
       .then((response) => response.json())
-      .then((data: JobListItem[]) => setJobs(data))
+      .then((data: JobListItem[]) => {
+        if (!isChief && adminUser?.assignedJobGroups && adminUser.assignedJobGroups.length > 0) {
+          const allowed = new Set(adminUser.assignedJobGroups);
+          setJobs(data.filter((j) => j.jobGroup && allowed.has(j.jobGroup)));
+        } else {
+          setJobs(data);
+        }
+      })
       .catch((error) => console.log(error));
   }, []);
 
@@ -115,11 +131,11 @@ function AdminJobs() {
   };
 
   const filteredJobs = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return jobs.filter((job) => {
-      const title = job.title ?? "";
-      const matchesSearch = title
-        .toLowerCase()
-        .includes(search.trim().toLowerCase());
+      const title = (job.title ?? "").toLowerCase().trim();
+      const matchesSearch =
+        !q || title.startsWith(q) || title.split(/\s+/).some((w) => w.startsWith(q));
       const matchesGroup = !activeGroup || job.jobGroup === activeGroup;
       const matchesCategory =
         !activeCategory || (job.skillCategories ?? []).includes(activeCategory);

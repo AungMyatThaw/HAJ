@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
-import { getJobs, getJobById, getAdminJobOverview, updateJob, createJob, updateJobStatus} from "../services/jobService.js";
+import { getJobs, getJobById, getAdminJobOverview, updateJob, createJob, updateJobStatus, deleteJob } from "../services/jobService.js";
 
 
 export async function toggleJobStatusController(req: Request, res: Response) {
@@ -34,7 +34,10 @@ export async function getAllJobs(req: Request, res: Response) {
   try {
     const includeInactive = req.query.admin === "true" || req.query.all === "true";
     const companyId = req.query.companyId ? parseInt(String(req.query.companyId), 10) : undefined;
-    const jobs = await getJobs(includeInactive, isNaN(companyId as number) ? undefined : companyId);
+    const assignedGroups = req.query.assignedGroups
+      ? String(req.query.assignedGroups).split(",").map((s) => s.trim()).filter(Boolean)
+      : undefined;
+    const jobs = await getJobs(includeInactive, isNaN(companyId as number) ? undefined : companyId, assignedGroups);
     res.json(jobs);
   } catch (error) {
     handleError(res, error);
@@ -44,7 +47,10 @@ export async function getAllJobs(req: Request, res: Response) {
 export async function getJobOverview(req: Request, res: Response) {
   try {
     const companyId = req.query.companyId ? parseInt(String(req.query.companyId), 10) : undefined;
-    const overview = await getAdminJobOverview(isNaN(companyId as number) ? undefined : companyId);
+    const assignedGroups = req.query.assignedGroups
+      ? String(req.query.assignedGroups).split(",").map((s) => s.trim()).filter(Boolean)
+      : undefined;
+    const overview = await getAdminJobOverview(isNaN(companyId as number) ? undefined : companyId, assignedGroups);
     res.json(overview);
   } catch (error) {
     handleError(res, error);
@@ -73,6 +79,16 @@ export async function createJobController(req: Request, res: Response){
     res.status(201).json(created);
   }
   catch(error){
+    handleError(res, error);
+  }
+}
+
+export async function deleteJobController(req: Request, res: Response) {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const result = await deleteJob(id);
+    res.json(result);
+  } catch (error) {
     handleError(res, error);
   }
 }

@@ -2,17 +2,61 @@
   {
     "id": 1,
     "companyId": 1,
-    "name": "ohioadmin001",
-    "username": "ohioadmin001",
+    "name": "Admin001",
+    "username": "Admin001",
     "email": "mtk181125@gmail.com",
-    "passwordHash": "12345678"
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Web Developer",
+      "Marketing"
+    ]
   },
   {
     "id": 2,
     "companyId": 1,
-    "name": "jack",
-    "username": "jack",
+    "name": "Admin002",
+    "username": "Admin002",
     "email": "hel22222lo@gmail.com",
-    "passwordHash": "12345678"
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Human Resources",
+      "Accounting & Finance",
+      "Marketing"
+    ]
+  },
+  {
+    "id": 3,
+    "companyId": 0,
+    "name": "chiefAdmin",
+    "username": "chiefAdmin",
+    "email": "mikkixmtk@gmail.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 4,
+    "companyId": 1,
+    "name": "ohioadmin001",
+    "username": "ohioadmin001",
+    "email": "ohio@example.com",
+    "passwordHash": "98765432",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Engineering",
+      "IT"
+    ]
+  },
+  {
+    "id": 5,
+    "companyId": 1,
+    "name": "Admin003",
+    "username": "Admin003",
+    "email": "admin003@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": []
   }
 ]

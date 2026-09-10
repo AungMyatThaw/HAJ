@@ -12,8 +12,6 @@ import {
   Alert,
   Divider,
   CloseButton,
-  FileInput,
-  Image,
   Badge,
   Stack,
 } from "@mantine/core";
@@ -22,7 +20,6 @@ import {
   IconAlertCircle,
   IconMail,
   IconShieldCheck,
-  IconBuilding,
   IconUser,
   IconLock,
   IconArrowRight,
@@ -83,8 +80,6 @@ const EyeOffIcon = ({ size = 16 }: { size?: number }) => (
 );
 
 interface RegisterFormErrors {
-  companyName?: string | null;
-  phoneNumber?: string | null;
   username?: string | null;
   email?: string | null;
   otpCode?: string | null;
@@ -155,11 +150,6 @@ export default function RegisterPage() {
   const [otpVerified, setOtpVerified] = useState(false);
   const [otpSuccessMsg, setOtpSuccessMsg] = useState<string | null>(null);
 
-  // Profile Details States
-  const [companyName, setCompanyName] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [companyLogo, setCompanyLogo] = useState<File | null>(null);
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -311,16 +301,6 @@ export default function RegisterPage() {
     loadInitialData();
   }, []);
 
-  // Create ObjectURL preview for selected company logo
-  useEffect(() => {
-    if (companyLogo) {
-      const url = URL.createObjectURL(companyLogo);
-      setLogoPreview(url);
-      return () => URL.revokeObjectURL(url);
-    } else {
-      setLogoPreview(null);
-    }
-  }, [companyLogo]);
 
   // Auto-polling for email approval in background when in Step 2
   useEffect(() => {
@@ -530,51 +510,6 @@ export default function RegisterPage() {
     }
   };
 
-  // Real-time validations for Company Name
-  const handleCompanyNameChange = (value: string) => {
-    setCompanyName(value);
-    const trimmed = value.trim().toLowerCase();
-    if (trimmed) {
-      const exists = companies.some(
-        (c) => c.name.toLowerCase().trim() === trimmed
-      );
-      if (exists) {
-        setErrors((prev) => ({
-          ...prev,
-          companyName: "Company name already exists. Please enter a unique company name.",
-        }));
-      } else {
-        setErrors((prev) => ({ ...prev, companyName: null }));
-      }
-    } else {
-      setErrors((prev) => ({ ...prev, companyName: null }));
-    }
-  };
-
-  // Real-time validations for Phone Number
-  const handlePhoneNumberChange = (value: string) => {
-    const sanitized = value.replace(/[^0-9+\s()-]/g, "");
-    setPhoneNumber(sanitized);
-
-    const trimmed = sanitized.trim();
-    if (trimmed) {
-      const exists = companies.some((c) => {
-        const p1 = (c.phoneNumber || "").trim();
-        const p2 = ((c as any).companyPhone || "").trim();
-        return p1 === trimmed || p2 === trimmed;
-      });
-      if (exists) {
-        setErrors((prev) => ({
-          ...prev,
-          phoneNumber: "Company phone number is already registered under another company.",
-        }));
-      } else {
-        setErrors((prev) => ({ ...prev, phoneNumber: null }));
-      }
-    } else {
-      setErrors((prev) => ({ ...prev, phoneNumber: null }));
-    }
-  };
 
   // Real-time validations for Username
   const handleUsernameChange = (value: string) => {
@@ -647,28 +582,6 @@ export default function RegisterPage() {
 
     const clientErrors: RegisterFormErrors = {};
 
-    if (!companyName.trim()) {
-      clientErrors.companyName = "Company name is required.";
-    } else if (
-      companies.some(
-        (c) => c.name.toLowerCase().trim() === companyName.trim().toLowerCase()
-      )
-    ) {
-      clientErrors.companyName = "Company name already exists. Please enter a unique company name.";
-    }
-
-    if (phoneNumber.trim()) {
-      const trimmedPhone = phoneNumber.trim();
-      const phoneExists = companies.some((c) => {
-        const p1 = (c.phoneNumber || "").trim();
-        const p2 = ((c as any).companyPhone || "").trim();
-        return p1 === trimmedPhone || p2 === trimmedPhone;
-      });
-      if (phoneExists) {
-        clientErrors.phoneNumber = "Company phone number is already registered under another company.";
-      }
-    }
-
     if (!username.trim()) {
       clientErrors.username = "Username is required.";
     } else if (
@@ -699,9 +612,6 @@ export default function RegisterPage() {
     setLoading(true);
 
     const payload = {
-      companyType: "new",
-      companyName: companyName.trim(),
-      phoneNumber: phoneNumber.trim(),
       username: username.trim(),
       email: email.trim(),
       password,
@@ -709,7 +619,7 @@ export default function RegisterPage() {
     };
 
     try {
-      await registerAdmin(payload, companyLogo);
+      await registerAdmin(payload, null);
       // Clear persisted progress on successful registration (server + local)
       await clearSession(sessionId);
       setSuccess(true);
@@ -718,13 +628,6 @@ export default function RegisterPage() {
       const msg = err instanceof Error ? err.message : "";
       if (msg.toLowerCase().includes("username is already taken")) {
         setErrors({ username: msg });
-      } else if (
-        msg.toLowerCase().includes("company name is required") ||
-        msg.toLowerCase().includes("company name already exists")
-      ) {
-        setErrors({ companyName: msg });
-      } else if (msg.toLowerCase().includes("company phone number")) {
-        setErrors({ phoneNumber: msg });
       } else {
         setErrors({ general: msg });
       }
@@ -1079,81 +982,6 @@ export default function RegisterPage() {
                     </Group>
                   </Paper>
 
-                  <Divider my="xs" label="Company Profile Details" labelPosition="center" />
-
-                  <TextInput
-                    label="Company Name"
-                    placeholder="Enter unique company name"
-                    value={companyName}
-                    onChange={(e) => handleCompanyNameChange(e.target.value)}
-                    error={errors.companyName}
-                    required
-                    leftSection={<IconBuilding size={16} color="#94A3B8" />}
-                    rightSection={
-                      companyName ? (
-                        <CloseButton
-                          aria-label="Clear company name"
-                          onClick={() => handleCompanyNameChange("")}
-                        />
-                      ) : null
-                    }
-                  />
-
-                  <TextInput
-                    label="Company Phone Number"
-                    placeholder="e.g. +1 555-0199"
-                    value={phoneNumber}
-                    onChange={(e) => handlePhoneNumberChange(e.target.value)}
-                    error={errors.phoneNumber}
-                    rightSection={
-                      phoneNumber ? (
-                        <CloseButton
-                          aria-label="Clear phone number"
-                          onClick={() => handlePhoneNumberChange("")}
-                        />
-                      ) : null
-                    }
-                  />
-
-                  <FileInput
-                    label="Company Logo (Optional)"
-                    placeholder="Upload logo file"
-                    accept="image/png,image/jpeg,image/jpg,image/gif,image/webp,image/svg+xml"
-                    value={companyLogo}
-                    onChange={setCompanyLogo}
-                    clearable
-                  />
-
-                  {logoPreview && (
-                    <Box
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "12px",
-                        padding: "8px 12px",
-                        backgroundColor: "#F8FAFC",
-                        borderRadius: "8px",
-                        border: "1px solid #E2E8F0",
-                      }}
-                    >
-                      <Image
-                        src={logoPreview}
-                        alt="Logo Preview"
-                        w={40}
-                        h={40}
-                        fit="cover"
-                        radius="md"
-                        style={{ border: "1px solid #CBD5E1" }}
-                      />
-                      <Box style={{ minWidth: 0, flex: 1 }}>
-                        <Text size="xs" fw={600} c="#1E293B">Logo Preview</Text>
-                        <Text size="xs" c="dimmed" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {companyLogo?.name}
-                        </Text>
-                      </Box>
-                    </Box>
-                  )}
-
                   <Divider my="xs" label="Admin Credentials" labelPosition="center" />
 
                   <TextInput
@@ -1274,8 +1102,6 @@ export default function RegisterPage() {
                       setOtpCode("");
                       setOtpSuccessMsg(null);
                       setOtpVerified(false);
-                      setCompanyName("");
-                      setPhoneNumber("");
                       setUsername("");
                       setPassword("");
                       setConfirmPassword("");
@@ -1299,7 +1125,7 @@ export default function RegisterPage() {
                   Registration Successful!
                 </Title>
                 <Text size="sm" c="dimmed" ta="center">
-                  Your company profile <strong>{companyName}</strong> and admin account <strong>{username}</strong> have been created and approved.
+                  Admin account <strong>{username}</strong> has been created successfully.
                 </Text>
 
                 <Button

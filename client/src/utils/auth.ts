@@ -1,6 +1,7 @@
 import type { AdminUser } from "../services/authService.js";
 
 const SESSION_KEY = "adminUser";
+const CLIENT_PREVIEW_KEY = "adminClientPreview";
 
 /**
  * Reads the currently logged-in admin from session storage.
@@ -31,4 +32,18 @@ export function setCurrentAdmin(admin: AdminUser): void {
  */
 export function clearCurrentAdmin(): void {
   sessionStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(CLIENT_PREVIEW_KEY);
+}
+
+/** Admin opened the public site from dashboard Client View. */
+export function startAdminClientPreview(): void {
+  sessionStorage.setItem(CLIENT_PREVIEW_KEY, "1");
+}
+
+export function clearAdminClientPreview(): void {
+  sessionStorage.removeItem(CLIENT_PREVIEW_KEY);
+}
+
+export function isAdminClientPreview(): boolean {
+  return sessionStorage.getItem(CLIENT_PREVIEW_KEY) === "1";
 }

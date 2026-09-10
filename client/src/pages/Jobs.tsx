@@ -25,6 +25,7 @@ import {
 } from "@mantine/core";
 import { useNavigate } from "react-router-dom";
 import type { JobListItem } from "../types/job";
+import ClientSiteHeader from "../components/ClientSiteHeader";
 // Added icons for location, salary & phone number from @tabler/icons-react
 import { IconMapPin, IconCurrencyDollar, IconFilter, IconX, IconBuilding, IconSearch } from "@tabler/icons-react";
 
@@ -93,7 +94,10 @@ function Jobs() {
   const filteredCompanyOptions = useMemo(() => {
     const q = companySearch.trim().toLowerCase();
     if (!q) return allCompanies;
-    return allCompanies.filter((c) => c.toLowerCase().includes(q));
+    return allCompanies.filter((c) => {
+      const cLower = c.toLowerCase().trim();
+      return cLower.startsWith(q) || cLower.split(/\s+/).some((w) => w.startsWith(q));
+    });
   }, [allCompanies, companySearch]);
 
   const activeFilterCount =
@@ -134,11 +138,11 @@ function Jobs() {
   };
 
   const filteredJobs = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return jobs.filter((job) => {
-      const title = job.title ?? "";
-      const matchesSearch = title
-        .toLowerCase()
-        .includes(search.trim().toLowerCase());
+      const title = (job.title ?? "").toLowerCase().trim();
+      const matchesSearch =
+        !q || title.startsWith(q) || title.split(/\s+/).some((w) => w.startsWith(q));
       const matchesGroup = !activeGroup || job.jobGroup === activeGroup;
       const matchesCategory =
         !activeCategory || (job.skillCategories ?? []).includes(activeCategory);
@@ -177,75 +181,7 @@ function Jobs() {
         },
       })}
     >
-      {/* Header */}
-      <AppShell.Header withBorder>
-        <Container size="lg" h="100%">
-          <Group h="100%" justify="space-between">
-            <Group>
-              <Box component="span" className="badge-brand">
-                J
-              </Box>
-              <Text fw={800} size="xl" style={{ letterSpacing: "-0.5px" }}>
-                JobPortal
-              </Text>
-            </Group>
-
-            <Group gap="xl" visibleFrom="sm">
-              <Anchor
-                component="button"
-                size="sm"
-                underline="never"
-                className="nav-link"
-                onClick={() => navigate("/home")}
-              >
-                Home
-              </Anchor>
-              <Anchor
-                component="button"
-                size="sm"
-                underline="never"
-                className="nav-link"
-              >
-                About
-              </Anchor>
-              <Anchor
-                component="button"
-                size="sm"
-                underline="never"
-                className="nav-link"
-              >
-                Ads
-              </Anchor>
-              <Anchor
-                component="button"
-                size="sm"
-                underline="never"
-                className="nav-link"
-              >
-                Jobs
-              </Anchor>
-              <Anchor
-                component="button"
-                size="sm"
-                underline="never"
-                className="nav-link"
-              >
-                Contact 
-              </Anchor>
-            </Group>
-
-            <Group gap="md">
-              <Button
-                size="sm"
-                className="btn-primary" display={"none"}
-                onClick={() => navigate("/")}
-              >
-                Browse Jobs
-              </Button>
-            </Group>
-          </Group>
-        </Container>
-      </AppShell.Header>
+      <ClientSiteHeader showBrowseJobs={false} />
 
       <AppShell.Main>
         {/* Hero Section */}

@@ -13,6 +13,8 @@ export interface AdminUser {
   name: string;
   username: string;
   email: string;
+  role?: "chief" | "admin" | string;
+  assignedJobGroups?: string[];
 }
 
 export interface RegistrationData {
@@ -273,6 +275,96 @@ export async function getRegisterSessionByEmailApi(
   const data = await response.json();
   if (!response.ok) {
     throw new Error(data.message || "No session found for this email.");
+  }
+  return data;
+}
+
+// ─── Job Groups & Admin User Management API ─────────────────────────────────
+
+export async function getJobGroups(): Promise<string[]> {
+  const response = await fetch(`${API_BASE_URL}/job-groups`);
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || "Failed to fetch job groups.");
+  }
+  return await response.json();
+}
+
+export async function createJobGroup(
+  name: string
+): Promise<{ message: string; group: string; groups: string[] }> {
+  const response = await fetch(`${API_BASE_URL}/job-groups`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to create job group.");
+  }
+  return data;
+}
+
+export async function createAdminUser(payload: {
+  username: string;
+  password: string;
+  assignedJobGroups?: string[];
+  email?: string;
+  name?: string;
+}): Promise<{ message: string; admin: AdminUser }> {
+  const response = await fetch(`${API_BASE_URL}/admin-management/admins`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to create admin user.");
+  }
+  return data;
+}
+
+export async function updateAdminJobGroups(
+  adminId: number,
+  assignedJobGroups: string[]
+): Promise<{ message: string; admin: AdminUser }> {
+  const response = await fetch(`${API_BASE_URL}/admin-management/admins/${adminId}/job-groups`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ assignedJobGroups }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to update assigned job groups.");
+  }
+  return data;
+}
+
+export async function resetAdminPassword(
+  adminId: number,
+  newPassword: string
+): Promise<{ success: boolean; message: string }> {
+  const response = await fetch(`${API_BASE_URL}/admin-management/admins/${adminId}/password`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ newPassword }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to reset admin password.");
+  }
+  return data;
+}
+
+export async function deleteAdminUser(
+  adminId: number
+): Promise<{ success: boolean; message: string }> {
+  const response = await fetch(`${API_BASE_URL}/admin-management/admins/${adminId}`, {
+    method: "DELETE",
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to delete admin user.");
   }
   return data;
 }

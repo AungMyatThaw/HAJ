@@ -4,7 +4,7 @@ import fs from "fs/promises";
 import { fileURLToPath } from "url";
 import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
-import { sendOtpEmail, sendRegistrationApprovalRequestEmail, sendPleaseWaitEmail, sendRejectionEmail } from "../utils/emailService.js";
+import { sendOtpEmail, sendRegistrationApprovalRequestEmail, sendPleaseWaitEmail, sendRejectionEmail, sendPasswordResetOtpEmail } from "../utils/emailService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,6 +15,7 @@ const adminsPath = path.resolve(__dirname, "../models/data/admins.json");
 const otpsPath = path.resolve(__dirname, "../models/data/otps.json");
 const approvalRequestsPath = path.resolve(__dirname, "../models/data/approvalRequests.json");
 const registerSessionsPath = path.resolve(__dirname, "../models/data/registerSessions.json");
+const jobGroupsPath = path.resolve(__dirname, "../models/data/jobgroups.json");
 
 export interface CompanyData {
   id: number;
@@ -31,6 +32,8 @@ export interface AdminData {
   username: string;
   email: string;
   passwordHash: string;
+  role?: "chief" | "admin" | string;
+  assignedJobGroups?: string[];
 }
 
 interface OtpEntry {
@@ -237,6 +240,37 @@ async function writeAdmins(admins: AdminData[]): Promise<void> {
   await fs.writeFile(adminsPath, JSON.stringify(admins, null, 2), "utf-8");
 }
 
+export interface JobGroupData {
+  id: number;
+  name: string;
+  companyId?: number | null;
+  adminId?: number | null;
+}
+
+// Helper: Read Job Groups
+async function readJobGroups(): Promise<JobGroupData[]> {
+  try {
+    const data = await fs.readFile(jobGroupsPath, "utf-8");
+    const parsed = JSON.parse(data);
+    if (Array.isArray(parsed) && parsed.length > 0 && typeof parsed[0] === "string") {
+      return parsed.map((name: string, idx: number) => ({
+        id: idx + 1,
+        name,
+        companyId: 1,
+        adminId: null,
+      }));
+    }
+    return parsed;
+  } catch (error) {
+    return [];
+  }
+}
+
+// Helper: Write Job Groups
+async function writeJobGroups(groups: JobGroupData[]): Promise<void> {
+  await fs.writeFile(jobGroupsPath, JSON.stringify(groups, null, 2), "utf-8");
+}
+
 // Helper: Read OTPs
 async function readOtps(): Promise<OtpEntry[]> {
   try {
@@ -350,10 +384,6 @@ export async function getAdmins(_req: Request, res: Response): Promise<void | Re
 export async function registerAdmin(req: Request, res: Response): Promise<void | Response> {
   try {
     const {
-      companyType,
-      companyId,
-      companyName,
-      phoneNumber,
       username,
       email,
       password,
@@ -379,7 +409,6 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
     }
 
     const admins = await readAdmins();
-    const companies = await readCompanies();
 
     const cleanUsername = String(username).trim().toLowerCase();
     const cleanEmail = String(email).trim().toLowerCase();
@@ -402,29 +431,6 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       return res.status(400).json({ message: "Email address is already registered under an existing admin account. Please log in or use a different email." });
     }
 
-    if (!companyName || !String(companyName).trim()) {
-      return res.status(400).json({ message: "Company name is required." });
-    }
-
-    const companyExists = companies.some(
-      (c) => c.name.toLowerCase().trim() === String(companyName).toLowerCase().trim()
-    );
-    if (companyExists) {
-      return res.status(400).json({ message: "Company name already exists. Please choose a different company name." });
-    }
-
-    if (phoneNumber && String(phoneNumber).trim()) {
-      const cleanPhone = String(phoneNumber).trim();
-      const phoneExists = companies.some((c) => {
-        const p1 = (c.phoneNumber || "").trim();
-        const p2 = (c.companyPhone || "").trim();
-        return p1 === cleanPhone || p2 === cleanPhone;
-      });
-      if (phoneExists) {
-        return res.status(400).json({ message: "Company phone number is already registered under another company." });
-      }
-    }
-
     // Verify that OTP verification has been completed for this email
     const otps = await readOtps();
     const verifiedOtp = otps.find(
@@ -441,25 +447,11 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       });
     }
 
-    // Generate companyId
-    const newCompanyId = companies.length > 0 ? Math.max(...companies.map((c) => c.id)) + 1 : 1;
-    const newCompany: CompanyData = {
-      id: newCompanyId,
-      name: String(companyName).trim(),
-      phoneNumber: phoneNumber ? String(phoneNumber).trim() : "",
-      companyPhone: phoneNumber ? String(phoneNumber).trim() : "",
-      logo: getLogoPathFromFile(req.file),
-    };
-
-    companies.push(newCompany);
-    await writeCompanies(companies);
-    const finalCompanyId = newCompanyId;
-
     // Generate adminId
     const newAdminId = admins.length > 0 ? Math.max(...admins.map((a) => a.id)) + 1 : 1;
     const newAdmin: AdminData = {
       id: newAdminId,
-      companyId: finalCompanyId,
+      companyId: 0,
       name: username,
       username,
       email,
@@ -878,7 +870,7 @@ export async function forgotPassword(req: Request, res: Response): Promise<void 
 
     // Send OTP email (with console fallback in dev mode if SMTP fails)
     try {
-      await sendOtpEmail(admin.email, otp);
+      await sendPasswordResetOtpEmail(admin.email, otp);
     } catch (emailErr: any) {
       console.warn("⚠️ SMTP email delivery failed, but OTP was saved. Use console OTP for testing.");
       return res.json({
@@ -1034,4 +1026,186 @@ export async function resetPassword(req: Request, res: Response): Promise<void |
 } catch (error) {
   return handleError(res, error);
 }
+}
+
+// ─── Job Groups Management & Admin Control Endpoints ──────────────────────────
+
+// GET /job-groups
+export async function getJobGroups(_req: Request, res: Response): Promise<void | Response> {
+  try {
+    const groups = await readJobGroups();
+    // Return group name strings for frontend compatibility
+    res.json(groups.map((g) => g.name));
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+// POST /job-groups
+export async function createJobGroup(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { name, companyId, adminId } = req.body;
+    if (!name || !String(name).trim()) {
+      return res.status(400).json({ message: "Job group name is required." });
+    }
+
+    const trimmedName = String(name).trim();
+    const groups = await readJobGroups();
+
+    // Check if group already exists (case-insensitive)
+    if (groups.some((g) => g.name.toLowerCase() === trimmedName.toLowerCase())) {
+      return res.status(400).json({ message: "Job group already exists." });
+    }
+
+    const newId = groups.length > 0 ? Math.max(...groups.map((g) => g.id || 0)) + 1 : 1;
+    const newGroup: JobGroupData = {
+      id: newId,
+      name: trimmedName,
+      companyId: companyId ? parseInt(String(companyId), 10) : 1,
+      adminId: adminId ? parseInt(String(adminId), 10) : null,
+    };
+
+    groups.push(newGroup);
+    await writeJobGroups(groups);
+
+    const groupNames = groups.map((g) => g.name);
+    res.status(201).json({ message: "Job group created successfully.", group: trimmedName, groups: groupNames });
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+// POST /admin-management/admins  (Chief Admin creates a normal Admin)
+export async function createAdminAccount(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { username, password, assignedJobGroups, email, name } = req.body;
+
+    if (!username || !password) {
+      return res.status(400).json({ message: "Username and password are required." });
+    }
+
+    const trimmedUsername = String(username).trim();
+    const admins = await readAdmins();
+
+    if (admins.some((a) => a.username.toLowerCase() === trimmedUsername.toLowerCase())) {
+      return res.status(400).json({ message: "Username is already taken." });
+    }
+
+    const newId = admins.length > 0 ? Math.max(...admins.map((a) => a.id)) + 1 : 1;
+    const newAdmin: AdminData = {
+      id: newId,
+      companyId: 1,
+      name: name || trimmedUsername,
+      username: trimmedUsername,
+      email: email || `${trimmedUsername.toLowerCase()}@company.com`,
+      passwordHash: String(password),
+      role: "admin",
+      assignedJobGroups: Array.isArray(assignedJobGroups) ? assignedJobGroups : [],
+    };
+
+    admins.push(newAdmin);
+    await writeAdmins(admins);
+
+    const { passwordHash, ...safeAdmin } = newAdmin;
+    res.status(201).json({
+      message: "Admin created successfully.",
+      admin: safeAdmin,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+// PUT /admin-management/admins/:id/job-groups
+export async function updateAdminJobGroups(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { id } = req.params;
+    const { assignedJobGroups } = req.body;
+    const adminId = parseInt(String(id), 10);
+
+    if (!Array.isArray(assignedJobGroups)) {
+      return res.status(400).json({ message: "assignedJobGroups must be an array of strings." });
+    }
+
+    const admins = await readAdmins();
+    const index = admins.findIndex((a) => a.id === adminId);
+    if (index === -1) {
+      return res.status(404).json({ message: "Admin not found." });
+    }
+
+    admins[index].assignedJobGroups = assignedJobGroups;
+    await writeAdmins(admins);
+
+    const { passwordHash, ...safeAdmin } = admins[index];
+    res.json({
+      message: "Admin job groups updated successfully.",
+      admin: safeAdmin,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+// PUT /admin-management/admins/:id/password
+export async function resetAdminPassword(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { id } = req.params;
+    const { newPassword } = req.body;
+    const adminId = parseInt(String(id), 10);
+
+    if (!newPassword || String(newPassword).length < 4) {
+      return res.status(400).json({ message: "Password must be at least 4 characters." });
+    }
+
+    const admins = await readAdmins();
+    const index = admins.findIndex((a) => a.id === adminId);
+    if (index === -1) {
+      return res.status(404).json({ message: "Admin not found." });
+    }
+
+    admins[index].passwordHash = String(newPassword);
+    await writeAdmins(admins);
+
+    res.json({
+      success: true,
+      message: `Password for ${admins[index].username} was successfully reset.`,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+// DELETE /admin-management/admins/:id
+export async function deleteAdmin(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { id } = req.params;
+    const adminId = parseInt(String(id), 10);
+
+    const admins = await readAdmins();
+    const index = admins.findIndex((a) => a.id === adminId);
+    if (index === -1) {
+      return res.status(404).json({ message: "Admin not found." });
+    }
+
+    const targetAdmin = admins[index];
+    if (targetAdmin.role === "chief" || targetAdmin.username?.toLowerCase() === "chiefadmin") {
+      return res.status(400).json({ message: "Cannot delete Chief Admin account." });
+    }
+
+    if (targetAdmin.assignedJobGroups && targetAdmin.assignedJobGroups.length > 0) {
+      return res.status(400).json({
+        message: "Cannot delete admin account with assigned job groups. Please unassign all job groups first.",
+      });
+    }
+
+    const deletedAdmin = admins.splice(index, 1)[0];
+    await writeAdmins(admins);
+
+    res.json({
+      success: true,
+      message: `Admin ${deletedAdmin.username} was successfully deleted.`,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
 }

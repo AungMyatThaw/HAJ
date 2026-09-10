@@ -663,18 +663,52 @@ export default function LoginPage() {
           {forgotStep === "reset" && (
             <>
               {resetSuccess ? (
-                <Box style={{ textAlign: "center" }}>
-                  <Alert color="green" title="Password Reset Successful!" mb={20} radius="md">
-                    Your password has been reset. You can now sign in with your new password.
-                  </Alert>
+                <Box style={{ textAlign: "center", padding: "8px 0 16px" }}>
+                  {/* Green circle checkmark */}
+                  <Box
+                    style={{
+                      width: 80,
+                      height: 80,
+                      borderRadius: "50%",
+                      border: "3px solid #16A34A",
+                      backgroundColor: "#F0FDF4",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      margin: "0 auto 20px",
+                    }}
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width={36}
+                      height={36}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#16A34A"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                  </Box>
+
+                  <Text fw={700} size="lg" c="#15803D" mb={8}>
+                    Password Reset Successful!
+                  </Text>
+                  <Text size="sm" c="dimmed" mb={24}>
+                    Your password has been updated successfully. You can now sign in with the new password.
+                  </Text>
+
                   <Button
                     onClick={resetAll}
                     fullWidth
-                    style={{ backgroundColor: "#16A34A" }}
+                    size="md"
+                    style={{ backgroundColor: "#16A34A", borderRadius: 8 }}
                     onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#15803D")}
                     onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#16A34A")}
                   >
-                    Return to Login
+                    Go to Login
                   </Button>
                 </Box>
               ) : (

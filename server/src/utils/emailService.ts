@@ -297,3 +297,73 @@ export async function sendRejectionEmail(toEmail: string): Promise<void> {
     // Non-critical: don't rethrow
   }
 }
+
+/**
+ * Sends a password reset OTP email (purple/violet theme — distinct from registration).
+ * @param toEmail  - recipient email
+ * @param otp      - 6-digit OTP code
+ */
+export async function sendPasswordResetOtpEmail(toEmail: string, otp: string): Promise<void> {
+  console.log(`\n========================================`);
+  console.log(`🔐 [PASSWORD RESET OTP] Target Email: ${toEmail}`);
+  console.log(`🔐 [PASSWORD RESET OTP] Code: ${otp}`);
+  console.log(`========================================\n`);
+
+  const mailOptions = {
+    from: `"JKT Recruit" <${process.env.EMAIL_FROM}>`,
+    to: toEmail,
+    subject: "JKT Recruit - Password Reset OTP Code",
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
+        <!-- Header: Purple/Violet theme — different from blue registration emails -->
+        <div style="background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%); padding: 32px 24px; text-align: center;">
+          <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">JKT Recruit</h1>
+          <p style="color: rgba(255,255,255,0.85); margin: 8px 0 0; font-size: 14px;">Password Reset — OTP Verification</p>
+        </div>
+
+        <!-- Body -->
+        <div style="padding: 32px 24px;">
+          <p style="color: #374151; font-size: 15px; margin: 0 0 8px;">
+            We received a request to <strong>reset the password</strong> for your account associated with
+            <a href="mailto:${toEmail}" style="color: #7C3AED;">${toEmail}</a>.
+          </p>
+          <p style="color: #374151; font-size: 14px; margin: 0 0 20px;">
+            Use the OTP code below to verify your identity and proceed with resetting your password.
+            This code is valid for <strong>48 hours</strong>.
+          </p>
+
+          <!-- OTP Box: Purple dashed border -->
+          <div style="background: #F5F3FF; border: 2px dashed #7C3AED; border-radius: 10px; padding: 24px; text-align: center; margin: 0 0 24px;">
+            <p style="color: #6B7280; font-size: 12px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 2px;">
+              Your Password Reset Code
+            </p>
+            <span style="font-size: 42px; font-weight: 900; color: #7C3AED; letter-spacing: 10px; font-family: monospace;">
+              ${otp}
+            </span>
+          </div>
+
+          <p style="color: #6B7280; font-size: 13px; margin: 0;">
+            If you did not request a password reset, please ignore this email — your account remains secure.
+          </p>
+        </div>
+
+        <!-- Footer -->
+        <div style="background: #F1F5F9; padding: 16px 24px; text-align: center; border-top: 1px solid #e2e8f0;">
+          <p style="color: #9CA3AF; font-size: 12px; margin: 0;">© ${new Date().getFullYear()} JKT Recruit. All rights reserved.</p>
+        </div>
+      </div>
+    `,
+  };
+
+  try {
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`✉️ Password reset OTP email successfully sent to ${toEmail}`);
+    console.log(`   Message ID: ${info.messageId}`);
+  } catch (error: any) {
+    console.error(`❌ Failed to send password reset OTP email to ${toEmail}:`, error.message);
+    if (error.code === "EAUTH") {
+      console.error(`👉 GMAIL AUTH ERROR: Please set a valid Gmail App Password in server/.env (EMAIL_PASS).`);
+    }
+    throw error;
+  }
+}

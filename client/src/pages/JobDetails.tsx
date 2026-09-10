@@ -27,6 +27,7 @@ import { IconMapPin, IconCurrencyDollar, IconPhone, IconX, IconChevronLeft, Icon
 
 // Import from types/job.ts
 import { JobDetail } from "../types/job";
+import ClientSiteHeader from "../components/ClientSiteHeader";
 
 function JobDetails() {
   const { id } = useParams<{ id: string }>();
@@ -78,59 +79,7 @@ function JobDetails() {
       footer={{ height: "auto" }}
       padding="md"
     >
-      {/* Header */}
-      <AppShell.Header withBorder>
-        <Container size="lg" h="100%">
-          <Group h="100%" justify="space-between">
-            <Group>
-              <Box component="span" className="badge-brand">
-                J
-              </Box>
-              <Text fw={800} size="xl" style={{ letterSpacing: "-0.5px" }}>
-                JobPortal
-              </Text>
-            </Group>
-            
-            <Group gap="xl" visibleFrom="sm">
-              <Anchor 
-                component="button" 
-                size="sm" 
-                underline="never"
-                className="nav-link"
-                onClick={() => navigate("/")}
-              >
-                Home
-              </Anchor>
-              <Anchor 
-                component="button" 
-                size="sm" 
-                underline="never"
-                className="nav-link"
-              >
-                About
-              </Anchor>
-              <Anchor 
-                component="button" 
-                size="sm" 
-                underline="never"
-                className="nav-link"
-              >
-                Companies
-              </Anchor>
-            </Group>
-
-            <Group gap="md">
-              <Button 
-                size="sm" 
-                className="btn-primary"
-                onClick={() => navigate("/")}
-              >
-                Browse Jobs
-              </Button>
-            </Group>
-          </Group>
-        </Container>
-      </AppShell.Header>
+      <ClientSiteHeader />
 
       {/* --- MAIN CONTENT --- */}
       <AppShell.Main bg="gray.0">
