@@ -430,6 +430,18 @@
     "body": "This is a test"
   },
   {
+    "id": 82,
+    "jobPostId": 31,
+    "jobPropertyKey": "title",
+    "body": "Doctors"
+  },
+  {
+    "id": 83,
+    "jobPostId": 31,
+    "jobPropertyKey": "description",
+    "body": "Hello"
+  },
+  {
     "id": 3,
     "jobPostId": 1,
     "jobPropertyKey": "Requirement",
@@ -455,5 +467,11 @@
     "jobPostId": 1,
     "jobPropertyKey": "Communication",
     "body": "Need a team work"
+  },
+  {
+    "id": 84,
+    "jobPostId": 31,
+    "jobPropertyKey": "Bonus",
+    "body": "Hi"
   }
 ]

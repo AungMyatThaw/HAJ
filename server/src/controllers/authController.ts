@@ -422,7 +422,6 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       email,
       password,
       confirmPassword,
-      
     } = req.body;
 
     // Validate Input fields
@@ -524,7 +523,7 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
     const newAdminId = admins.length > 0 ? Math.max(...admins.map((a) => a.id)) + 1 : 1;
     const newAdmin: AdminData = {
       id: newAdminId,
-      companyId: finalCompanyId,
+      companyId: companyId ? parseInt(String(companyId), 10) : null,
       name: username,
       username,
       email,

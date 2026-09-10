@@ -6,7 +6,12 @@
     "startDate": "2026-09-21",
     "endDate": "2026-10-03",
     "createdAt": "2026-06-01T09:00:00.000Z",
-    "images": []
+    "images": [
+      "/uploads/jobs/1/job-image-1789024478054-298647218.jpg",
+      "/uploads/jobs/1/job-image-1789024478066-216413891.avif",
+      "/uploads/jobs/1/job-image-1789024478076-42875224.jpg",
+      "/uploads/jobs/1/job-image-1789024478083-616709665.jpg"
+    ]
   },
   {
     "id": 2,
@@ -280,5 +285,19 @@
     "startDate": "2026-08-26",
     "endDate": "2026-08-27",
     "createdAt": "2026-08-26T06:08:07.498Z"
+  },
+  {
+    "id": 31,
+    "images": [
+      "/uploads/companies/1/company-image-1789012935291-617725233.jpg",
+      "/uploads/companies/1/company-image-1789022637620-330940907.png",
+      "/uploads/companies/1/company-image-1788924627152-890091458.jpg",
+      "/uploads/companies/1/company-image-1788924630775-802084974.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Engineering",
+    "startDate": "2026-09-10",
+    "endDate": "2026-09-24",
+    "createdAt": "2026-09-10T07:52:43.916Z"
   }
 ]

@@ -145,6 +145,11 @@ export async function updateJob(
     jobproperties.push(...kept, ...incoming);
   }
 
+  // Images (references to company gallery photos — no file ownership here)
+  if (data.images !== undefined) {
+    jp.images = data.images;
+  }
+
   // 3. Salary
   if (
     data.salaryMin !== undefined ||
@@ -196,6 +201,7 @@ export async function updateJob(
   }
 
   await Promise.all([
+    writeTable("jobposts", jobposts),
     writeTable("jobproperties", jobproperties),
     writeTable("jobsalaries", jobsalaries),
     writeTable("jobemploymenttypes", jobemploymenttypes),
@@ -283,6 +289,7 @@ export async function getJobs(includeInactive = false, companyId?: number): Prom
       title: titleRow?.body ?? null,
       description: descRow?.body ?? null,
       company: company?.name ?? null,
+      logo: company ?.logo ?? null,
       location: location?.address ?? null,
       jobGroup: jp.jobGroup ?? null,
       skillCategories,
@@ -492,6 +499,29 @@ export interface CreateJobPayload {
   }[];
 }
 
+export interface CreateJobPayload {
+  title: string;
+  company: string;
+  location: string;
+  type: string;
+  jobGroup: string;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  salaryType: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  images: string[];
+  properties: { jobPropertyKey: string; body: string} [];
+  skills: {
+    mode: "new" | "existing";
+    categoryId: number | null;
+    newKeyName: string;
+    existingKeyId: number | null;
+    importanceLevel: string;
+  }[];
+}
+
 export async function addJobImages(
   id: string | number,
   filePaths: string[]
@@ -603,7 +633,7 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     jobposts.length > 0 ? Math.max(...jobposts.map((j) => j.id)) + 1 : 1;
   const newJobPost: JobPostRow = {
     id: newJobId,
-    images: [],
+    images: data.images ?? [],
     companyId: companyRow.id,
     jobGroup: data.jobGroup,
     startDate: data.startDate,

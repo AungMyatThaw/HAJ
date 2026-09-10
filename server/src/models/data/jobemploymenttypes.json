@@ -118,5 +118,9 @@
   {
     "jobPostId": 30,
     "name": "Part-time"
+  },
+  {
+    "jobPostId": 31,
+    "name": "Full-time"
   }
 ]

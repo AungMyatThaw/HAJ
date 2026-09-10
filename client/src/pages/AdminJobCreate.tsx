@@ -16,11 +16,11 @@ import {
   SegmentedControl,
   Select,
   Loader,
-  FileInput
 } from "@mantine/core";
 import { useNavigate } from "react-router-dom";
 import { IconTrash, IconPlus, IconPhoto } from "@tabler/icons-react";
-import { useRequireAdmin  } from "../utils/adminCheck";
+import { useRequireAdmin } from "../utils/adminCheck";
+import CompanyImagePicker from "../components/CompanyImagePicker";
 
 interface SkillCategoryWithKeys {
   id: number;
@@ -124,9 +124,7 @@ function validateJobForm(values: JobFormValues): JobFormErrors {
 function AdminJobCreate() {
   const navigate = useNavigate();
   const currentAdmin = useRequireAdmin();
-  
 
-  // Today's date as YYYY-MM-DD, used as the floor for the date pickers
   const todayStr = new Date().toISOString().slice(0, 10);
 
   const [title, setTitle] = useState("");
@@ -144,7 +142,6 @@ function AdminJobCreate() {
   const [endDate, setEndDate] = useState("");
   const [properties, setProperties] = useState<PropertySection[]>([]);
   const [skills, setSkills] = useState<SkillEntry[]>([]);
-  const [imageFiles, setImageFiles] = useState<File[]>([]);
 
   const [skillCategories, setSkillCategories] = useState<SkillCategoryWithKeys[]>([]);
   const [loadingSkills, setLoadingSkills] = useState(true);
@@ -152,19 +149,21 @@ function AdminJobCreate() {
   const [errors, setErrors] = useState<JobFormErrors>({});
 
   const [companyName, setCompanyName] = useState<string>("");
-  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [companyImages, setCompanyImages] = useState<string[]>([]);
+  const [selectedImages, setSelectedImages] = useState<string[]>([]);
+  const [pickerOpened, setPickerOpened] = useState(false);
 
   useEffect(() => {
-    if(!currentAdmin?.companyId) return;
+    if (!currentAdmin?.companyId) return;
     fetch("http://localhost:5000/api/companies")
       .then((res) => res.json())
-      .then((data : { id: number; name: string } []) => {
+      .then((data: { id: number; name: string; images?: string[] }[]) => {
         const found = data.find((c) => c.id === currentAdmin.companyId);
         setCompanyName(found ? found.name : "");
+        setCompanyImages(found?.images ?? []);
       })
       .catch((err) => console.log(err));
   }, [currentAdmin]);
-  
 
   useEffect(() => {
     fetch("http://localhost:5000/api/jobs")
@@ -191,19 +190,6 @@ function AdminJobCreate() {
       .then((data: CompanyOption[]) => setCompanies(data))
       .catch((err) => console.log(err));
   }, []);
-
-  useEffect(() => {
-    const urls = imageFiles.map((file) => URL.createObjectURL(file));
-    setImagePreviews(urls);
-
-    return () => {
-      urls.forEach((url) => URL.revokeObjectURL(url));
-    }; 
-  }, [imageFiles]);
-
-  const removeImage = (index: number) => {
-    setImageFiles((prev) => prev.filter((_, i) => i !== index));
-  };
 
   const addProperty = () => {
     setProperties((prev) => [
@@ -287,7 +273,7 @@ function AdminJobCreate() {
     try {
       const payload = {
         title,
-        company : companyName,
+        company: companyName,
         location,
         type,
         jobGroup,
@@ -297,6 +283,7 @@ function AdminJobCreate() {
         salaryMax: salaryMax ?? null,
         salaryType,
         description,
+        images: selectedImages,
         properties: properties.map((p) => ({
           jobPropertyKey: p.jobPropertyKey,
           body: p.body,
@@ -321,23 +308,7 @@ function AdminJobCreate() {
       if (!res.ok) throw new Error("Create failed");
 
       const created = await res.json();
-
-      //Upload images 
-      if(imageFiles.length > 0){
-        const formData = new FormData();
-        imageFiles.forEach((file) => formData.append("images", file));
-
-        const imgRes = await fetch(`http://localhost:5000/api/jobs/${created.id}`,{
-          method: 'POST',
-          body: formData,
-        });
-
-        if(!imgRes.ok){
-          console.log("Image upload failed, job was still created.")
-        }
-
-      }
-      navigate("/admin/jobs", { state: { highlightId: created.id }});
+      navigate("/admin/jobs", { state: { highlightId: created.id } });
     } catch (err) {
       console.log(err);
     } finally {
@@ -379,11 +350,7 @@ function AdminJobCreate() {
                 error={errors.title}
                 required
               />
-              <TextInput
-                label="Company"
-                value={companyName || "Loading..."}
-                disabled
-              />
+              <TextInput label="Company" value={companyName || "Loading..."} disabled />
               <TextInput
                 label="Location"
                 value={location}
@@ -471,7 +438,6 @@ function AdminJobCreate() {
                   onChange={(e) => {
                     const val = e.currentTarget.value;
                     setStartDate(val);
-                    // If end date is now before the new start date, clear it so the admin re-picks
                     if (endDate && endDate < val) setEndDate("");
                     if (errors.startDate) setErrors({ ...errors, startDate: null });
                   }}
@@ -485,7 +451,7 @@ function AdminJobCreate() {
                   min={startDate || todayStr}
                   onChange={(e) => {
                     setEndDate(e.currentTarget.value);
-                     if (errors.endDate) setErrors({ ...errors, endDate: null });
+                    if (errors.endDate) setErrors({ ...errors, endDate: null });
                   }}
                   error={errors.endDate}
                   required
@@ -528,25 +494,19 @@ function AdminJobCreate() {
                 required
               />
 
-                            <Stack gap="xs">
-                <FileInput
-                  label="Job Images"
-                  placeholder="Upload up to 6 photos"
-                  leftSection={<IconPhoto size={16} />}
-                  multiple
-                  accept="image/*"
-                  value={imageFiles}
-                  onChange={(files: File[]) => setImageFiles((files ?? []).slice(0, 6))}
-                  clearable
-                />
+              <Stack gap="xs">
+                <Text size="sm" fw={500}>Job Images</Text>
+                <Text size="xs" c="dimmed">
+                  Choose photos from your company gallery to feature on this job post.
+                </Text>
 
-                {imagePreviews.length > 0 && (
+                {selectedImages.length > 0 && (
                   <Group gap="sm" wrap="wrap">
-                    {imagePreviews.map((url, index) => (
-                      <div key={url} style={{ position: "relative" }}>
+                    {selectedImages.map((img) => (
+                      <div key={img} style={{ position: "relative" }}>
                         <img
-                          src={url}
-                          alt={`preview-${index}`}
+                          src={`http://localhost:5000${img}`}
+                          alt="selected"
                           style={{
                             width: 100,
                             height: 100,
@@ -561,7 +521,9 @@ function AdminJobCreate() {
                           variant="filled"
                           radius="xl"
                           style={{ position: "absolute", top: -6, right: -6 }}
-                          onClick={() => removeImage(index)}
+                          onClick={() =>
+                            setSelectedImages((prev) => prev.filter((i) => i !== img))
+                          }
                         >
                           <IconTrash size={12} />
                         </ActionIcon>
@@ -569,7 +531,28 @@ function AdminJobCreate() {
                     ))}
                   </Group>
                 )}
+
+                <Button
+                  variant="light"
+                  color="green"
+                  leftSection={<IconPhoto size={16} />}
+                  onClick={() => setPickerOpened(true)}
+                  disabled={selectedImages.length >= 6}
+                  style={{ alignSelf: "flex-start" }}
+                >
+                  {selectedImages.length >= 6
+                    ? "Maximum 6 photos selected"
+                    : "Choose from Company Photos"}
+                </Button>
               </Stack>
+
+              <CompanyImagePicker
+                opened={pickerOpened}
+                onClose={() => setPickerOpened(false)}
+                images={companyImages}
+                initialSelected={selectedImages}
+                onConfirm={(selected) => setSelectedImages(selected)}
+              />
             </Stack>
           </Paper>
 
@@ -637,7 +620,6 @@ function AdminJobCreate() {
                         </ActionIcon>
                       </Group>
 
-                      {/* Category row — label + inline toggle */}
                       <Group justify="space-between" align="center" mb={4}>
                         <Text size="sm" fw={500}>Category</Text>
                         <SegmentedControl
@@ -681,7 +663,6 @@ function AdminJobCreate() {
                         />
                       )}
 
-                      {/* Skill row — label + inline toggle */}
                       <Group justify="space-between" align="center" mb={4}>
                         <Text size="sm" fw={500}>Skill</Text>
                         <SegmentedControl

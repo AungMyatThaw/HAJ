@@ -13,6 +13,45 @@
     "name": "jack",
     "username": "jack",
     "email": "hel22222lo@gmail.com",
-    "passwordHash": "12345678"
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Human Resources",
+      "Accounting & Finance",
+      "Marketing"
+    ]
+  },
+  {
+    "id": 3,
+    "companyId": 1,
+    "name": "chiefAdmin",
+    "username": "chiefAdmin",
+    "email": "mikkixmtk@gmail.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 4,
+    "companyId": 1,
+    "name": "ohioadmin001",
+    "username": "ohioadmin001",
+    "email": "ohio@example.com",
+    "passwordHash": "98765432",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Engineering",
+      "IT"
+    ]
+  },
+  {
+    "id": 5,
+    "companyId": 1,
+    "name": "Admin003",
+    "username": "Admin003",
+    "email": "admin003@company.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
   }
 ]

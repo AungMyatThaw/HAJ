@@ -178,5 +178,11 @@
     "salaryMin": 200,
     "salaryMax": 300,
     "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 31,
+    "salaryMin": 3,
+    "salaryMax": 4,
+    "salaryType": "Monthly"
   }
 ]
