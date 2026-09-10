@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Box,
   Container,
@@ -11,24 +12,23 @@ import {
   Paper,
   ActionIcon,
   Loader,
-  Divider,
+  Stack,
+  Badge,
+  Anchor,
 } from "@mantine/core";
+import {
+  IconX,
+  IconChevronLeft,
+  IconChevronRight,
+  IconMapPin,
+  IconExternalLink,
+  IconPhoto,
+} from "@tabler/icons-react";
+import { useRequireAdmin, isChiefAdminUser } from "../utils/adminCheck";
 import AdminSiteHeader from "../components/AdminSiteHeader";
-import { IconX, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
-import { useRequireAdmin } from "../utils/adminCheck";
-
-interface LocationRow {
-  id: number;
-  companyId: number;
-  title: string;
-  address: string;
-  postalCodes: string;
-  country: string;
-  latitude: number;
-  longitude: number;
-  createdAt: string;
-  updatedAt: string;
-}
+import AdminTabs from "../components/AdminTabs";
+import CompanyEditModal from "../components/companyEditModal";
+import { useDisclosure } from "@mantine/hooks";
 
 interface CompanyDetail {
   id: number;
@@ -37,224 +37,371 @@ interface CompanyDetail {
   companyPhone?: string;
   phoneNumber?: string;
   images: string[];
-  locations: LocationRow[];
+  locations: any[];
 }
 
-const MAX_VISIBLE_IMAGES = 5;
+const MAX_VISIBLE_IMAGES = 6;
 
 export default function CompanyProfile() {
+  const navigate = useNavigate();
   const admin = useRequireAdmin();
+  const isChief = isChiefAdminUser(admin);
+
   const [company, setCompany] = useState<CompanyDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [editOpened, { open: openEdit, close: closeEdit }] = useDisclosure(false);
 
   useEffect(() => {
-    if (!admin) return; // still resolving auth / redirecting
+    if (!admin) return;
 
-    if (!admin.companyId) {
-      setError("No company linked to this admin account.");
-      setLoading(false);
+    // Normal admins cannot access or edit company profile
+    if (!isChiefAdminUser(admin)) {
+      navigate("/dashboard");
       return;
     }
 
-    const companyId = admin.companyId; // captured so the closure below isn't left with a nullable reference
+    // Default to company 1 for chief admin if companyId is 0 or unset
+    const companyId = (admin.companyId && admin.companyId > 0) ? admin.companyId : 1;
 
-    async function fetchCompany() {
+    let isMounted = true;
+    const fetchCompany = async () => {
       try {
         setLoading(true);
+        setError(null);
+
         const res = await fetch(`http://localhost:5000/api/companies/${companyId}`);
         if (!res.ok) throw new Error("Failed to load company profile.");
+
         const data = await res.json();
-        setCompany(data);
+        if (!isMounted) return;
+        setCompany({
+          ...data,
+          images: Array.isArray(data.images) ? data.images : [],
+          locations: Array.isArray(data.locations) ? data.locations : [],
+        });
       } catch (err) {
+        if (!isMounted) return;
         setError(err instanceof Error ? err.message : "Something went wrong.");
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
-    }
+    };
+
     fetchCompany();
-  }, [admin]);
+    return () => {
+      isMounted = false;
+    };
+  }, [admin?.id, admin?.username, navigate]);
 
-  // if (loading) {
-  //   return (
-  //     <Container py="xl">
-  //       <Group justify="center">
-  //         <Loader />
-  //       </Group>
-  //     </Container>
-  //   );
-  // }
-
-  if (error || !company) {
+  if (loading || !admin) {
     return (
       <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
         <AdminSiteHeader />
-        <Container py="xl">
-          <Text c="red">{error ?? "Company not found."}</Text>
+        <Container size="xl" py="xl">
+          {isChief && <AdminTabs />}
+          <Group justify="center" py="xl">
+            <Loader color="green" size="lg" />
+          </Group>
         </Container>
       </Box>
     );
   }
 
-  const images = company.images ?? [];
+  if (error || !company) {
+    return (
+      <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
+        <AdminSiteHeader />
+        <Container size="xl" py="xl">
+          {isChief && <AdminTabs />}
+          <Text c="red" ta="center" py="xl">
+            {error || "Company not found."}
+          </Text>
+        </Container>
+      </Box>
+    );
+  }
+
+  const logoUrl = company.logo
+    ? company.logo.startsWith("http")
+      ? company.logo
+      : `http://localhost:5000${company.logo}`
+    : null;
+
+  const images = company.images || [];
+  const locations = company.locations || [];
   const visibleImages = images.slice(0, MAX_VISIBLE_IMAGES);
   const overflowCount = images.length - MAX_VISIBLE_IMAGES;
 
   return (
     <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
       <AdminSiteHeader />
-      <Container size="xl" py="xl">
-      <Group justify="space-between" mb="lg">
-        <Title order={4}>Company Profile</Title>
-        <Button variant="default">Edit Company Profile</Button>
-      </Group>
 
-      <Avatar src={company.logo || undefined} radius="md" size={80} mb="md" />
+      <Container size="xl" py="lg">
+        {isChief && <AdminTabs />}
 
-      <Text fw={600}>{company.name}</Text>
-      <Text size="sm" c="dimmed" mb="md">
-        Company Phone Number : {company.companyPhone || company.phoneNumber || "-"}
-      </Text>
+        {/* Company Header Card */}
+        <Paper withBorder p="xl" radius="md" mb="lg">
+          <Group justify="space-between" align="center">
+            <Group gap="md">
+              {logoUrl ? (
+                <Avatar src={logoUrl} alt={company.name} size={64} radius="md" />
+              ) : (
+                <Avatar color="green" radius="md" size={64}>
+                  {company.name?.[0]?.toUpperCase() || "C"}
+                </Avatar>
+              )}
+              <Box>
+                <Title order={2} style={{ color: "#16A34A" }}>
+                  {company.name}
+                </Title>
+                <Text size="sm" c="dimmed">
+                  Phone: {company.phoneNumber || company.companyPhone || "N/A"}
+                </Text>
+              </Box>
+            </Group>
+            {isChief && (
+              <Button variant="outline" color="green" onClick={openEdit}>
+                Edit Company Information
+              </Button>
+            )}
+          </Group>
+        </Paper>
 
-      <Text fw={600} mb="xs">
-        Location
-      </Text>
-      {company.locations.length === 0 && (
-        <Text size="sm" c="dimmed" mb="md">
-          No locations added yet.
-        </Text>
-      )}
-      {company.locations.map((loc, i) => (
-        <Box key={loc.id} mb="md">
-          <Text size="sm">Location Name : {loc.title}</Text>
-          <Text size="sm">Latitude : {loc.latitude}</Text>
-          <Text size="sm">Longitude : {loc.longitude}</Text>
-          {i < company.locations.length - 1 && <Divider mt="sm" />}
-        </Box>
-      ))}
+        {/* Branch Locations Section */}
+        <Paper withBorder p="xl" radius="md" mb="lg">
+          <Group justify="space-between" align="center" mb="md">
+            <Group gap="xs">
+              <IconMapPin size={22} color="#16A34A" />
+              <Title order={4}>Branch Locations</Title>
+              <Badge color="green" variant="light" size="sm">
+                {locations.length} {locations.length === 1 ? "Branch" : "Branches"}
+              </Badge>
+            </Group>
+            {isChief && (
+              <Button variant="subtle" size="xs" onClick={openEdit}>
+                Manage Branches
+              </Button>
+            )}
+          </Group>
 
-      <Text fw={600} mt="lg" mb="xs">
-        Company Images
-      </Text>
+          {locations.length === 0 ? (
+            <Stack align="center" py="md" gap="xs">
+              <Text size="sm" c="dimmed">
+                No branch locations registered yet.
+              </Text>
+              {isChief && (
+                <Button variant="light" color="green" size="xs" onClick={openEdit}>
+                  + Add Branch Location
+                </Button>
+              )}
+            </Stack>
+          ) : (
+            <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+              {locations.map((loc: any, index: number) => (
+                <Paper
+                  key={`branch-${loc.id || index}-${index}`}
+                  withBorder
+                  p="md"
+                  radius="md"
+                  style={{ backgroundColor: "var(--mantine-color-gray-0)" }}
+                >
+                  <Stack gap="xs">
+                    <Group justify="space-between" align="center">
+                      <Group gap="xs">
+                        <Badge variant="filled" color="green" size="sm">
+                          {loc.title || `Branch ${index + 1}`}
+                        </Badge>
+                        {loc.country && (
+                          <Badge variant="outline" color="gray" size="xs">
+                            {loc.country}
+                          </Badge>
+                        )}
+                      </Group>
+                      {Number(loc.latitude) !== 0 && Number(loc.longitude) !== 0 && (
+                        <Anchor
+                          href={`https://www.google.com/maps?q=${loc.latitude},${loc.longitude}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          size="xs"
+                          c="green"
+                          style={{ display: "flex", alignItems: "center", gap: 4 }}
+                        >
+                          View Map <IconExternalLink size={12} />
+                        </Anchor>
+                      )}
+                    </Group>
 
-      {images.length === 0 && (
-        <Text size="sm" c="dimmed">
-          No images uploaded yet.
-        </Text>
-      )}
+                    <Text size="sm" fw={500} c="dark.7">
+                      {loc.address || "No address specified"}
+                    </Text>
 
-      {images.length > 0 && (
-        <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
-          {visibleImages.map((img, index) => {
-            const isLastTile = index === visibleImages.length - 1;
-            const showOverflow = isLastTile && overflowCount > 0;
-            return (
-              <Paper
-                key={img}
-                withBorder
-                radius="md"
-                style={{
-                  position: "relative",
-                  cursor: "pointer",
-                  overflow: "hidden",
-                  aspectRatio: "1 / 1",
-                }}
-                onClick={() => setLightboxIndex(index)}
-              >
-                <img
-                  src={`http://localhost:5000${img}`}
-                  alt={`Company photo ${index + 1}`}
-                  style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                />
-                {showOverflow && (
-                  <Box
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      backgroundColor: "rgba(0,0,0,0.55)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      color: "white",
-                      fontWeight: 700,
-                      fontSize: 16,
-                    }}
+                    <Group gap="xs" mt={4} wrap="wrap">
+                      {loc.postalCodes && (
+                        <Text size="xs" c="dimmed">
+                          Postal Code: <span style={{ fontWeight: 600 }}>{loc.postalCodes}</span>
+                        </Text>
+                      )}
+                      {Number(loc.latitude) !== 0 && Number(loc.longitude) !== 0 && (
+                        <>
+                          {loc.postalCodes && <Text size="xs" c="dimmed">•</Text>}
+                          <Text size="xs" c="dimmed">
+                            Coordinates: {Number(loc.latitude).toFixed(4)}, {Number(loc.longitude).toFixed(4)}
+                          </Text>
+                        </>
+                      )}
+                    </Group>
+                  </Stack>
+                </Paper>
+              ))}
+            </SimpleGrid>
+          )}
+        </Paper>
+
+        {/* Company Images Section */}
+        <Paper withBorder p="xl" radius="md" mb="lg">
+          <Group justify="space-between" align="center" mb="md">
+            <Group gap="xs">
+              <IconPhoto size={22} color="#16A34A" />
+              <Title order={4}>Company Images</Title>
+              <Badge color="green" variant="light" size="sm">
+                {images.length} {images.length === 1 ? "Photo" : "Photos"}
+              </Badge>
+            </Group>
+            {isChief && (
+              <Button variant="subtle" size="xs" onClick={openEdit}>
+                Manage Photos
+              </Button>
+            )}
+          </Group>
+
+          {images.length === 0 && (
+            <Text size="sm" c="dimmed">No images uploaded yet.</Text>
+          )}
+
+          {images.length > 0 && (
+            <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="sm">
+              {visibleImages.map((img: string, index: number) => {
+                const isLastTile = index === visibleImages.length - 1;
+                const showOverflow = isLastTile && overflowCount > 0;
+                return (
+                  <Paper
+                    key={img}
+                    withBorder
+                    radius="md"
+                    style={{ position: "relative", cursor: "pointer", overflow: "hidden", aspectRatio: "1 / 1" }}
+                    onClick={() => setLightboxIndex(index)}
                   >
-                    +{overflowCount}
-                  </Box>
-                )}
-              </Paper>
-            );
-          })}
-        </SimpleGrid>
-      )}
+                    <img
+                      src={`http://localhost:5000${img}`}
+                      alt={`Company photo ${index + 1}`}
+                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                    />
+                    {showOverflow && (
+                      <Box
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          backgroundColor: "rgba(0,0,0,0.55)",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "white",
+                          fontWeight: 700,
+                          fontSize: 16,
+                        }}
+                      >
+                        +{overflowCount}
+                      </Box>
+                    )}
+                  </Paper>
+                );
+              })}
+            </SimpleGrid>
+          )}
+        </Paper>
 
-      {lightboxIndex !== null && (
-        <Box
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0,0,0,0.9)",
-            zIndex: 1000,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-          onClick={() => setLightboxIndex(null)}
-        >
-          <ActionIcon
-            variant="subtle"
-            color="gray.0"
-            size="xl"
-            style={{ position: "absolute", top: 20, right: 20, zIndex: 2 }}
-            onClick={(e) => {
-              e.stopPropagation();
-              setLightboxIndex(null);
+        {lightboxIndex !== null && images.length > 0 && (
+          <Box
+            style={{
+              position: "fixed",
+              inset: 0,
+              backgroundColor: "rgba(0,0,0,0.9)",
+              zIndex: 1000,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
+            onClick={() => setLightboxIndex(null)}
           >
-            <IconX size={28} />
-          </ActionIcon>
+            <ActionIcon
+              variant="subtle"
+              color="gray.0"
+              size="xl"
+              style={{ position: "absolute", top: 20, right: 20, zIndex: 2 }}
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIndex(null);
+              }}
+            >
+              <IconX size={28} />
+            </ActionIcon>
 
-          <ActionIcon
-            variant="subtle"
-            color="gray.0"
-            size="xl"
-            style={{ position: "absolute", left: 20, top: "50%", transform: "translateY(-50%)", zIndex: 2 }}
-            onClick={(e) => {
-              e.stopPropagation();
-              setLightboxIndex((prev) => (prev !== null ? (prev - 1 + images.length) % images.length : prev));
-            }}
-          >
-            <IconChevronLeft size={32} />
-          </ActionIcon>
+            <ActionIcon
+              variant="subtle"
+              color="gray.0"
+              size="xl"
+              style={{ position: "absolute", left: 20, top: "50%", transform: "translateY(-50%)", zIndex: 2 }}
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIndex((prev) => (prev !== null ? (prev - 1 + images.length) % images.length : prev));
+              }}
+            >
+              <IconChevronLeft size={32} />
+            </ActionIcon>
 
-          <ActionIcon
-            variant="subtle"
-            color="gray.0"
-            size="xl"
-            style={{ position: "absolute", right: 20, top: "50%", transform: "translateY(-50%)", zIndex: 2 }}
-            onClick={(e) => {
-              e.stopPropagation();
-              setLightboxIndex((prev) => (prev !== null ? (prev + 1) % images.length : prev));
-            }}
-          >
-            <IconChevronRight size={32} />
-          </ActionIcon>
+            <ActionIcon
+              variant="subtle"
+              color="gray.0"
+              size="xl"
+              style={{ position: "absolute", right: 20, top: "50%", transform: "translateY(-50%)", zIndex: 2 }}
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIndex((prev) => (prev !== null ? (prev + 1) % images.length : prev));
+              }}
+            >
+              <IconChevronRight size={32} />
+            </ActionIcon>
 
-          <img
-            src={`http://localhost:5000${images[lightboxIndex]}`}
-            alt={`Company photo ${lightboxIndex + 1}`}
-            style={{ maxWidth: "85%", maxHeight: "85%", objectFit: "contain" }}
-            onClick={(e) => e.stopPropagation()}
+            <img
+              src={`http://localhost:5000${images[lightboxIndex]}`}
+              alt={`Company photo ${lightboxIndex + 1}`}
+              style={{ maxWidth: "85%", maxHeight: "85%", objectFit: "contain" }}
+              onClick={(e) => e.stopPropagation()}
+            />
+
+            <Text style={{ position: "absolute", bottom: 20, color: "white" }} size="sm">
+              {lightboxIndex + 1} / {images.length}
+            </Text>
+          </Box>
+        )}
+
+        {isChief && (
+          <CompanyEditModal
+            opened={editOpened}
+            onClose={closeEdit}
+            company={company}
+            onSaved={(updated: any) =>
+              setCompany({
+                ...updated,
+                images: Array.isArray(updated.images) ? updated.images : [],
+                locations: Array.isArray(updated.locations) ? updated.locations : [],
+              })
+            }
           />
-
-          <Text style={{ position: "absolute", bottom: 20, color: "white" }} size="sm">
-            {lightboxIndex + 1} / {images.length}
-          </Text>
-        </Box>
-      )}
-    </Container>
+        )}
+      </Container>
     </Box>
   );
 }

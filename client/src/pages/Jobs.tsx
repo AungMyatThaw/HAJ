@@ -86,7 +86,10 @@ function Jobs() {
     const set = new Set<string>();
     jobs.forEach((job) => {
       if (job.company) set.add(job.company);
+
     });
+
+
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [jobs]);
 
@@ -138,11 +141,11 @@ function Jobs() {
   };
 
   const filteredJobs = useMemo(() => {
-    const q = search.trim().toLowerCase();
     return jobs.filter((job) => {
-      const title = (job.title ?? "").toLowerCase().trim();
-      const matchesSearch =
-        !q || title.startsWith(q) || title.split(/\s+/).some((w) => w.startsWith(q));
+      const title = job.title ?? "";
+      const matchesSearch = title
+        .toLowerCase()
+        .includes(search.trim().toLowerCase());
       const matchesGroup = !activeGroup || job.jobGroup === activeGroup;
       const matchesCategory =
         !activeCategory || (job.skillCategories ?? []).includes(activeCategory);
@@ -545,7 +548,7 @@ function Jobs() {
                       {job.type || "Not specified"}
                     </Badge>
                     <Avatar
-                      src={job.logo ?? undefined}
+                      src={job.logo || undefined}
                       alt={job.company ?? "Company"}
                       radius="md"
                       size="md"

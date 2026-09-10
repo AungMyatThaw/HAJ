@@ -10,10 +10,11 @@ import applicantRoutes from "./routes/applicantRoutes.js";
 import { imagesDir, cvsDir } from "./middleware/uploadMiddleware.js";
 import skillRoutes from "./routes/skillRoutes.js";
 import companyRoutes from "./routes/companyRoutes.js";
+import geocodeRoutes from "./routes/geocodeRoutes.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
-
+app.get("/proof-of-life", (_req, res) => res.json({ alive: Date.now() }));
 app.use(cors());
 
 app.use(express.json());
@@ -27,7 +28,7 @@ app.use("/api/applications", applicantRoutes);
 app.use("/api/applicants", applicantRoutes);
 app.use("/api", authRoutes);
 app.use("/api/companies", companyRoutes);
-
+app.use("/api/geocode", geocodeRoutes);
 app.get("/test", (_req: Request, res: Response) => {
   res.json({ cors: "working" });
 });

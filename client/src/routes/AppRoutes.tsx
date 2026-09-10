@@ -1,7 +1,7 @@
 import {
-    BrowserRouter,
-    Routes,
-    Route
+  BrowserRouter,
+  Routes,
+  Route,
 } from "react-router-dom";
 
 import Home from "../pages/Home";
@@ -16,66 +16,76 @@ import AdminJobs from "../pages/AdminJobs";
 import AdminJobDetails from "../pages/AdminJobDetails";
 import AdminJobCreate from "../pages/AdminJobCreate";
 import CompanyProfile from "../pages/companyProfile";
-function AppRoutes(){
+import CompanyCreate from "../pages/CompanyCreate";
+import ManageAdminsPage from "../pages/ManageAdminsPage";
 
-    return (
-        <BrowserRouter>
-
-            <Routes>
-                <Route
-                    path="/Home"
-                    element={<div className="main-scaled"><Home /> </div>}
-                />
-
-                <Route 
-                    path="/"
-                    element={<div className="main-scaled"><Jobs /></div>}
-                />
-                <Route 
-                    path="/jobs/:id"
-                    element={<div className="main-scaled"><JobDetails /></div>}
-                />
-                <Route
-                    path="/jobs/:id/apply"
-                    element={<div className="main-scaled"><ApplyJob /></div>}
-                />
-                <Route 
-                    path="/login"
-                    element={<LoginPage />}
-                />
-                <Route 
-                    path="/register"
-                    element={<RegisterPage />}
-                />
-                <Route 
-                    path="/dashboard"
-                    element={<DashboardPage />}
-                />
-                <Route 
-                    path="/admin/jobs/:jobId/applicants"
-                    element={<ApplicantsPage />}
-                />
-                <Route 
-                    path="/admin/jobs"
-                    element={<AdminJobs />}
-                />
-                <Route 
-                    path="/admin/jobs/:id/edit"
-                    element={<AdminJobDetails />}
-                />
-                <Route
-                    path="/admin/jobs/new"
-                    element={<AdminJobCreate/>}
-                />
-                <Route
-                    path="/admin/company-profile"
-                    element = {<CompanyProfile/>}
-                />
-
-            </Routes>
-
-        </BrowserRouter>
-    );
+function AppRoutes() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route
+          path="/Home"
+          element={<div className="main-scaled"><Home /> </div>}
+        />
+        <Route
+          path="/"
+          element={<div className="main-scaled"><Jobs /></div>}
+        />
+        <Route
+          path="/jobs/:id"
+          element={<div className="main-scaled"><JobDetails /></div>}
+        />
+        <Route
+          path="/jobs/:id/apply"
+          element={<div className="main-scaled"><ApplyJob /></div>}
+        />
+        <Route
+          path="/login"
+          element={<LoginPage />}
+        />
+        <Route
+          path="/register"
+          element={<RegisterPage />}
+        />
+        <Route
+          path="/dashboard"
+          element={<DashboardPage />}
+        />
+        <Route
+          path="/admin/manage-admins"
+          element={<ManageAdminsPage />}
+        />
+        <Route
+          path="/admin/jobs/:jobId/applicants"
+          element={<ApplicantsPage />}
+        />
+        <Route
+          path="/admin/jobs"
+          element={<AdminJobs />}
+        />
+        <Route
+          path="/admin/jobs/:id/edit"
+          element={<AdminJobDetails />}
+        />
+        <Route
+          path="/admin/jobs/new"
+          element={<AdminJobCreate />}
+        />
+        <Route
+          path="/admin/company-profile"
+          element={<CompanyProfile />}
+        />
+        <Route
+          path="/admin/company/new"
+          element={<CompanyCreate />}
+        />
+        <Route
+          path="/admin/company-create"
+          element={<CompanyCreate />}
+        />
+      </Routes>
+    </BrowserRouter>
+  );
 }
 
 export default AppRoutes;

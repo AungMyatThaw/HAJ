@@ -2,11 +2,23 @@
   {
     "id": 1,
     "name": "Tech Innovator",
-    "logo": "/images/company-logo-1784887031191.jpg",
+    "logo": "/images/company-logo-1788861799527.jpg",
     "companyPhone": "123-456-7890",
     "phoneNumber": "123-456-7890",
     "images": [
-      "/uploads/companies/1/company-image-1788514180136-457563329.jpg"
+      "/uploads/companies/1/company-image-1788514180136-457563329.jpg",
+      "/uploads/companies/1/bridge.jpg",
+      "/uploads/companies/1/green.webp",
+      "/uploads/companies/1/shows.avif",
+      "/uploads/companies/1/farm.avif",
+      "/uploads/companies/1/tree.jpg",
+      "/uploads/companies/1/lake.jpg",
+      "/uploads/companies/1/company-image-1788924620103-952493356.jpg",
+      "/uploads/companies/1/company-image-1788924623602-265540851.jpg",
+      "/uploads/companies/1/company-image-1788924627152-890091458.jpg",
+      "/uploads/companies/1/company-image-1788924630775-802084974.jpg",
+      "/uploads/companies/1/company-image-1789012935291-617725233.jpg",
+      "/uploads/companies/1/company-image-1789022637620-330940907.png"
     ]
   },
   {
