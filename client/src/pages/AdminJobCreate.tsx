@@ -20,7 +20,8 @@ import {
 } from "@mantine/core";
 import { useNavigate } from "react-router-dom";
 import { IconTrash, IconPlus, IconPhoto } from "@tabler/icons-react";
-import { useRequireAdmin  } from "../utils/adminCheck";
+import { useRequireAdmin, isChiefAdminUser } from "../utils/adminCheck";
+import { getJobGroups } from "../services/authService";
 
 interface SkillCategoryWithKeys {
   id: number;
@@ -129,6 +130,11 @@ function AdminJobCreate() {
   // Today's date as YYYY-MM-DD, used as the floor for the date pickers
   const todayStr = new Date().toISOString().slice(0, 10);
 
+  const isChief = useMemo(() => {
+    if (!currentAdmin) return false;
+    return isChiefAdminUser(currentAdmin) || currentAdmin.companyId === 0;
+  }, [currentAdmin]);
+
   const [title, setTitle] = useState("");
   const [company, setCompany] = useState("");
   const [location, setLocation] = useState("");
@@ -153,6 +159,7 @@ function AdminJobCreate() {
 
   const [companyName, setCompanyName] = useState<string>("");
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [dbJobGroups, setDbJobGroups] = useState<string[]>([]);
 
   useEffect(() => {
     if(!currentAdmin?.companyId) return;
@@ -162,6 +169,10 @@ function AdminJobCreate() {
         const found = data.find((c) => c.id === currentAdmin.companyId);
         setCompanyName(found ? found.name : "");
       })
+      .catch((err) => console.log(err));
+
+    getJobGroups(currentAdmin.companyId)
+      .then((groups) => setDbJobGroups(groups))
       .catch((err) => console.log(err));
   }, [currentAdmin]);
   
@@ -250,6 +261,7 @@ function AdminJobCreate() {
 
   const companyJobGroups = useMemo(() => {
     const set = new Set<string>();
+    dbJobGroups.forEach((g) => set.add(g));
     allJobs.forEach((j) => {
       if (
         j.jobGroup &&
@@ -259,8 +271,13 @@ function AdminJobCreate() {
         set.add(j.jobGroup);
       }
     });
-    return Array.from(set).sort();
-  }, [allJobs, companyName]);
+
+    const all = Array.from(set).sort();
+    if (!isChief && currentAdmin?.assignedJobGroups && currentAdmin.assignedJobGroups.length > 0) {
+      return all.filter((g) => currentAdmin.assignedJobGroups!.includes(g));
+    }
+    return all;
+  }, [dbJobGroups, allJobs, companyName, currentAdmin, isChief]);
 
   const handleSave = async () => {
     const clientErrors = validateJobForm({
@@ -407,47 +424,63 @@ function AdminJobCreate() {
                 required
               />
 
-              <Stack gap={4}>
-                <Group justify="space-between">
-                  <Text size="sm" fw={500}>Job Group</Text>
-                  <SegmentedControl
-                    size="xs"
-                    value={jobGroupMode}
-                    onChange={(val) => {
-                      setJobGroupMode(val as "existing" | "new");
-                      setJobGroup("");
-                      if (errors.jobGroup) setErrors({ ...errors, jobGroup: null });
-                    }}
-                    data={[
-                      { label: "Existing", value: "existing" },
-                      { label: "New", value: "new" },
-                    ]}
-                  />
-                </Group>
-                {jobGroupMode === "existing" ? (
-                  <Select
-                    placeholder={companyJobGroups.length ? "Select group" : "No groups yet for this company"}
-                    data={companyJobGroups}
-                    value={jobGroup || null}
-                    onChange={(val) => {
-                      setJobGroup(val ?? "");
-                      if (errors.jobGroup) setErrors({ ...errors, jobGroup: null });
-                    }}
-                    disabled={companyJobGroups.length === 0}
-                    error={errors.jobGroup}
-                  />
-                ) : (
-                  <TextInput
-                    placeholder="e.g. IT, Driver, Office"
-                    value={jobGroup}
-                    onChange={(e) => {
-                      setJobGroup(e.currentTarget.value);
-                      if (errors.jobGroup) setErrors({ ...errors, jobGroup: null });
-                    }}
-                    error={errors.jobGroup}
-                  />
-                )}
-              </Stack>
+              {isChief ? (
+                <Stack gap={4}>
+                  <Group justify="space-between">
+                    <Text size="sm" fw={500}>Job Group</Text>
+                    <SegmentedControl
+                      size="xs"
+                      value={jobGroupMode}
+                      onChange={(val) => {
+                        setJobGroupMode(val as "existing" | "new");
+                        setJobGroup("");
+                        if (errors.jobGroup) setErrors({ ...errors, jobGroup: null });
+                      }}
+                      data={[
+                        { label: "Existing", value: "existing" },
+                        { label: "New", value: "new" },
+                      ]}
+                    />
+                  </Group>
+                  {jobGroupMode === "existing" ? (
+                    <Select
+                      placeholder={companyJobGroups.length ? "Select group" : "No groups yet for this company"}
+                      data={companyJobGroups}
+                      value={jobGroup || null}
+                      onChange={(val) => {
+                        setJobGroup(val ?? "");
+                        if (errors.jobGroup) setErrors({ ...errors, jobGroup: null });
+                      }}
+                      disabled={companyJobGroups.length === 0}
+                      error={errors.jobGroup}
+                    />
+                  ) : (
+                    <TextInput
+                      placeholder="e.g. IT, Driver, Office"
+                      value={jobGroup}
+                      onChange={(e) => {
+                        setJobGroup(e.currentTarget.value);
+                        if (errors.jobGroup) setErrors({ ...errors, jobGroup: null });
+                      }}
+                      error={errors.jobGroup}
+                    />
+                  )}
+                </Stack>
+              ) : (
+                <Select
+                  label="Job Group"
+                  placeholder={companyJobGroups.length ? "Select group" : "No assigned groups for your account"}
+                  data={companyJobGroups}
+                  value={jobGroup || null}
+                  onChange={(val) => {
+                    setJobGroup(val ?? "");
+                    if (errors.jobGroup) setErrors({ ...errors, jobGroup: null });
+                  }}
+                  disabled={companyJobGroups.length === 0}
+                  error={errors.jobGroup}
+                  required
+                />
+              )}
 
               <Select
                 label="Salary Type"

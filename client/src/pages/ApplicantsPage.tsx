@@ -33,6 +33,7 @@ import {
   IconSearch,
   IconRefresh,
 } from "@tabler/icons-react";
+import AdminSiteHeader from "../components/AdminSiteHeader";
 
 export interface Applicant {
   id: number;
@@ -278,39 +279,29 @@ export default function ApplicantsPage() {
 
   return (
     <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
-      {/* Top Navigation Bar */}
-      <Box
-        style={{
-          backgroundColor: "#FFFFFF",
-          borderBottom: "1px solid #E2E8F0",
-          height: 60,
-          display: "flex",
-          alignItems: "center",
-        }}
-      >
-        <Container size="xl" style={{ width: "100%" }}>
-          <Group justify="space-between" align="center">
-            <Title order={3} fw={800} size="lg" c="#1E293B">
-              Job Applicants Management
-            </Title>
-            <Button
-              variant="subtle"
-              color="gray"
-              leftSection={<IconArrowLeft size={18} />}
-              onClick={() => navigate("/dashboard")}
-            >
-              Back to Dashboard
-            </Button>
-          </Group>
-        </Container>
-      </Box>
+      <AdminSiteHeader />
 
       {/* Main Content Area */}
       <Container size="xl" py={32}>
+        {/* Page Top Row: Title + Back to Dashboard Button */}
+        <Group justify="space-between" align="center" mb={20} wrap="wrap">
+          <Title order={2} fw={700} c="#1E293B">
+            Job Applicants Management
+          </Title>
+          <Button
+            variant="subtle"
+            color="gray"
+            leftSection={<IconArrowLeft size={18} />}
+            onClick={() => navigate("/dashboard")}
+          >
+            Back to Dashboard
+          </Button>
+        </Group>
+
         {/* Header Section */}
         <Group justify="space-between" align="center" mb={20} wrap="wrap">
           <Box>
-            <Title order={2} fw={700} c="#1E293B">
+            <Title order={3} fw={700} c="#1E293B">
               {jobTitle}
             </Title>
             <Group gap={8} mt={4} align="center">

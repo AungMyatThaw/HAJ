@@ -119,10 +119,10 @@ export default function Home() {
   const handleViewJob = (id: string) => navigate(`/jobs/${id}`);
 
   return (
-            <AppShell
-              header={{ height: 70 }}
-              footer={{ height: "auto" }}
-              padding="md"
+    <AppShell
+      header={{ height: 60 }}
+      footer={{ height: "auto" }}
+      padding="md"
               style={{ minHeight: 'auto'}}
               styles={(theme) => ({
                 root: {

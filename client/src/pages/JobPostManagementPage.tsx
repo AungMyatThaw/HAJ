@@ -33,9 +33,12 @@ import {
 } from "@tabler/icons-react";
 import { getJobOverview, updateJobStatus, deleteJobPost, type AdminJobOverviewItem } from "../services/jobService";
 import { getCurrentAdmin } from "../utils/auth";
+import { isChiefAdminUser } from "../utils/adminCheck";
+import { getCompanyById, isCompanyProfileComplete } from "../services/companyService";
 import AdminSiteHeader from "../components/AdminSiteHeader";
 import AdminTabs from "../components/AdminTabs";
 import type { AdminUser } from "../services/authService";
+import { getJobGroups } from "../services/authService";
 
 const PAGE_SIZE_OPTIONS = ["5", "10", "20", "50", "100"];
 
@@ -58,6 +61,7 @@ export default function JobPostManagementPage() {
 
   // ── Job Posts State ───────────────────────────────────
   const [jobPosts, setJobPosts] = useState<AdminJobOverviewItem[]>([]);
+  const [availableJobGroups, setAvailableJobGroups] = useState<string[]>([]);
   const [filterGroup, setFilterGroup] = useState<string | null>(null);
   const [filterSearch, setFilterSearch] = useState("");
   const [filterStartDate, setFilterStartDate] = useState("");
@@ -106,23 +110,60 @@ export default function JobPostManagementPage() {
       .catch((err) => {
         console.error("Failed to load job overview:", err);
       });
+
+    if (currentAdminUser.companyId) {
+      getJobGroups(currentAdminUser.companyId)
+        .then((groups) => {
+          if (!isChief && assigned && assigned.length > 0) {
+            setAvailableJobGroups(groups.filter((g) => assigned.includes(g)));
+          } else {
+            setAvailableJobGroups(groups);
+          }
+        })
+        .catch((err) => {
+          console.error("Failed to load job groups:", err);
+        });
+    }
   };
 
   useEffect(() => {
     const currentAdmin = getCurrentAdmin();
     if (!currentAdmin) {
       navigate("/login");
-    } else {
-      setAdmin(currentAdmin);
-      fetchJobData(currentAdmin);
+      return;
     }
+
+    if (isChiefAdminUser(currentAdmin)) {
+      const companyId = currentAdmin.companyId;
+      if (!companyId || companyId <= 0) {
+        navigate("/admin/company/new");
+        return;
+      }
+      getCompanyById(companyId)
+        .then((comp) => {
+          if (!isCompanyProfileComplete(comp)) {
+            navigate("/admin/company/new");
+          } else {
+            setAdmin(currentAdmin);
+            fetchJobData(currentAdmin);
+          }
+        })
+        .catch(() => {
+          navigate("/admin/company/new");
+        });
+      return;
+    }
+
+    setAdmin(currentAdmin);
+    fetchJobData(currentAdmin);
   }, [navigate]);
 
   // ── Unique job groups for dashboard filter dropdown ───
   const groupOptions = useMemo(() => {
-    const groups = Array.from(new Set(jobPosts.map((j) => j.group).filter(Boolean)));
-    return groups.map((g) => ({ value: g, label: g }));
-  }, [jobPosts]);
+    const postGroups = jobPosts.map((j) => j.group).filter(Boolean);
+    const combined = Array.from(new Set([...availableJobGroups, ...postGroups]));
+    return combined.sort().map((g) => ({ value: g, label: g }));
+  }, [availableJobGroups, jobPosts]);
 
   // ── Filtered job rows ─────────────────────────────────
   const filteredJobs = useMemo(() => {

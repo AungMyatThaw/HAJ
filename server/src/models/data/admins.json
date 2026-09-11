@@ -1,7 +1,7 @@
 [
   {
     "id": 1,
-    "companyId": 1,
+    "companyId": 9,
     "name": "Admin001",
     "username": "Admin001",
     "email": "mtk181125@gmail.com",
@@ -28,7 +28,7 @@
   },
   {
     "id": 3,
-    "companyId": 0,
+    "companyId": 1,
     "name": "chiefAdmin",
     "username": "chiefAdmin",
     "email": "mikkixmtk@gmail.com",
@@ -51,12 +51,54 @@
   },
   {
     "id": 5,
-    "companyId": 9,
-    "name": "Admin003",
-    "username": "Admin003",
+    "companyId": 1,
+    "name": "Admin001",
+    "username": "Admin001",
     "email": "admin003@company.com",
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": []
+  },
+  {
+    "id": 6,
+    "companyId": 0,
+    "name": "ChiefTest01",
+    "username": "chief01",
+    "email": "chief01@test.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 7,
+    "companyId": 2,
+    "name": "ChiefTest02",
+    "username": "chief02",
+    "email": "chief02@test.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 8,
+    "companyId": 0,
+    "name": "ChiefTest03",
+    "username": "chief03",
+    "email": "chief03@test.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 9,
+    "companyId": 2,
+    "name": "Admin004",
+    "username": "Admin004",
+    "email": "admin004@digital.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Restaurant"
+    ]
   }
 ]

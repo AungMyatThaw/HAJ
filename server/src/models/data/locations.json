@@ -58,5 +58,17 @@
     "longitude": 96.1032552,
     "createdAt": "2026-09-09T10:31:13.080Z",
     "updatedAt": "2026-09-10T04:02:25.042Z"
+  },
+  {
+    "id": 6,
+    "companyId": 2,
+    "title": "Branch 1",
+    "address": "Kamayut Township, Yangon, Myanmar",
+    "postalCodes": "11041",
+    "country": "Myanmar",
+    "latitude": 16.8286,
+    "longitude": 96.1293,
+    "createdAt": "2026-09-10T08:50:00.000Z",
+    "updatedAt": "2026-09-10T08:50:00.000Z"
   }
 ]

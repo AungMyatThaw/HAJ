@@ -171,7 +171,7 @@ function Jobs() {
 
   return (
     <AppShell
-      header={{ height: 70 }}
+      header={{ height: 60 }}
       footer={{ height: "auto" }}
       padding="md"
       style={{ minHeight: 'auto'}}

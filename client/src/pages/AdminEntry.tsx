@@ -15,11 +15,15 @@ export default function AdminEntry() {
     }
 
     async function checkCompanyProfile() {
+      if (!admin!.companyId || admin!.companyId <= 0) {
+        navigate("/admin/company/new", { replace: true });
+        return;
+      }
       try {
         const company = await getCompanyById(admin!.companyId);
-        navigate(isCompanyProfileComplete(company) ? "/dashboard" : "/admin/company-profile", { replace: true });
+        navigate(isCompanyProfileComplete(company) ? "/dashboard" : "/admin/company/new", { replace: true });
       } catch {
-        navigate("/admin/company-profile", { replace: true });
+        navigate("/admin/company/new", { replace: true });
       }
     }
 
