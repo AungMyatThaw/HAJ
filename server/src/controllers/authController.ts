@@ -388,8 +388,6 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       email,
       password,
       confirmPassword,
-      companyId,
-      companyName,
     } = req.body;
 
     // Validate Input fields
@@ -450,10 +448,21 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
     }
 
     // Generate adminId
+    // const newAdminId = admins.length > 0 ? Math.max(...admins.map((a) => a.id)) + 1 : 1;
+    // const newAdmin: AdminData = {
+    //   id: newAdminId,
+    //   companyId: companyId ? parseInt(String(companyId), 10) : null,
+    //   name: username,
+    //   username,
+    //   email,
+    //   passwordHash: password, // plain text mock password
+    // };
+
+        // Generate adminId
     const newAdminId = admins.length > 0 ? Math.max(...admins.map((a) => a.id)) + 1 : 1;
     const newAdmin: AdminData = {
       id: newAdminId,
-      companyId: companyId ? parseInt(String(companyId), 10) : null,
+      companyId: 0,
       name: username,
       username,
       email,
