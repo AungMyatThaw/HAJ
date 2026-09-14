@@ -473,5 +473,17 @@
     "jobPostId": 31,
     "jobPropertyKey": "Bonus",
     "body": "Hi"
+  },
+  {
+    "id": 85,
+    "jobPostId": 32,
+    "jobPropertyKey": "title",
+    "body": "Developers"
+  },
+  {
+    "id": 86,
+    "jobPostId": 32,
+    "jobPropertyKey": "description",
+    "body": "We need a full stuck developer !"
   }
 ]

@@ -70,5 +70,17 @@
     "longitude": 0,
     "createdAt": "2026-09-10T07:52:43.916Z",
     "updatedAt": "2026-09-10T07:52:43.916Z"
+  },
+  {
+    "id": 7,
+    "companyId": 1,
+    "title": "Osaka",
+    "address": "Osaka",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-11T07:17:26.640Z",
+    "updatedAt": "2026-09-11T07:17:26.640Z"
   }
 ]

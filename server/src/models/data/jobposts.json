@@ -3,8 +3,8 @@
     "id": 1,
     "companyId": 1,
     "jobGroup": "Engineering",
-    "startDate": "2026-09-21",
-    "endDate": "2026-10-03",
+    "startDate": "2026-09-11",
+    "endDate": "2026-10-20",
     "createdAt": "2026-06-01T09:00:00.000Z",
     "images": [
       "/uploads/jobs/1/job-image-1789024478054-298647218.jpg",
@@ -299,5 +299,21 @@
     "startDate": "2026-09-10",
     "endDate": "2026-09-24",
     "createdAt": "2026-09-10T07:52:43.916Z"
+  },
+  {
+    "id": 32,
+    "images": [
+      "/uploads/companies/1/company-image-1788514180136-457563329.jpg",
+      "/uploads/companies/1/bridge.jpg",
+      "/uploads/companies/1/green.webp",
+      "/uploads/companies/1/tree.jpg",
+      "/uploads/companies/1/farm.avif",
+      "/uploads/companies/1/shows.avif"
+    ],
+    "companyId": 1,
+    "jobGroup": "Engineering",
+    "startDate": "2026-09-11",
+    "endDate": "2026-09-18",
+    "createdAt": "2026-09-11T07:17:26.640Z"
   }
 ]

@@ -91,5 +91,15 @@
     "logo": "",
     "companyPhone": "",
     "images": []
+  },
+  {
+    "id": 12,
+    "name": "JKT",
+    "phoneNumber": "09123456789",
+    "logo": "/images/company-logo-1789110828724.jpg",
+    "images": [
+      "/uploads/companies/12/company-image-1789110848483-828536957.jpg"
+    ],
+    "companyPhone": "09123456789"
   }
 ]

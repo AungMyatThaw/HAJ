@@ -18,7 +18,8 @@ import {
   Alert,
   Divider,
   UnstyledButton,
-  Modal
+  Modal,
+  List
 
 } from "@mantine/core";
 import { IconUpload, IconFileCheck, IconAlertCircle } from "@tabler/icons-react";
@@ -364,28 +365,66 @@ function ApplyJob() {
               <Modal
                 opened={termsOpen}
                 onClose={() => setTermsOpen(false)}
-                title={<Title order={4}>Reminder</Title>}
+                title={<Title order={4}>Terms and Conditions</Title>}
                 styles={{
                   title: { width: '100%', textAlign: 'center' },
                 }}
               >
 
                 <Stack gap="md">
-                  <Title order={4}>Terms and Conditions</Title>
+                  {/* <Title order={4}>Terms and Conditions</Title> */}
 
-                  <Text size="sm">
-                    By accessing and using our website or services, you agree to follow these Terms and Conditions. You are responsible for using our services lawfully and appropriately. We reserve the right to update, modify, or discontinue our services when necessary. By continuing to use our services after changes are made, you agree to the updated terms.
-                  </Text>
+                  <List size="sm">
+                    <List.Item>
+                      By accessing and using our website or services, you agree to follow these Terms and Conditions.
+                    </List.Item>
+
+                    <List.Item>
+                      You are responsible for using our services lawfully and appropriately.
+                    </List.Item>
+
+                    <List.Item>
+                      We reserve the right to update, modify, or discontinue our services when necessary.
+                    </List.Item>
+
+                    <List.Item>
+                      By continuing to use our services after changes are made, you agree to the updated terms.
+                    </List.Item>
+                  </List>
 
 
 
                   <Divider />
 
-                  <Title order={4}>Privacy Policy</Title>
+                  <Title
+                    order={4}
+                    style={{
+                      width: "100%",
+                      textAlign: "center",
+                    }}
+                  >
+                    Privacy Policy
+                  </Title>
 
-                  <Text size="sm">
-                    We respect your privacy and are committed to protecting your personal information. We may collect information that you provide when using our website or services and use it to provide, maintain, and improve our services. We will take reasonable measures to protect your information and will not sell your personal information to third parties.
-                  </Text>
+                  <List
+                    size="sm"
+                    spacing={4}
+                    style={{
+                      textAlign: "center",
+                    }}
+                  >
+                    <List.Item>
+                      We respect your privacy and are committed to protecting your personal information.
+                    </List.Item>
+
+                    <List.Item>
+                      We may collect information that you provide when using our website or services and use it to provide, maintain, and improve our services.
+                    </List.Item>
+
+                    <List.Item>
+                      We will take reasonable measures to protect your information and will not sell your personal information to third parties.
+                    </List.Item>
+                  </List>
 
 
                 </Stack>
