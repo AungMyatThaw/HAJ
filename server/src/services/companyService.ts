@@ -127,7 +127,6 @@ export async function deleteCompanyImage(
 
 export interface UpdateCompanyInput {
   name?: string;
-  phoneNumber?: string;
   companyPhone?: string;
   logo?: string;
 }
@@ -146,7 +145,6 @@ export async function updateCompanyFull(
   companies[companyIndex] = {
     ...existingCompany,
     name: data.name ?? existingCompany.name,
-    phoneNumber: data.phoneNumber ?? existingCompany.phoneNumber,
     companyPhone: data.companyPhone ?? existingCompany.companyPhone,
     logo: data.logo ?? existingCompany.logo,
   };

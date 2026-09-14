@@ -2,9 +2,9 @@
   {
     "id": 1,
     "name": "Tech Innovator",
+    "prefix": "TI",
     "logo": "/images/company-logo-1788861799527.jpg",
     "companyPhone": "123-456-7890",
-    "phoneNumber": "123-456-7890",
     "images": [
       "/uploads/companies/1/company-image-1788514180136-457563329.jpg",
       "/uploads/companies/1/bridge.jpg",
@@ -24,14 +24,15 @@
   {
     "id": 2,
     "name": "Digital Solutions Ltd.",
+    "prefix": "DSL",
     "logo": "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-2.png",
     "companyPhone": "098-765-4321",
-    "phoneNumber": "098-765-4321",
     "images": []
   },
   {
     "id": 3,
     "name": "Creative Minds Inc.",
+    "prefix": "CMI",
     "logo": "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-3.png",
     "companyPhone": "555-0199",
     "images": []
@@ -39,6 +40,7 @@
   {
     "id": 4,
     "name": "JKT",
+    "prefix": "JKT",
     "logo": "",
     "companyPhone": "09-123456789",
     "images": []
@@ -46,6 +48,7 @@
   {
     "id": 5,
     "name": "Toyota",
+    "prefix": "TOY",
     "logo": "",
     "companyPhone": "09-123456789",
     "images": []
@@ -53,6 +56,7 @@
   {
     "id": 6,
     "name": "Mizema",
+    "prefix": "MIZ",
     "logo": "",
     "companyPhone": "",
     "images": []
@@ -60,6 +64,7 @@
   {
     "id": 7,
     "name": "Misubishi company",
+    "prefix": "MIT",
     "logo": "",
     "companyPhone": "09-987654321",
     "images": []
@@ -67,6 +72,7 @@
   {
     "id": 8,
     "name": "Grand Palace",
+    "prefix": "GRP",
     "logo": "",
     "companyPhone": "",
     "images": []
@@ -74,6 +80,7 @@
   {
     "id": 9,
     "name": "Red Bull",
+    "prefix": "RB",
     "logo": "",
     "companyPhone": "",
     "images": []
@@ -81,6 +88,7 @@
   {
     "id": 10,
     "name": "Panama",
+    "prefix": "PAN",
     "logo": "",
     "companyPhone": "",
     "images": []
@@ -88,6 +96,7 @@
   {
     "id": 11,
     "name": "Tech Innovators",
+    "prefix": "TIN",
     "logo": "",
     "companyPhone": "",
     "images": []
@@ -95,11 +104,43 @@
   {
     "id": 12,
     "name": "JKT",
-    "phoneNumber": "09123456789",
+    "prefix": "JKT2",
     "logo": "/images/company-logo-1789110828724.jpg",
     "images": [
       "/uploads/companies/12/company-image-1789110848483-828536957.jpg"
     ],
     "companyPhone": "09123456789"
+  },
+  {
+    "id": 13,
+    "name": "Sunshine",
+    "prefix": "SUN",
+    "companyPhone": "0987654321",
+    "logo": ""
+  },
+  {
+    "id": 14,
+    "name": "snow",
+    "prefix": "SNW",
+    "companyPhone": "09123456789",
+    "logo": "/images/company-logo-1789365864335.jpg",
+    "images": [
+      "/uploads/companies/14/company-image-1789365864451-19310651.jpg",
+      "/uploads/companies/14/company-image-1789365864458-162615840.jpg"
+    ]
+  },
+  {
+    "id": 15,
+    "name": "golden myanmar",
+    "prefix": "bk",
+    "companyPhone": "123456789",
+    "logo": ""
+  },
+  {
+    "id": 16,
+    "name": "Gardening",
+    "prefix": "floa",
+    "companyPhone": "0912345",
+    "logo": ""
   }
 ]

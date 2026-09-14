@@ -606,16 +606,9 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     (c) => c.name.toLowerCase() === data.company.trim().toLowerCase()
   );
   if (!companyRow) {
-    const newCompanyId =
-      companies.length > 0 ? Math.max(...companies.map((c) => c.id)) + 1 : 1;
-    companyRow = {
-      id: newCompanyId,
-      name: data.company.trim(),
-      logo: "",
-      images: [],
-      companyPhone: "",
-    };
-    companies.push(companyRow);
+    throw new Error(
+      `Company "${data.company.trim()}" was not found. Please create the company profile first.`
+    );
   }
 
   // 2. Resolve or create location

@@ -11,6 +11,7 @@ export interface JobPostRow {
 export interface CompanyRow {
   id: number;
   name: string;
+  prefix: string;
   logo: string;
   companyPhone?: string;
   phoneNumber?: string;

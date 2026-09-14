@@ -24,12 +24,11 @@ export async function getCompany(req: Request, res: Response) {
 export async function handleUpdateCompanyFull(req: Request, res: Response) {
   try {
     const id = String(req.params.id);
-    const { name, phoneNumber, locations: reqLocations } = req.body;
+    const { name, companyPhone, locations: reqLocations } = req.body;
 
     const updated = await updateCompanyFull(id, {
       name,
-      phoneNumber,
-      companyPhone: phoneNumber,
+      companyPhone: companyPhone,
       logo: getLogoPathFromFile(req.file),
     });
 

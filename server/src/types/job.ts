@@ -11,23 +11,23 @@ export interface JobPostRow {
 export interface CompanyRow {
   id: number;
   name: string;
-  logo: string;
+  prefix: string;
+  logo?: string;
   companyPhone?: string;
-  phoneNumber?: string;
   images: string[];
 }
 
 export interface LocationRow {
   id: number;
-  companyId: number;   // add
-  title: string;       // add
+  companyId: number;   
+  title: string;       
   address: string;
-  postalCodes: string; // add
-  country: string;     // add
-  latitude: number;    // add
-  longitude: number;   // add
-  createdAt: string;   // add
-  updatedAt: string;   // add
+  postalCodes: string; 
+  country: string;     
+  latitude: number;    
+  longitude: number;   
+  createdAt: string;   
+  updatedAt: string;   
 }
 
 export interface JobLocationRow {

@@ -21,8 +21,8 @@ const jobGroupsPath = path.resolve(__dirname, "../models/data/jobgroups.json");
 export interface CompanyData {
   id: number;
   name: string;
-  phoneNumber?: string;
-  companyPhone?: string;
+  prefix: string;
+  companyPhone: string;
   logo?: string;
 }
 
@@ -332,29 +332,51 @@ async function writeLocations(locations: LocationData[]): Promise<void> {
   await fs.writeFile(locationsPath, JSON.stringify(locations, null, 2), "utf-8");
 }
 
+
 // POST /companies
 export async function createCompany(req: Request, res: Response): Promise<void | Response> {
   try {
-    const { name, phoneNumber, locations: reqLocations, adminId } = req.body;
+    const { name, prefix, companyPhone, locations: reqLocations, adminId } = req.body;
+
     if (!name || !name.trim()) {
       return res.status(400).json({ message: "Company name is required." });
     }
 
+    if (!companyPhone || !companyPhone.trim()) {
+      return res.status(400).json({ message: "Company phone number is required." });
+    }
+
+    const trimmedPrefix = (prefix || "").trim();
+    if (!trimmedPrefix) {
+      return res.status(400).json({ message: "Company prefix is required." });
+    }
+    if (trimmedPrefix.length < 2 || trimmedPrefix.length > 5) {
+      return res.status(400).json({ message: "Company prefix must be 2-5 characters." });
+    }
+
     const trimmedName = name.trim();
     const companies = await readCompanies();
-    const isDuplicate = companies.some(
+
+    const isDuplicateName = companies.some(
       (c) => c.name && c.name.trim().toLowerCase() === trimmedName.toLowerCase()
     );
-    if (isDuplicate) {
+    if (isDuplicateName) {
       return res.status(400).json({ message: "Company name already exists." });
+    }
+
+    const isDuplicatePrefix = companies.some(
+      (c) => c.prefix && c.prefix.trim().toLowerCase() === trimmedPrefix.toLowerCase()
+    );
+    if (isDuplicatePrefix) {
+      return res.status(400).json({ message: "Company prefix already exists." });
     }
 
     const newId = companies.length > 0 ? Math.max(...companies.map((c) => c.id)) + 1 : 1;
     const newCompany: CompanyData = {
       id: newId,
       name: trimmedName,
-      phoneNumber: phoneNumber || "",
-      companyPhone: phoneNumber || "",
+      prefix: trimmedPrefix,
+      companyPhone: companyPhone.trim(),
       logo: getLogoPathFromFile(req.file),
     };
 
@@ -410,7 +432,7 @@ export async function createCompany(req: Request, res: Response): Promise<void |
 export async function updateCompany(req: Request, res: Response): Promise<void | Response> {
   try {
     const { id } = req.params;
-    const { name, phoneNumber, logoUrl } = req.body;
+    const { name, companyPhone, logoUrl } = req.body;
     const companyId = parseInt(String(id), 10);
 
     const companies = await readCompanies();
@@ -429,8 +451,8 @@ export async function updateCompany(req: Request, res: Response): Promise<void |
     const updatedCompany: CompanyData = {
       ...companies[index],
       name: name || companies[index].name,
-      phoneNumber: phoneNumber !== undefined ? phoneNumber : companies[index].phoneNumber,
-      companyPhone: phoneNumber !== undefined ? phoneNumber : companies[index].companyPhone,
+      companyPhone: companyPhone !== undefined ? companyPhone : companies[index].companyPhone,
+
       logo,
     };
 

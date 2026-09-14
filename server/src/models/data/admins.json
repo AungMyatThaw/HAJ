@@ -28,7 +28,7 @@
   },
   {
     "id": 3,
-    "companyId": 1,
+    "companyId": 15,
     "name": "chiefAdmin",
     "username": "chiefAdmin",
     "email": "mikkixmtk@gmail.com",
@@ -81,7 +81,7 @@
   },
   {
     "id": 8,
-    "companyId": 0,
+    "companyId": 16,
     "name": "ChiefTest03",
     "username": "chief03",
     "email": "chief03@test.com",
@@ -100,5 +100,15 @@
     "assignedJobGroups": [
       "Restaurant"
     ]
+  },
+  {
+    "id": 10,
+    "companyId": 16,
+    "name": "floa-admin001",
+    "username": "floa-admin001",
+    "email": "floa-admin001@company.com",
+    "passwordHash": "345",
+    "role": "admin",
+    "assignedJobGroups": []
   }
 ]

@@ -82,5 +82,53 @@
     "longitude": 0,
     "createdAt": "2026-09-11T07:17:26.640Z",
     "updatedAt": "2026-09-11T07:17:26.640Z"
+  },
+  {
+    "id": 8,
+    "companyId": 13,
+    "title": "Branch 1",
+    "address": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
+    "postalCodes": "05024",
+    "country": "မြန်မာ",
+    "latitude": 21.9596834,
+    "longitude": 96.0948743,
+    "createdAt": "2026-09-14T05:04:23.602Z",
+    "updatedAt": "2026-09-14T05:04:23.602Z"
+  },
+  {
+    "id": 9,
+    "companyId": 14,
+    "title": "Branch 1",
+    "address": "Chens-sur-Léman, Thonon-les-Bains, Haute-Savoie, Auvergne-Rhône-Alpes, France métropolitaine, 74140, France",
+    "postalCodes": "74140",
+    "country": "France",
+    "latitude": 46.3268916,
+    "longitude": 6.2674591,
+    "createdAt": "2026-09-14T06:04:24.415Z",
+    "updatedAt": "2026-09-14T06:04:24.415Z"
+  },
+  {
+    "id": 10,
+    "companyId": 15,
+    "title": "Branch 1",
+    "address": "Quan, Rheinbischofsheim, Rheinau, Ortenaukreis, Baden-Württemberg, 77866, Deutschland",
+    "postalCodes": "77866",
+    "country": "Deutschland",
+    "latitude": 48.6581998,
+    "longitude": 7.9272137,
+    "createdAt": "2026-09-14T06:23:09.409Z",
+    "updatedAt": "2026-09-14T06:23:09.409Z"
+  },
+  {
+    "id": 11,
+    "companyId": 16,
+    "title": "Branch 1",
+    "address": "厦门市, 福建省, 中国",
+    "postalCodes": "",
+    "country": "中国",
+    "latitude": 24.4801069,
+    "longitude": 118.0853479,
+    "createdAt": "2026-09-14T06:48:52.077Z",
+    "updatedAt": "2026-09-14T06:48:52.077Z"
   }
 ]

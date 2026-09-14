@@ -47,24 +47,39 @@ interface ImageItem {
   previewUrl: string;
 }
 
+interface ExistingCompanyRow {
+  name?: string;
+  prefix?: string;
+}
+
+const PREFIX_MIN_LENGTH = 2;
+const PREFIX_MAX_LENGTH = 5;
+
 export default function CompanyCreate() {
   const navigate = useNavigate();
   const admin = useRequireAdmin();
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [prefix, setPrefix] = useState("");
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string>("");
   const [existingCompanies, setExistingCompanies] = useState<string[]>([]);
+  const [existingPrefixes, setExistingPrefixes] = useState<string[]>([]);
 
   useEffect(() => {
     fetch("http://localhost:5000/api/companies")
       .then((res) => res.json())
-      .then((data) => {
+      .then((data: ExistingCompanyRow[]) => {
         if (Array.isArray(data)) {
           setExistingCompanies(
             data
-              .map((c: any) => (c.name || "").trim().toLowerCase())
+              .map((c) => (c.name || "").trim().toLowerCase())
+              .filter(Boolean)
+          );
+          setExistingPrefixes(
+            data
+              .map((c) => (c.prefix || "").trim().toLowerCase())
               .filter(Boolean)
           );
         }
@@ -94,6 +109,22 @@ export default function CompanyCreate() {
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [resolvingIndex, setResolvingIndex] = useState<number | null>(null);
+  const [prefixError, setPrefixError] = useState<string | null>(null);
+
+  function validatePrefixValue(value: string) : string | null {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return "Company prefix is required!";
+    }
+
+    if (trimmed.length < PREFIX_MIN_LENGTH || trimmed.length > PREFIX_MAX_LENGTH) {
+      return `Company prefix must be between ${PREFIX_MIN_LENGTH} and ${PREFIX_MAX_LENGTH} characters.`;
+    }
+    if (existingPrefixes.includes(trimmed.toLowerCase())) {
+      return "Company prefix is already in use.";
+    }
+    return null;
+  }
 
   function handleLogoChange(file: File | null) {
     if (!file) return;
@@ -241,6 +272,7 @@ export default function CompanyCreate() {
     setNameError(null);
     setPhoneError(null);
     setLocationError(null);
+    setPrefixError(null);
 
     let hasValidationError = false;
 
@@ -255,6 +287,13 @@ export default function CompanyCreate() {
 
     if (!phone.trim()) {
       setPhoneError("Company phone number is required.");
+      hasValidationError = true;
+    }
+
+    const trimmedPrefix = prefix.trim();
+    const prefixValidationMsg = validatePrefixValue(trimmedPrefix);
+    if(prefixValidationMsg) {
+      setPrefixError(prefixValidationMsg);
       hasValidationError = true;
     }
 
@@ -289,8 +328,9 @@ export default function CompanyCreate() {
       // 2. Submit company creation
       const formData = new FormData();
       formData.append("name", trimmedName);
-      formData.append("phoneNumber", phone.trim());
+      formData.append("companyPhone", phone.trim());
       formData.append("locations", JSON.stringify(resolvedLocations));
+      formData.append("prefix", trimmedPrefix);
 
       if (admin?.id) {
         formData.append("adminId", String(admin.id));
@@ -476,6 +516,27 @@ export default function CompanyCreate() {
               }
             }}
             error={nameError}
+          />
+
+          <TextInput
+            label={
+              <Text component="span" fw={600} size="sm">
+                Company Prefix <Text component="span" c="red" inherit>***</Text>
+              </Text>
+            }
+            placeholder="e.g. APL"
+            description={`${PREFIX_MIN_LENGTH}-${PREFIX_MAX_LENGTH} characters, must be unique`}
+            value={prefix}
+            onChange={(e) => {
+              setPrefix(e.currentTarget.value);
+              if (prefixError) setPrefixError(null);
+            }}
+            onBlur={() => {
+              const msg = validatePrefixValue(prefix);
+              if (msg) setPrefixError(msg);
+            }}
+            error={prefixError}
+          
           />
 
           <TextInput

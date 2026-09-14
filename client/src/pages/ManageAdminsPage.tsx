@@ -57,6 +57,7 @@ export default function ManageAdminsPage() {
   const [adminSearch, setAdminSearch] = useState("");
   const [adminFilterJobGroups, setAdminFilterJobGroups] = useState<string[]>([]);
   const [selectedAdminFilterGroup, setSelectedAdminFilterGroup] = useState<string | null>(null);
+  const [companyPrefix, setCompanyPrefix ] = useState<string>("");
 
   // Modals state
   const [createAdminOpened, setCreateAdminOpened] = useState(false);
@@ -130,6 +131,7 @@ export default function ManageAdminsPage() {
           navigate("/admin/company/new");
         } else {
           setAdmin(currentAdmin);
+          setCompanyPrefix(comp?.prefix || "");
           fetchAdminManagementData(currentAdmin.companyId);
           getJobOverview(currentAdmin.companyId || undefined)
             .then((jobs) => setTotalJobs(jobs.length))
@@ -198,7 +200,7 @@ export default function ManageAdminsPage() {
 
   // 1. Create Admin
   const handleOpenCreateAdmin = () => {
-    setNewAdminUsername("");
+    setNewAdminUsername(getNextAdminUsername(companyPrefix, adminsList));
     setNewAdminPassword("");
     setNewAdminSelectedGroup(null);
     setNewAdminGroups([]);
@@ -353,6 +355,20 @@ export default function ManageAdminsPage() {
       setDeletingAdminUser(false);
     }
   };
+
+  function getNextAdminUsername(prefix: string, existingAdmins: AdminUser[]): string {
+  const pattern = new RegExp(`^${prefix}-admin(\\d+)$`, "i");
+  let maxNum = 0;
+  existingAdmins.forEach((a) => {
+    const match = a.username?.match(pattern);
+    if (match) {
+      const num = parseInt(match[1], 10);
+      if (num > maxNum) maxNum = num;
+    }
+  });
+  const nextNum = maxNum + 1;
+  return `${prefix}-admin${String(nextNum).padStart(3, "0")}`;
+}
 
   return (
     <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
@@ -687,10 +703,9 @@ export default function ManageAdminsPage() {
 
           <TextInput
             label="Username :"
-            placeholder="Enter username"
             value={newAdminUsername}
-            onChange={(e) => setNewAdminUsername(e.target.value)}
-            required
+            readOnly
+            disabled
             styles={{ label: { fontWeight: 600, color: "#1E293B" } }}
           />
 

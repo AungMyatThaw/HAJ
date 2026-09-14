@@ -16,9 +16,9 @@ export interface LocationRow {
 export interface CompanyDetail {
   id: number;
   name: string;
-  logo: string;
-  companyPhone?: string;
-  phoneNumber?: string;
+  prefix: string;
+  logo?: string;
+  companyPhone: string;
   images: string[];
   locations: LocationRow[];
 }
@@ -34,13 +34,11 @@ export async function getCompanyById(companyId: number): Promise<CompanyDetail> 
 export function isCompanyProfileComplete(company: CompanyDetail | null | undefined): boolean {
   if (!company) return false;
   const hasName = Boolean(company.name && company.name.trim());
-  const hasPhone = Boolean(
-    (company.phoneNumber && company.phoneNumber.trim()) ||
-    (company.companyPhone && company.companyPhone.trim())
-  );
+  const hasPrefix = Boolean(company.prefix && company.prefix.trim());
+  const hasPhone = Boolean(company.companyPhone && company.companyPhone.trim());
   const hasLocation =
     Array.isArray(company.locations) &&
     company.locations.length > 0 &&
     company.locations.some((l) => l.address && l.address.trim());
-  return hasName && hasPhone && hasLocation;
+  return hasName && hasPrefix && hasPhone && hasLocation;
 }
