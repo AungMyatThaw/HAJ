@@ -69,8 +69,9 @@ export async function updateCompanyInfo(
   return resData;
 }
 
-export async function getAdmins(): Promise<AdminUser[]> {
-  const response = await fetch(`${API_BASE_URL}/admins`);
+export async function getAdmins(companyId?: number): Promise<AdminUser[]> {
+  const url = companyId !== undefined ? `${API_BASE_URL}/admins?companyId=${companyId}` : `${API_BASE_URL}/admins`;
+  const response = await fetch(url);
   if (!response.ok) {
     const errorData = await response.json();
     throw new Error(errorData.message || "Failed to fetch admins.");
@@ -281,8 +282,9 @@ export async function getRegisterSessionByEmailApi(
 
 // ─── Job Groups & Admin User Management API ─────────────────────────────────
 
-export async function getJobGroups(): Promise<string[]> {
-  const response = await fetch(`${API_BASE_URL}/job-groups`);
+export async function getJobGroups(companyId?: number): Promise<string[]> {
+  const url = companyId !== undefined ? `${API_BASE_URL}/job-groups?companyId=${companyId}` : `${API_BASE_URL}/job-groups`;
+  const response = await fetch(url);
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
     throw new Error(errorData.message || "Failed to fetch job groups.");
@@ -291,12 +293,13 @@ export async function getJobGroups(): Promise<string[]> {
 }
 
 export async function createJobGroup(
-  name: string
+  name: string,
+  companyId?: number
 ): Promise<{ message: string; group: string; groups: string[] }> {
   const response = await fetch(`${API_BASE_URL}/job-groups`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ name, companyId }),
   });
   const data = await response.json();
   if (!response.ok) {
@@ -311,6 +314,7 @@ export async function createAdminUser(payload: {
   assignedJobGroups?: string[];
   email?: string;
   name?: string;
+  companyId?: number;
 }): Promise<{ message: string; admin: AdminUser }> {
   const response = await fetch(`${API_BASE_URL}/admin-management/admins`, {
     method: "POST",

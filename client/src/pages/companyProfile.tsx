@@ -15,6 +15,7 @@ import {
   Stack,
   Badge,
   Anchor,
+  Alert,
 } from "@mantine/core";
 import {
   IconX,
@@ -23,6 +24,7 @@ import {
   IconMapPin,
   IconExternalLink,
   IconPhoto,
+  IconAlertCircle,
 } from "@tabler/icons-react";
 import { useRequireAdmin, isChiefAdminUser } from "../utils/adminCheck";
 import AdminSiteHeader from "../components/AdminSiteHeader";
@@ -62,8 +64,13 @@ export default function CompanyProfile() {
       return;
     }
 
-    // Default to company 1 for chief admin if companyId is 0 or unset
-    const companyId = (admin.companyId && admin.companyId > 0) ? admin.companyId : 1;
+    // If companyId is unset, redirect chief admin to create company profile
+    if (!admin.companyId || admin.companyId <= 0) {
+      navigate("/admin/company/new");
+      return;
+    }
+
+    const companyId = admin.companyId;
 
     let isMounted = true;
     const fetchCompany = async () => {
@@ -99,7 +106,10 @@ export default function CompanyProfile() {
     return (
       <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
         <AdminSiteHeader />
-        <Container size="xl" py="xl">
+        <Container size="xl" py={32}>
+          <Title order={2} fw={700} c="#1E293B" mb={16}>
+            {isChief ? "Chief Admin Dashboard" : "Admin Dashboard"}
+          </Title>
           {isChief && <AdminTabs />}
           <Group justify="center" py="xl">
             <Loader color="green" size="lg" />
@@ -113,7 +123,10 @@ export default function CompanyProfile() {
     return (
       <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
         <AdminSiteHeader />
-        <Container size="xl" py="xl">
+        <Container size="xl" py={32}>
+          <Title order={2} fw={700} c="#1E293B" mb={16}>
+            {isChief ? "Chief Admin Dashboard" : "Admin Dashboard"}
+          </Title>
           {isChief && <AdminTabs />}
           <Text c="red" ta="center" py="xl">
             {error || "Company not found."}
@@ -138,7 +151,10 @@ export default function CompanyProfile() {
     <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
       <AdminSiteHeader />
 
-      <Container size="xl" py="lg">
+      <Container size="xl" py={32}>
+        <Title order={2} fw={700} c="#1E293B" mb={16}>
+          {isChief ? "Chief Admin Dashboard" : "Admin Dashboard"}
+        </Title>
         {isChief && <AdminTabs />}
 
         {/* Company Header Card */}

@@ -26,18 +26,35 @@ export default function ClientSiteHeader({ showBrowseJobs = true }: ClientSiteHe
     navigate(`/Home${hash}`);
   };
 
+  const handleLogo = () => {
+    if (isHome) {
+      scrollToHash("#hero");
+      return;
+    }
+    navigate("/Home");
+  };
+
   return (
-    <AppShell.Header withBorder>
-      <Container size="lg" h="100%">
-        <Group h="100%" justify="space-between">
-          <Group>
-            <Box component="span" className="badge-brand">
-              J
-            </Box>
-            <Text fw={800} size="xl" style={{ letterSpacing: "-0.5px" }}>
-              JobPortal
-            </Text>
-          </Group>
+    <AppShell.Header
+      style={{
+        backgroundColor: "#FFFFFF",
+        borderBottom: "1px solid #E2E8F0",
+        height: 60,
+        display: "flex",
+        alignItems: "center",
+      }}
+    >
+      <Container size="xl" style={{ width: "100%" }}>
+        <Group justify="space-between" align="center">
+          <Text
+            fw={800}
+            size="lg"
+            c="#1E293B"
+            style={{ letterSpacing: "-0.5px", cursor: "pointer" }}
+            onClick={handleLogo}
+          >
+            Logo Name
+          </Text>
 
           <Group gap="xl" visibleFrom="sm">
             <Anchor
@@ -45,7 +62,7 @@ export default function ClientSiteHeader({ showBrowseJobs = true }: ClientSiteHe
               size="sm"
               underline="never"
               className="nav-link"
-              onClick={() => (isHome ? goHomeSection("#hero") : navigate("/Home"))}
+              onClick={() => goHomeSection("#hero")}
             >
               Home
             </Anchor>
@@ -63,7 +80,7 @@ export default function ClientSiteHeader({ showBrowseJobs = true }: ClientSiteHe
               size="sm"
               underline="never"
               className="nav-link"
-              onClick={() => navigate("/")}
+              onClick={() => goHomeSection("#jobs")}
             >
               Jobs
             </Anchor>

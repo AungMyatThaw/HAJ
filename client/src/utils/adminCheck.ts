@@ -8,8 +8,7 @@ export function isChiefAdminUser(admin: AdminUser | null): boolean {
   return (
     admin.role === "chief" ||
     admin.role === "chief_admin" ||
-    admin.username?.toLowerCase() === "chiefadmin" ||
-    admin.companyId === 0
+    admin.username?.toLowerCase() === "chiefadmin"
   );
 }
 

@@ -118,5 +118,23 @@
     "name": "saling",
     "companyId": 1,
     "adminId": null
+  },
+  {
+    "id": 21,
+    "name": "Restaurant",
+    "companyId": 2,
+    "adminId": null
+  },
+  {
+    "id": 22,
+    "name": "Customer Support",
+    "companyId": 2,
+    "adminId": null
+  },
+  {
+    "id": 23,
+    "name": "Marketing",
+    "companyId": 2,
+    "adminId": null
   }
 ]

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ActionIcon, Anchor, Box, Container, Group, Text, Tooltip } from "@mantine/core";
 import { IconLogout } from "@tabler/icons-react";
@@ -7,6 +8,7 @@ import {
   getCurrentAdmin,
   startAdminClientPreview,
 } from "../utils/auth";
+import { getCompanyById } from "../services/companyService";
 
 function scrollToHash(hash: string) {
   const id = hash.replace("#", "");
@@ -18,6 +20,22 @@ export default function AdminSiteHeader() {
   const location = useLocation();
   const admin = getCurrentAdmin();
   const isHome = location.pathname.toLowerCase() === "/home";
+
+  const [companyName, setCompanyName] = useState<string>("");
+
+  useEffect(() => {
+    if (!admin?.companyId || admin.companyId <= 0) {
+      setCompanyName("");
+      return;
+    }
+    getCompanyById(admin.companyId)
+      .then((data) => {
+        setCompanyName(data.name || "");
+      })
+      .catch((err) => {
+        console.error("Failed to load company in header:", err);
+      });
+  }, [admin?.companyId]);
 
   const handleLogout = () => {
     clearCurrentAdmin();
@@ -39,17 +57,11 @@ export default function AdminSiteHeader() {
   };
 
   const handleGoHome = () => {
-    startAdminClientPreview();
-    if (isHome) {
-      scrollToHash("#hero");
-      return;
-    }
-    navigate("/Home");
+    goHomeSection("#hero");
   };
 
   const handleGoJobs = () => {
-    startAdminClientPreview();
-    navigate("/");
+    goHomeSection("#jobs");
   };
 
   return (
@@ -113,16 +125,15 @@ export default function AdminSiteHeader() {
             </Anchor>
           </Group>
 
-          <Group gap={12}>
-            <Box
-              style={{
-                border: "1px solid #E2E8F0",
-                borderRadius: 8,
-                padding: "6px 14px",
-              }}
-            >
-              <Text size="sm" c="#374151">
-                Logged in: <Text component="span" fw={600}>{admin?.username ?? "Admin"}</Text>
+          <Group gap={16} align="center">
+            <Box style={{ textAlign: "right" }}>
+              {companyName && (
+                <Text size="sm" fw={700} c="#1E293B" style={{ lineHeight: 1.25 }}>
+                  {companyName}
+                </Text>
+              )}
+              <Text size="xs" c="#64748B" style={{ lineHeight: 1.25 }}>
+                Logged in: <Text component="span" fw={600} c="#374151">{admin?.username ?? "Admin"}</Text>
               </Text>
             </Box>
             <Tooltip label="Log Out" withArrow position="bottom">

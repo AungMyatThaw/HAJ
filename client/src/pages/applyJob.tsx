@@ -142,7 +142,7 @@ function ApplyJob() {
   };
 
   return (
-    <AppShell header={{ height: 70 }} footer={{ height: "auto" }} padding="md">
+    <AppShell header={{ height: 60 }} footer={{ height: "auto" }} padding="md">
       <ClientSiteHeader />
 
       {/* --- MAIN CONTENT --- */}

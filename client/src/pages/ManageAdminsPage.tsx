@@ -32,6 +32,7 @@ import {
 import { getJobOverview } from "../services/jobService";
 import { getCurrentAdmin } from "../utils/auth";
 import { isChiefAdminUser } from "../utils/adminCheck";
+import { getCompanyById, isCompanyProfileComplete } from "../services/companyService";
 import AdminSiteHeader from "../components/AdminSiteHeader";
 import AdminTabs from "../components/AdminTabs";
 import {
@@ -96,12 +97,12 @@ export default function ManageAdminsPage() {
     );
   }, [admin]);
 
-  const fetchAdminManagementData = () => {
-    getAdmins()
+  const fetchAdminManagementData = (currentCompanyId?: number) => {
+    getAdmins(currentCompanyId)
       .then((data) => setAdminsList(data))
       .catch((err) => console.error("Error loading admins:", err));
 
-    getJobGroups()
+    getJobGroups(currentCompanyId)
       .then((data) => setAllJobGroups(data))
       .catch((err) => console.error("Error loading job groups:", err));
   };
@@ -110,15 +111,34 @@ export default function ManageAdminsPage() {
     const currentAdmin = getCurrentAdmin();
     if (!currentAdmin) {
       navigate("/login");
-    } else if (!isChiefAdminUser(currentAdmin)) {
-      navigate("/dashboard");
-    } else {
-      setAdmin(currentAdmin);
-      fetchAdminManagementData();
-      getJobOverview(currentAdmin.companyId || undefined)
-        .then((jobs) => setTotalJobs(jobs.length))
-        .catch(() => {});
+      return;
     }
+    if (!isChiefAdminUser(currentAdmin)) {
+      navigate("/dashboard");
+      return;
+    }
+
+    const companyId = currentAdmin.companyId;
+    if (!companyId || companyId <= 0) {
+      navigate("/admin/company/new");
+      return;
+    }
+
+    getCompanyById(companyId)
+      .then((comp) => {
+        if (!isCompanyProfileComplete(comp)) {
+          navigate("/admin/company/new");
+        } else {
+          setAdmin(currentAdmin);
+          fetchAdminManagementData(currentAdmin.companyId);
+          getJobOverview(currentAdmin.companyId || undefined)
+            .then((jobs) => setTotalJobs(jobs.length))
+            .catch(() => {});
+        }
+      })
+      .catch(() => {
+        navigate("/admin/company/new");
+      });
   }, [navigate]);
 
   // ── Available Job Groups for Dropdown ─────────────────
@@ -209,6 +229,7 @@ export default function ManageAdminsPage() {
         username: newAdminUsername.trim(),
         password: newAdminPassword.trim(),
         assignedJobGroups: newAdminGroups,
+        companyId: admin?.companyId,
       });
       setAdminsList((prev) => [...prev, result.admin]);
       setCreateAdminOpened(false);
@@ -234,7 +255,7 @@ export default function ManageAdminsPage() {
     setSavingGroup(true);
     setCreateGroupError(null);
     try {
-      const res = await createJobGroup(newJobGroupName.trim());
+      const res = await createJobGroup(newJobGroupName.trim(), admin?.companyId);
       setAllJobGroups(res.groups || [...allJobGroups, newJobGroupName.trim()]);
       setCreateGroupOpened(false);
     } catch (err: any) {

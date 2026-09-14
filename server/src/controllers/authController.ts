@@ -11,6 +11,7 @@ const __dirname = path.dirname(__filename);
 
 // Resolve absolute paths to models data folder
 const companiesPath = path.resolve(__dirname, "../models/data/companies.json");
+const locationsPath = path.resolve(__dirname, "../models/data/locations.json");
 const adminsPath = path.resolve(__dirname, "../models/data/admins.json");
 const otpsPath = path.resolve(__dirname, "../models/data/otps.json");
 const approvalRequestsPath = path.resolve(__dirname, "../models/data/approvalRequests.json");
@@ -305,30 +306,104 @@ export async function getCompanies(_req: Request, res: Response): Promise<void |
   }
 }
 
+interface LocationData {
+  id: number;
+  companyId: number;
+  title: string;
+  address: string;
+  postalCodes: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+async function readLocations(): Promise<LocationData[]> {
+  try {
+    const data = await fs.readFile(locationsPath, "utf-8");
+    return JSON.parse(data);
+  } catch {
+    return [];
+  }
+}
+
+async function writeLocations(locations: LocationData[]): Promise<void> {
+  await fs.writeFile(locationsPath, JSON.stringify(locations, null, 2), "utf-8");
+}
+
 // POST /companies
 export async function createCompany(req: Request, res: Response): Promise<void | Response> {
   try {
-    const { name, phoneNumber } = req.body;
-    if (!name) {
+    const { name, phoneNumber, locations: reqLocations, adminId } = req.body;
+    if (!name || !name.trim()) {
       return res.status(400).json({ message: "Company name is required." });
     }
 
+    const trimmedName = name.trim();
     const companies = await readCompanies();
+    const isDuplicate = companies.some(
+      (c) => c.name && c.name.trim().toLowerCase() === trimmedName.toLowerCase()
+    );
+    if (isDuplicate) {
+      return res.status(400).json({ message: "Company name already exists." });
+    }
+
     const newId = companies.length > 0 ? Math.max(...companies.map((c) => c.id)) + 1 : 1;
     const newCompany: CompanyData = {
       id: newId,
-      name,
+      name: trimmedName,
       phoneNumber: phoneNumber || "",
+      companyPhone: phoneNumber || "",
       logo: getLogoPathFromFile(req.file),
     };
 
     companies.push(newCompany);
     await writeCompanies(companies);
 
+    if (reqLocations) {
+      let parsedLocations: any[] = [];
+      try {
+        parsedLocations = typeof reqLocations === "string" ? JSON.parse(reqLocations) : reqLocations;
+      } catch {
+        parsedLocations = [];
+      }
+      if (Array.isArray(parsedLocations)) {
+        const allLocations = await readLocations();
+        let nextLocId = allLocations.length > 0 ? Math.max(...allLocations.map((l) => Number(l.id))) + 1 : 1;
+        const now = new Date().toISOString();
+        for (let i = 0; i < parsedLocations.length; i++) {
+          const loc = parsedLocations[i];
+          allLocations.push({
+            id: nextLocId++,
+            companyId: newId,
+            title: loc.title || `Branch ${i + 1}`,
+            address: loc.address || "",
+            postalCodes: loc.postalCodes || "",
+            country: loc.country || "",
+            latitude: Number(loc.latitude) || 0,
+            longitude: Number(loc.longitude) || 0,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+        await writeLocations(allLocations);
+      }
+    }
+
+    if (adminId) {
+      const admins = await readAdmins();
+      const adminIdx = admins.findIndex((a) => String(a.id) === String(adminId));
+      if (adminIdx !== -1) {
+        admins[adminIdx].companyId = newId;
+        await writeAdmins(admins);
+      }
+    }
+
     res.status(201).json(newCompany);
-} catch (error) {
-  return handleError(res, error);
-}
+  } catch (error) {
+    return handleError(res, error);
+  }
 }
 
 // PUT /companies/:id
@@ -369,15 +444,22 @@ export async function updateCompany(req: Request, res: Response): Promise<void |
 }
 
 // GET /admins
-export async function getAdmins(_req: Request, res: Response): Promise<void | Response> {
+export async function getAdmins(req: Request, res: Response): Promise<void | Response> {
   try {
-    const admins = await readAdmins();
+    const { companyId } = req.query;
+    let admins = await readAdmins();
+    if (companyId !== undefined && companyId !== "" && companyId !== "all") {
+      const parsed = parseInt(String(companyId), 10);
+      if (!isNaN(parsed)) {
+        admins = admins.filter((a) => a.companyId === parsed);
+      }
+    }
     // Exclude passwordHash in output for safety
     const safeAdmins = admins.map(({ passwordHash, ...rest }) => rest);
     res.json(safeAdmins);
-} catch (error) {
-  return handleError(res, error);
-}
+  } catch (error) {
+    return handleError(res, error);
+  }
 }
 
 // POST /admins (Handles Admin Registration)
@@ -1042,9 +1124,16 @@ export async function resetPassword(req: Request, res: Response): Promise<void |
 // ─── Job Groups Management & Admin Control Endpoints ──────────────────────────
 
 // GET /job-groups
-export async function getJobGroups(_req: Request, res: Response): Promise<void | Response> {
+export async function getJobGroups(req: Request, res: Response): Promise<void | Response> {
   try {
-    const groups = await readJobGroups();
+    const { companyId } = req.query;
+    let groups = await readJobGroups();
+    if (companyId !== undefined && companyId !== "" && companyId !== "all") {
+      const parsedCompanyId = parseInt(String(companyId), 10);
+      if (!isNaN(parsedCompanyId)) {
+        groups = groups.filter((g) => g.companyId === parsedCompanyId);
+      }
+    }
     // Return group name strings for frontend compatibility
     res.json(groups.map((g) => g.name));
   } catch (error) {
@@ -1062,24 +1151,25 @@ export async function createJobGroup(req: Request, res: Response): Promise<void 
 
     const trimmedName = String(name).trim();
     const groups = await readJobGroups();
+    const targetCompanyId = companyId ? parseInt(String(companyId), 10) : 1;
 
-    // Check if group already exists (case-insensitive)
-    if (groups.some((g) => g.name.toLowerCase() === trimmedName.toLowerCase())) {
-      return res.status(400).json({ message: "Job group already exists." });
+    // Check if group already exists for this company (case-insensitive)
+    if (groups.some((g) => g.companyId === targetCompanyId && g.name.toLowerCase() === trimmedName.toLowerCase())) {
+      return res.status(400).json({ message: "Job group already exists for this company." });
     }
 
     const newId = groups.length > 0 ? Math.max(...groups.map((g) => g.id || 0)) + 1 : 1;
     const newGroup: JobGroupData = {
       id: newId,
       name: trimmedName,
-      companyId: companyId ? parseInt(String(companyId), 10) : 1,
+      companyId: targetCompanyId,
       adminId: adminId ? parseInt(String(adminId), 10) : null,
     };
 
     groups.push(newGroup);
     await writeJobGroups(groups);
 
-    const groupNames = groups.map((g) => g.name);
+    const groupNames = groups.filter((g) => g.companyId === targetCompanyId).map((g) => g.name);
     res.status(201).json({ message: "Job group created successfully.", group: trimmedName, groups: groupNames });
   } catch (error) {
     return handleError(res, error);
@@ -1089,7 +1179,7 @@ export async function createJobGroup(req: Request, res: Response): Promise<void 
 // POST /admin-management/admins  (Chief Admin creates a normal Admin)
 export async function createAdminAccount(req: Request, res: Response): Promise<void | Response> {
   try {
-    const { username, password, assignedJobGroups, email, name } = req.body;
+    const { username, password, assignedJobGroups, email, name, companyId } = req.body;
 
     if (!username || !password) {
       return res.status(400).json({ message: "Username and password are required." });
@@ -1105,7 +1195,7 @@ export async function createAdminAccount(req: Request, res: Response): Promise<v
     const newId = admins.length > 0 ? Math.max(...admins.map((a) => a.id)) + 1 : 1;
     const newAdmin: AdminData = {
       id: newId,
-      companyId: 1,
+      companyId: companyId ? parseInt(String(companyId), 10) : 1,
       name: name || trimmedUsername,
       username: trimmedUsername,
       email: email || `${trimmedUsername.toLowerCase()}@company.com`,

@@ -511,65 +511,24 @@ export default function RegisterPage() {
   };
 
 
-  // Real-time validations for Username
+  // Input change handlers (no auto-errors on typing; errors clear on change)
   const handleUsernameChange = (value: string) => {
     setUsername(value);
-    const trimmed = value.trim().toLowerCase();
-    if (!trimmed) {
+    if (errors.username) {
       setErrors((prev) => ({ ...prev, username: null }));
-    } else {
-      const isTaken = admins.some(
-        (a) =>
-          a.username?.toLowerCase().trim() === trimmed ||
-          a.name?.toLowerCase().trim() === trimmed
-      );
-      if (isTaken) {
-        setErrors((prev) => ({
-          ...prev,
-          username: "Username or Admin name is already taken. Please choose a different username.",
-        }));
-      } else {
-        setErrors((prev) => ({ ...prev, username: null }));
-      }
     }
   };
 
-  // Real-time validations for Password
   const handlePasswordChange = (val: string) => {
     setPassword(val);
-    if (!val) {
+    if (errors.password) {
       setErrors((prev) => ({ ...prev, password: null }));
-    } else if (val.length < 8) {
-      setErrors((prev) => ({
-        ...prev,
-        password: "Password must be at least 8 characters long.",
-      }));
-    } else {
-      setErrors((prev) => ({ ...prev, password: null }));
-    }
-
-    if (confirmPassword) {
-      if (val !== confirmPassword) {
-        setErrors((prev) => ({
-          ...prev,
-          confirmPassword: "Passwords do not match.",
-        }));
-      } else {
-        setErrors((prev) => ({ ...prev, confirmPassword: null }));
-      }
     }
   };
 
   const handleConfirmPasswordChange = (val: string) => {
     setConfirmPassword(val);
-    if (!val) {
-      setErrors((prev) => ({ ...prev, confirmPassword: null }));
-    } else if (val !== password) {
-      setErrors((prev) => ({
-        ...prev,
-        confirmPassword: "Passwords do not match.",
-      }));
-    } else {
+    if (errors.confirmPassword) {
       setErrors((prev) => ({ ...prev, confirmPassword: null }));
     }
   };
@@ -600,7 +559,9 @@ export default function RegisterPage() {
       clientErrors.password = "Password must be at least 8 characters long.";
     }
 
-    if (password !== confirmPassword) {
+    if (!confirmPassword) {
+      clientErrors.confirmPassword = "Confirm password is required.";
+    } else if (password !== confirmPassword) {
       clientErrors.confirmPassword = "Passwords do not match.";
     }
 
@@ -815,22 +776,9 @@ export default function RegisterPage() {
                     type="email"
                     value={email}
                     onChange={(e) => {
-                      const val = e.target.value;
-                      setEmail(val);
-                      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                      if (!val.trim()) {
+                      setEmail(e.target.value);
+                      if (errors.email) {
                         setErrors((prev) => ({ ...prev, email: null }));
-                      } else if (!emailRegex.test(val.trim())) {
-                        setErrors((prev) => ({ ...prev, email: "Please enter a valid email address (e.g. admin@company.com)." }));
-                      } else {
-                        setErrors((prev) => ({ ...prev, email: null }));
-                      }
-                    }}
-                    onBlur={(e) => {
-                      const val = e.target.value.trim();
-                      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                      if (val && !emailRegex.test(val)) {
-                        setErrors((prev) => ({ ...prev, email: "Please enter a valid email address (e.g. admin@company.com)." }));
                       }
                     }}
                     error={errors.email}

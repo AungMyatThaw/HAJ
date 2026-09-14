@@ -16,8 +16,10 @@ import {
   Alert,
 } from "@mantine/core";
 
-import { setCurrentAdmin } from "../utils/auth"
+import { setCurrentAdmin } from "../utils/auth";
 import { loginAdmin, forgotPassword, verifyOtp, resetPassword } from "../services/authService";
+import { isChiefAdminUser } from "../utils/adminCheck";
+import { getCompanyById, isCompanyProfileComplete } from "../services/companyService";
 
 // Custom Eye Icons for Password Visibility Toggle
 const EyeIcon = ({ size = 16 }: { size?: number }) => (
@@ -163,6 +165,24 @@ export default function LoginPage() {
       const response = await loginAdmin(trimmedUsername, trimmedPassword);
       if (response.admin) {
         setCurrentAdmin(response.admin);
+        if (isChiefAdminUser(response.admin)) {
+          const companyId = response.admin.companyId;
+          if (!companyId || companyId <= 0) {
+            navigate("/admin/company/new");
+            return;
+          }
+          try {
+            const company = await getCompanyById(companyId);
+            if (isCompanyProfileComplete(company)) {
+              navigate("/dashboard");
+            } else {
+              navigate("/admin/company/new");
+            }
+          } catch {
+            navigate("/admin/company/new");
+          }
+          return;
+        }
       }
       navigate("/dashboard");
     } catch (err: any) {

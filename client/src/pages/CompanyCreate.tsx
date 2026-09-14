@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Container,
@@ -16,19 +16,18 @@ import {
   FileButton,
   Alert,
   Box,
+  Badge,
 } from "@mantine/core";
 import {
   IconX,
   IconPlus,
   IconUpload,
-  IconArrowLeft,
   IconAlertCircle,
   IconBuilding,
   IconMapPin,
-  IconPhoto,
 } from "@tabler/icons-react";
 import { useRequireAdmin } from "../utils/adminCheck";
-import { getCurrentAdmin, setCurrentAdmin } from "../utils/auth";
+import { getCurrentAdmin, setCurrentAdmin, clearCurrentAdmin } from "../utils/auth";
 
 interface LocationRow {
   id: number;
@@ -56,6 +55,22 @@ export default function CompanyCreate() {
   const [phone, setPhone] = useState("");
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string>("");
+  const [existingCompanies, setExistingCompanies] = useState<string[]>([]);
+
+  useEffect(() => {
+    fetch("http://localhost:5000/api/companies")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setExistingCompanies(
+            data
+              .map((c: any) => (c.name || "").trim().toLowerCase())
+              .filter(Boolean)
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const [locations, setLocations] = useState<LocationRow[]>([
     {
@@ -75,6 +90,9 @@ export default function CompanyCreate() {
   const [images, setImages] = useState<ImageItem[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const [resolvingIndex, setResolvingIndex] = useState<number | null>(null);
 
   function handleLogoChange(file: File | null) {
@@ -157,6 +175,11 @@ export default function CompanyCreate() {
     });
   }
 
+  function handleCancel() {
+    clearCurrentAdmin();
+    navigate("/login");
+  }
+
   async function geocodeOne(
     loc: LocationRow
   ): Promise<{ location: LocationRow; error?: string }> {
@@ -215,9 +238,33 @@ export default function CompanyCreate() {
 
   async function handleCreate() {
     setError(null);
+    setNameError(null);
+    setPhoneError(null);
+    setLocationError(null);
 
-    if (!name.trim()) {
-      setError("Company name is required.");
+    let hasValidationError = false;
+
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setNameError("Company name is required.");
+      hasValidationError = true;
+    } else if (existingCompanies.includes(trimmedName.toLowerCase())) {
+      setNameError("Company name already exists.");
+      hasValidationError = true;
+    }
+
+    if (!phone.trim()) {
+      setPhoneError("Company phone number is required.");
+      hasValidationError = true;
+    }
+
+    const hasValidLocation = locations.some((loc) => loc.address.trim() !== "");
+    if (!hasValidLocation) {
+      setLocationError("Company location is required.");
+      hasValidationError = true;
+    }
+
+    if (hasValidationError) {
       return;
     }
 
@@ -241,7 +288,7 @@ export default function CompanyCreate() {
 
       // 2. Submit company creation
       const formData = new FormData();
-      formData.append("name", name.trim());
+      formData.append("name", trimmedName);
       formData.append("phoneNumber", phone.trim());
       formData.append("locations", JSON.stringify(resolvedLocations));
 
@@ -260,7 +307,11 @@ export default function CompanyCreate() {
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || "Failed to create company.");
+        const msg = data.message || "Failed to create company.";
+        if (msg.toLowerCase().includes("company name") || msg.toLowerCase().includes("already exists")) {
+          setNameError(msg);
+        }
+        throw new Error(msg);
       }
 
       const newCompany = await res.json();
@@ -309,19 +360,35 @@ export default function CompanyCreate() {
 
   return (
     <Container size="md" py="xl">
-      <Group justify="space-between" align="center" mb="lg">
-        <Group>
-          <Button
-            variant="subtle"
-            color="gray"
-            leftSection={<IconArrowLeft size={18} />}
-            onClick={() => navigate(-1)}
-          >
-            Back
-          </Button>
-          <Title order={3}>Create Company Profile</Title>
-        </Group>
-      </Group>
+      <Title order={3} ta="left" mb="md">
+        Create Company Profile
+      </Title>
+
+      {/* Notice in badge/alert style without "Warning" badge */}
+      <Alert
+        icon={<IconAlertCircle size={22} />}
+        color="yellow"
+        variant="light"
+        radius="md"
+        mb="lg"
+        styles={{
+          root: {
+            border: "1px solid var(--mantine-color-yellow-4)",
+            backgroundColor: "#FEFCE8",
+            padding: "14px 18px",
+          },
+          message: {
+            color: "#92400E",
+          },
+        }}
+      >
+        <Text size="sm" fw={600} style={{ color: "#92400E", lineHeight: 1.5 }} ta="left">
+          To access the Admin Dashboard, you need to create a company profile first.
+        </Text>
+        <Text size="sm" fw={500} style={{ color: "#92400E", lineHeight: 1.5 }} ta="left">
+          Please create your company profile completed to continue. Company Name, Phone Number, and Location are required.
+        </Text>
+      </Alert>
 
       {error && (
         <Alert
@@ -391,167 +458,207 @@ export default function CompanyCreate() {
 
           {/* Basic Info */}
           <TextInput
-            label="Company Name"
+            label={
+              <Text component="span" fw={600} size="sm">
+                Company Name <Text component="span" c="red" inherit>***</Text>
+              </Text>
+            }
             placeholder="e.g. Apex Global Solutions"
-            required
             value={name}
-            onChange={(e) => setName(e.currentTarget.value)}
+            onChange={(e) => {
+              setName(e.currentTarget.value);
+              if (nameError) setNameError(null);
+            }}
+            onBlur={() => {
+              const trimmed = name.trim();
+              if (trimmed && existingCompanies.includes(trimmed.toLowerCase())) {
+                setNameError("Company name already exists.");
+              }
+            }}
+            error={nameError}
           />
 
           <TextInput
-            label="Company Phone Number"
+            label={
+              <Text component="span" fw={600} size="sm">
+                Company Phone Number <Text component="span" c="red" inherit>***</Text>
+              </Text>
+            }
             placeholder="e.g. 09-123456789 or +95 9 123 456 789"
             value={phone}
-            onChange={(e) => setPhone(e.currentTarget.value)}
+            onChange={(e) => {
+              setPhone(e.currentTarget.value);
+              if (phoneError) setPhoneError(null);
+            }}
+            error={phoneError}
           />
 
-          <Divider label="Company Locations" labelPosition="left" />
+          <Divider />
 
           {/* Locations */}
-          <Stack gap="md">
-            {locations.map((loc, i) => (
-              <Paper
-                key={i}
-                withBorder
-                p="sm"
-                radius="sm"
-                style={{ backgroundColor: "var(--mantine-color-gray-0)" }}
-              >
-                <Stack gap={6}>
-                  <Group justify="space-between">
-                    <Group gap="xs">
-                      <IconMapPin size={16} color="#16A34A" />
-                      <Text size="sm" fw={600}>
-                        Branch {i + 1}
-                      </Text>
+          <Box>
+            <Text fw={600} size="sm" mb="xs">
+              Company Locations <Text component="span" c="red" inherit>***</Text>
+            </Text>
+            <Stack gap="md" mt="xs">
+              {locations.map((loc, i) => (
+                <Paper
+                  key={i}
+                  withBorder
+                  p="sm"
+                  radius="sm"
+                  style={{ backgroundColor: "var(--mantine-color-gray-0)" }}
+                >
+                  <Stack gap={6}>
+                    <Group justify="space-between">
+                      <Group gap="xs">
+                        <IconMapPin size={16} color="#16A34A" />
+                        <Text size="sm" fw={600}>
+                          Branch {i + 1}
+                        </Text>
+                      </Group>
+                      {locations.length > 1 && (
+                        <ActionIcon
+                          color="red"
+                          variant="subtle"
+                          size="sm"
+                          onClick={() => removeLocation(i)}
+                          title="Remove location"
+                        >
+                          <IconX size={16} />
+                        </ActionIcon>
+                      )}
                     </Group>
-                    {locations.length > 1 && (
-                      <ActionIcon
-                        color="red"
-                        variant="subtle"
-                        size="sm"
-                        onClick={() => removeLocation(i)}
-                        title="Remove location"
-                      >
-                        <IconX size={16} />
-                      </ActionIcon>
-                    )}
-                  </Group>
 
-                  <TextInput
-                    placeholder="e.g. Yangon, or Yangon, Myanmar"
-                    value={loc.address}
-                    onChange={(e) => updateLocationText(i, e.currentTarget.value)}
-                    onBlur={() => {
-                      if (loc.address.trim() && (Number(loc.latitude) === 0 || Number(loc.longitude) === 0)) {
-                        handleResolveAddress(i);
-                      }
-                    }}
-                  />
+                    <TextInput
+                      placeholder="e.g. Yangon, or Yangon, Myanmar"
+                      value={loc.address}
+                      onChange={(e) => {
+                        updateLocationText(i, e.currentTarget.value);
+                        if (locationError) setLocationError(null);
+                      }}
+                      error={i === 0 ? locationError : undefined}
+                      onBlur={() => {
+                        if (loc.address.trim() && (Number(loc.latitude) === 0 || Number(loc.longitude) === 0)) {
+                          handleResolveAddress(i);
+                        }
+                      }}
+                    />
 
-                  <Group gap="md" align="center">
-                    <Text size="xs" c={Number(loc.latitude) !== 0 ? "teal" : "dimmed"}>
-                      Latitude: {Number(loc.latitude) !== 0 ? loc.latitude : "Not set"}
-                    </Text>
-                    <Text size="xs" c={Number(loc.longitude) !== 0 ? "teal" : "dimmed"}>
-                      Longitude: {Number(loc.longitude) !== 0 ? loc.longitude : "Not set"}
-                    </Text>
-                    {loc.address.trim() && (
-                      <Button
-                        size="compact-xs"
-                        variant="subtle"
-                        color="blue"
-                        loading={resolvingIndex === i}
-                        onClick={() => handleResolveAddress(i)}
-                      >
-                        {Number(loc.latitude) !== 0 ? "Re-check Coordinates" : "Check Coordinates"}
-                      </Button>
-                    )}
-                  </Group>
-                </Stack>
-              </Paper>
-            ))}
+                    <Group gap="md" align="center">
+                      <Text size="xs" c={Number(loc.latitude) !== 0 ? "teal" : "dimmed"}>
+                        Latitude: {Number(loc.latitude) !== 0 ? loc.latitude : "Not set"}
+                      </Text>
+                      <Text size="xs" c={Number(loc.longitude) !== 0 ? "teal" : "dimmed"}>
+                        Longitude: {Number(loc.longitude) !== 0 ? loc.longitude : "Not set"}
+                      </Text>
+                      {loc.address.trim() && (
+                        <Button
+                          size="compact-xs"
+                          variant="subtle"
+                          color="blue"
+                          loading={resolvingIndex === i}
+                          onClick={() => handleResolveAddress(i)}
+                        >
+                          {Number(loc.latitude) !== 0 ? "Re-check Coordinates" : "Check Coordinates"}
+                        </Button>
+                      )}
+                    </Group>
+                  </Stack>
+                </Paper>
+              ))}
 
-            <Button
-              variant="subtle"
-              color="green"
-              leftSection={<IconPlus size={16} />}
-              onClick={addLocation}
-              style={{ alignSelf: "flex-start" }}
-            >
-              Add Location
-            </Button>
-          </Stack>
+              <Button
+                variant="subtle"
+                color="green"
+                leftSection={<IconPlus size={16} />}
+                onClick={addLocation}
+                style={{ alignSelf: "flex-start" }}
+              >
+                Add Location
+              </Button>
+            </Stack>
+          </Box>
 
-          <Divider label="Company Images" labelPosition="left" />
+          <Divider />
 
           {/* Images */}
-          <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
-            {images.map((img, index) => (
-              <Paper
-                key={index}
-                withBorder
-                radius="md"
-                style={{
-                  position: "relative",
-                  aspectRatio: "1/1",
-                  overflow: "hidden",
-                }}
-              >
-                <img
-                  src={img.previewUrl}
-                  alt={`Upload preview ${index + 1}`}
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                />
-                <ActionIcon
-                  size="sm"
-                  variant="filled"
-                  color="dark"
-                  style={{ position: "absolute", top: 4, right: 4 }}
-                  onClick={() => removeImage(index)}
-                  title="Remove image"
-                >
-                  <IconX size={14} />
-                </ActionIcon>
-              </Paper>
-            ))}
-
-            <FileButton
-              onChange={handleImageUpload}
-              accept="image/png,image/jpeg,image/webp"
-              multiple
-            >
-              {(props) => (
+          <Box>
+            <Text fw={600} size="sm" mb="xs">
+              Company Images
+            </Text>
+            <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm" mt="xs">
+              {images.map((img, index) => (
                 <Paper
-                  {...props}
+                  key={index}
                   withBorder
                   radius="md"
                   style={{
+                    position: "relative",
                     aspectRatio: "1/1",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    cursor: "pointer",
-                    borderStyle: "dashed",
-                    borderColor: "var(--mantine-color-gray-4)",
-                    backgroundColor: "var(--mantine-color-gray-0)",
+                    overflow: "hidden",
                   }}
                 >
-                  <IconUpload size={24} color="#64748B" />
-                  <Text size="xs" c="dimmed" mt={4}>
-                    Add Photos
-                  </Text>
+                  <img
+                    src={img.previewUrl}
+                    alt={`Upload preview ${index + 1}`}
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  />
+                  <ActionIcon
+                    size="sm"
+                    variant="filled"
+                    color="dark"
+                    style={{ position: "absolute", top: 4, right: 4 }}
+                    onClick={() => removeImage(index)}
+                    title="Remove image"
+                  >
+                    <IconX size={14} />
+                  </ActionIcon>
                 </Paper>
-              )}
-            </FileButton>
-          </SimpleGrid>
+              ))}
+
+              <FileButton
+                onChange={handleImageUpload}
+                accept="image/png,image/jpeg,image/webp"
+                multiple
+              >
+                {(props) => (
+                  <Paper
+                    {...props}
+                    withBorder
+                    radius="md"
+                    style={{
+                      aspectRatio: "1/1",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                      borderStyle: "dashed",
+                      borderColor: "var(--mantine-color-gray-4)",
+                      backgroundColor: "var(--mantine-color-gray-0)",
+                    }}
+                  >
+                    <IconUpload size={24} color="#64748B" />
+                    <Text size="xs" c="dimmed" mt={4}>
+                      Add Photos
+                    </Text>
+                  </Paper>
+                )}
+              </FileButton>
+            </SimpleGrid>
+          </Box>
+
+          {/* Red warning text at top of create company button */}
+          <Text c="red" ta="center" fw={700} size="sm" mt="xl" style={{ letterSpacing: "0.2px" }}>
+            ***If your company profile has not been completed, click cancel will log you out.***
+          </Text>
 
           {/* Actions */}
-          <Group justify="flex-end" mt="xl">
+          <Group justify="flex-end" mt="xs">
             <Button
               variant="default"
-              onClick={() => navigate(-1)}
+              onClick={handleCancel}
               disabled={saving}
             >
               Cancel
