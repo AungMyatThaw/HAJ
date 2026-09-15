@@ -421,7 +421,7 @@ export default function JobPostManagementPage() {
             <Table withTableBorder withColumnBorders style={{ backgroundColor: "#FFFFFF" }}>
               <Table.Thead style={{ backgroundColor: "#16A34A" }}>
                 <Table.Tr>
-                  {["#", "Job Groups", "Job Posts", "Start Date", "End Date", "Status", "Applicants", "Action"].map((h) => (
+                  {["#", "Job Groups", "Job Posts", "Start Date", "End Date", "Application Management", "Applicants", "Action"].map((h) => (
                     <Table.Th
                       key={h}
                       style={{
