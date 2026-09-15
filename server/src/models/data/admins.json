@@ -27,16 +27,6 @@
     ]
   },
   {
-    "id": 3,
-    "companyId": 15,
-    "name": "chiefAdmin",
-    "username": "chiefAdmin",
-    "email": "mikkixmtk@gmail.com",
-    "passwordHash": "12345678",
-    "role": "chief",
-    "assignedJobGroups": []
-  },
-  {
     "id": 4,
     "companyId": 1,
     "name": "ohioadmin001",
@@ -110,5 +100,19 @@
     "passwordHash": "345",
     "role": "admin",
     "assignedJobGroups": []
+  },
+  {
+    "id": 11,
+    "companyId": 16,
+    "name": "floa-admin002",
+    "username": "floa-admin002",
+    "email": "floa-admin002@company.com",
+    "passwordHash": "၁၂၃၄၅၆၇၈",
+    "role": "admin",
+    "assignedJobGroups": [
+      "drivers",
+      "it",
+      "gg"
+    ]
   }
 ]

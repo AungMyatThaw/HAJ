@@ -18,6 +18,8 @@ import {
   Select,
   ActionIcon,
   Tooltip,
+  ScrollArea,
+  Divider,
 } from "@mantine/core";
 import {
   IconAlertCircle,
@@ -259,7 +261,7 @@ export default function ManageAdminsPage() {
     try {
       const res = await createJobGroup(newJobGroupName.trim(), admin?.companyId);
       setAllJobGroups(res.groups || [...allJobGroups, newJobGroupName.trim()]);
-      setCreateGroupOpened(false);
+      setNewJobGroupName("");
     } catch (err: any) {
       setCreateGroupError(err.message || "Failed to create job group.");
     } finally {
@@ -858,6 +860,45 @@ export default function ManageAdminsPage() {
               Cancel
             </Button>
           </Group>
+
+          {/* ── Existing Job Groups List ── */}
+          <Divider label={<Text size="xs" fw={600} c="dimmed">Existing Job Groups</Text>} labelPosition="center" />
+
+          <ScrollArea h={180} offsetScrollbars scrollbarSize={6}>
+            {allJobGroups.length === 0 ? (
+              <Text size="sm" c="dimmed" ta="center" py="md">
+                No job groups created yet.
+              </Text>
+            ) : (
+              <Stack gap={6}>
+                {allJobGroups.map((grp, idx) => (
+                  <Group
+                    key={idx}
+                    px={12}
+                    py={8}
+                    style={{
+                      borderRadius: 8,
+                      background: "#F8FAFC",
+                      border: "1px solid #E2E8F0",
+                    }}
+                    justify="space-between"
+                  >
+                    <Group gap={8}>
+                      <Box
+                        w={8}
+                        h={8}
+                        style={{ borderRadius: "50%", background: "#4F7EF7", flexShrink: 0 }}
+                      />
+                      <Text size="sm" fw={500}>{grp}</Text>
+                    </Group>
+                    <Badge size="xs" variant="light" color="blue" radius="sm">
+                      Group {idx + 1}
+                    </Badge>
+                  </Group>
+                ))}
+              </Stack>
+            )}
+          </ScrollArea>
         </Stack>
       </Modal>
 

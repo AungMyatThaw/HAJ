@@ -1,16 +1,1 @@
-[
-  {
-    "email": "mikkixmtk@gmai.com",
-    "otp": "560546",
-    "attempts": 0,
-    "used": false,
-    "createdAt": 1787630817124
-  },
-  {
-    "email": "mikkixmtk@gmail.com",
-    "otp": "128918",
-    "used": true,
-    "createdAt": 1788756277323,
-    "attempts": 0
-  }
-]
+[]
