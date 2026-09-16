@@ -70,7 +70,7 @@
   {
     "id": 8,
     "companyId": 8,
-    "jobGroup": "IT",
+    "jobGroup": "Hospitality",
     "startDate": "2026-07-13",
     "endDate": "2026-10-13",
     "createdAt": "2026-08-12T08:31:34.858Z"
@@ -195,7 +195,7 @@
     "id": 23,
     "images": [],
     "companyId": 11,
-    "jobGroup": "Office",
+    "jobGroup": "Engineering",
     "startDate": "2026-08-19",
     "endDate": "2026-08-29",
     "createdAt": "2026-08-19T06:45:51.932Z"
@@ -281,7 +281,7 @@
       "/uploads/jobs/30/job-image-1787724519047-294342356.jpg"
     ],
     "companyId": 11,
-    "jobGroup": "Office",
+    "jobGroup": "Engineering",
     "startDate": "2026-08-26",
     "endDate": "2026-08-27",
     "createdAt": "2026-08-26T06:08:07.498Z"
@@ -312,8 +312,53 @@
     ],
     "companyId": 1,
     "jobGroup": "Engineering",
-    "startDate": "2026-09-11",
-    "endDate": "2026-09-18",
+    "startDate": "2026-08-11",
+    "endDate": "2026-08-29",
     "createdAt": "2026-09-11T07:17:26.640Z"
+  },
+  {
+    "id": 33,
+    "companyId": 12,
+    "jobGroup": "Development",
+    "startDate": "2026-09-01",
+    "endDate": "2026-11-30",
+    "createdAt": "2026-09-16T04:34:56.935Z",
+    "images": []
+  },
+  {
+    "id": 34,
+    "companyId": 13,
+    "jobGroup": "Agriculture",
+    "startDate": "2026-09-01",
+    "endDate": "2026-11-30",
+    "createdAt": "2026-09-16T04:34:56.935Z",
+    "images": []
+  },
+  {
+    "id": 35,
+    "companyId": 14,
+    "jobGroup": "Tourism",
+    "startDate": "2026-09-01",
+    "endDate": "2026-11-30",
+    "createdAt": "2026-09-16T04:34:56.935Z",
+    "images": []
+  },
+  {
+    "id": 36,
+    "companyId": 15,
+    "jobGroup": "Retail",
+    "startDate": "2026-09-01",
+    "endDate": "2026-11-30",
+    "createdAt": "2026-09-16T04:34:56.935Z",
+    "images": []
+  },
+  {
+    "id": 37,
+    "companyId": 16,
+    "jobGroup": "Gardening",
+    "startDate": "2026-09-01",
+    "endDate": "2026-11-30",
+    "createdAt": "2026-09-16T04:34:56.935Z",
+    "images": []
   }
 ]

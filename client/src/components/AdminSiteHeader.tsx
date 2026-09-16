@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ActionIcon, Anchor, Box, Container, Group, Text, Tooltip } from "@mantine/core";
+import {
+  ActionIcon,
+  Anchor,
+  Box,
+  Button,
+  Container,
+  Group,
+  Text,
+  Tooltip,
+} from "@mantine/core";
 import { IconLogout } from "@tabler/icons-react";
 import {
   clearAdminClientPreview,
@@ -61,11 +70,13 @@ export default function AdminSiteHeader() {
   };
 
   const handleGoJobs = () => {
-    goHomeSection("#jobs");
+    startAdminClientPreview();
+    navigate("/");
   };
 
   return (
     <Box
+      component="header"
       style={{
         backgroundColor: "#FFFFFF",
         borderBottom: "1px solid #E2E8F0",
@@ -126,6 +137,19 @@ export default function AdminSiteHeader() {
           </Group>
 
           <Group gap={16} align="center">
+            <Button
+              size="sm"
+              variant="outline"
+              color="green"
+              radius="md"
+              onClick={() => {
+                clearAdminClientPreview();
+                navigate("/dashboard");
+              }}
+            >
+              Admin Dashboard
+            </Button>
+
             <Box style={{ textAlign: "right" }}>
               {companyName && (
                 <Text size="sm" fw={700} c="#1E293B" style={{ lineHeight: 1.25 }}>
@@ -133,9 +157,13 @@ export default function AdminSiteHeader() {
                 </Text>
               )}
               <Text size="xs" c="#64748B" style={{ lineHeight: 1.25 }}>
-                Logged in: <Text component="span" fw={600} c="#374151">{admin?.username ?? "Admin"}</Text>
+                Logged in:{" "}
+                <Text component="span" fw={600} c="#374151">
+                  {admin?.username ?? "Admin"}
+                </Text>
               </Text>
             </Box>
+
             <Tooltip label="Log Out" withArrow position="bottom">
               <ActionIcon
                 variant="outline"

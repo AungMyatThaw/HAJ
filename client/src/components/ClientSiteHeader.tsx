@@ -1,6 +1,23 @@
+import { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { AppShell, Anchor, Container, Group, Box, Text, Button } from "@mantine/core";
-import { getCurrentAdmin, isAdminClientPreview, clearAdminClientPreview } from "../utils/auth";
+import {
+  AppShell,
+  Anchor,
+  Container,
+  Group,
+  Box,
+  Text,
+  Button,
+  ActionIcon,
+  Tooltip,
+} from "@mantine/core";
+import { IconLogout } from "@tabler/icons-react";
+import {
+  getCurrentAdmin,
+  clearCurrentAdmin,
+  clearAdminClientPreview,
+} from "../utils/auth";
+import { getCompanyById } from "../services/companyService";
 
 interface ClientSiteHeaderProps {
   showBrowseJobs?: boolean;
@@ -15,8 +32,28 @@ export default function ClientSiteHeader({ showBrowseJobs = true }: ClientSiteHe
   const navigate = useNavigate();
   const location = useLocation();
   const admin = getCurrentAdmin();
-  const showAdminDashboard = Boolean(admin) && isAdminClientPreview();
   const isHome = location.pathname.toLowerCase() === "/home";
+
+  const [companyName, setCompanyName] = useState<string>("");
+
+  useEffect(() => {
+    if (!admin?.companyId || admin.companyId <= 0) {
+      setCompanyName("");
+      return;
+    }
+    getCompanyById(admin.companyId)
+      .then((data) => {
+        setCompanyName(data.name || "");
+      })
+      .catch((err) => {
+        console.error("Failed to load company in client header:", err);
+      });
+  }, [admin?.companyId]);
+
+  const handleLogout = () => {
+    clearCurrentAdmin();
+    navigate("/login");
+  };
 
   const goHomeSection = (hash: string) => {
     if (isHome) {
@@ -27,11 +64,20 @@ export default function ClientSiteHeader({ showBrowseJobs = true }: ClientSiteHe
   };
 
   const handleLogo = () => {
+    if (admin) {
+      clearAdminClientPreview();
+      navigate("/dashboard");
+      return;
+    }
     if (isHome) {
       scrollToHash("#hero");
       return;
     }
     navigate("/Home");
+  };
+
+  const handleGoJobs = () => {
+    navigate("/");
   };
 
   return (
@@ -80,7 +126,7 @@ export default function ClientSiteHeader({ showBrowseJobs = true }: ClientSiteHe
               size="sm"
               underline="never"
               className="nav-link"
-              onClick={() => goHomeSection("#jobs")}
+              onClick={handleGoJobs}
             >
               Jobs
             </Anchor>
@@ -95,8 +141,9 @@ export default function ClientSiteHeader({ showBrowseJobs = true }: ClientSiteHe
             </Anchor>
           </Group>
 
-          <Group gap="md">
-            {showAdminDashboard && (
+          {admin ? (
+            /* Admin Client View: Admin Dashboard button, Company name, Logged in, and Logout */
+            <Group gap={16} align="center">
               <Button
                 size="sm"
                 variant="outline"
@@ -109,13 +156,44 @@ export default function ClientSiteHeader({ showBrowseJobs = true }: ClientSiteHe
               >
                 Admin Dashboard
               </Button>
-            )}
-            {showBrowseJobs && (
-              <Button size="sm" className="btn-primary" onClick={() => navigate("/")}>
-                Browse Jobs
-              </Button>
-            )}
-          </Group>
+
+              <Box style={{ textAlign: "right" }}>
+                {companyName && (
+                  <Text size="sm" fw={700} c="#1E293B" style={{ lineHeight: 1.25 }}>
+                    {companyName}
+                  </Text>
+                )}
+                <Text size="xs" c="#64748B" style={{ lineHeight: 1.25 }}>
+                  Logged in:{" "}
+                  <Text component="span" fw={600} c="#374151">
+                    {admin?.username ?? "Admin"}
+                  </Text>
+                </Text>
+              </Box>
+
+              <Tooltip label="Log Out" withArrow position="bottom">
+                <ActionIcon
+                  variant="outline"
+                  color="red"
+                  size={36}
+                  radius="md"
+                  onClick={handleLogout}
+                  aria-label="Log Out"
+                >
+                  <IconLogout size={18} />
+                </ActionIcon>
+              </Tooltip>
+            </Group>
+          ) : (
+            /* Public Guest View */
+            <Group gap="md">
+              {showBrowseJobs && (
+                <Button size="sm" className="btn-primary" onClick={() => navigate("/")}>
+                  Browse Jobs
+                </Button>
+              )}
+            </Group>
+          )}
         </Group>
       </Container>
     </AppShell.Header>

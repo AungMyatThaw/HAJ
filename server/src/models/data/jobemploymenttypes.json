@@ -126,5 +126,25 @@
   {
     "jobPostId": 32,
     "name": "Full-time"
+  },
+  {
+    "jobPostId": 33,
+    "name": "Full-time"
+  },
+  {
+    "jobPostId": 34,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 35,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 36,
+    "name": "Full-time"
+  },
+  {
+    "jobPostId": 37,
+    "name": "Full-time"
   }
 ]

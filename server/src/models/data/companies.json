@@ -58,7 +58,7 @@
     "name": "Mizema",
     "prefix": "MIZ",
     "logo": "",
-    "companyPhone": "",
+    "companyPhone": "09-006-066666",
     "images": []
   },
   {
@@ -74,7 +74,7 @@
     "name": "Grand Palace",
     "prefix": "GRP",
     "logo": "",
-    "companyPhone": "",
+    "companyPhone": "09-008-088888",
     "images": []
   },
   {
@@ -82,7 +82,7 @@
     "name": "Red Bull",
     "prefix": "RB",
     "logo": "",
-    "companyPhone": "",
+    "companyPhone": "09-009-099999",
     "images": []
   },
   {
@@ -90,7 +90,7 @@
     "name": "Panama",
     "prefix": "PAN",
     "logo": "",
-    "companyPhone": "",
+    "companyPhone": "09-010-111110",
     "images": []
   },
   {
@@ -98,7 +98,7 @@
     "name": "Tech Innovators",
     "prefix": "TIN",
     "logo": "",
-    "companyPhone": "",
+    "companyPhone": "09-011-122221",
     "images": []
   },
   {
@@ -116,7 +116,8 @@
     "name": "Sunshine",
     "prefix": "SUN",
     "companyPhone": "0987654321",
-    "logo": ""
+    "logo": "",
+    "images": []
   },
   {
     "id": 14,
@@ -134,13 +135,15 @@
     "name": "golden myanmar",
     "prefix": "bk",
     "companyPhone": "123456789",
-    "logo": ""
+    "logo": "",
+    "images": []
   },
   {
     "id": 16,
     "name": "Gardening",
     "prefix": "floa",
     "companyPhone": "0912345",
-    "logo": ""
+    "logo": "",
+    "images": []
   }
 ]
