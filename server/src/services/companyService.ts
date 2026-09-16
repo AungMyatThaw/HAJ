@@ -82,6 +82,30 @@ export async function addCompanyLocation(
   return newLocation;
 }
 
+export async function deleteCompanyLocation(
+  companyId: string | number,
+  locationId: string | number
+): Promise<boolean> {
+  const id = typeof companyId === "string" ? parseInt(companyId, 10) : companyId;
+  const locId = typeof locationId === "string" ? parseInt(locationId, 10) : locationId;
+
+  const companies = await readTable<CompanyRow>("companies");
+  const company = companies.find((c) => Number(c.id) === id);
+  if (!company) return false;
+
+  const locations = await readTable<LocationRow>("locations");
+  const exists = locations.some(
+    (l) => Number(l.id) === locId && Number(l.companyId) === id
+  );
+  if (!exists) return false;
+
+  const remaining = locations.filter(
+    (l) => !(Number(l.id) === locId && Number(l.companyId) === id)
+  );
+  await writeTable("locations", remaining);
+  return true;
+}
+
 export async function addCompanyImages(
   id: string | number,
   filePaths: string[]

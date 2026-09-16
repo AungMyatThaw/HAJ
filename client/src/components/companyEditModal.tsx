@@ -3,7 +3,7 @@ import {
   Modal, TextInput, Avatar, Group, Button, Stack, Text,
   ActionIcon, SimpleGrid, Paper, FileButton, Divider,
 } from "@mantine/core";
-import { IconX, IconPlus, IconUpload, IconMapPin } from "@tabler/icons-react";
+import { IconX, IconPlus, IconUpload, IconCheck } from "@tabler/icons-react";
 
 interface LocationRow {
   id: number;
@@ -21,9 +21,9 @@ interface LocationRow {
 interface CompanyDetail {
   id: number;
   name: string;
-  logo: string;
-  companyPhone?: string;
-  phoneNumber?: string;
+  prefix: string;
+  logo?: string;
+  companyPhone: string;
   images: string[];
   locations: LocationRow[];
 }
@@ -37,18 +37,20 @@ interface Props {
 
 export default function CompanyEditModal({ opened, onClose, company, onSaved }: Props) {
   const [name, setName] = useState(company.name);
-  const [phone, setPhone] = useState(company.companyPhone || company.phoneNumber || "");
-  const [logoPreview, setLogoPreview] = useState(company.logo);
+  const [phone, setPhone] = useState(company.companyPhone || "");
+  const [logoPreview, setLogoPreview] = useState(company.logo || "");
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [locations, setLocations] = useState<LocationRow[]>(company.locations || []);
   const [images, setImages] = useState<string[]>(company.images || []);
   const [saving, setSaving] = useState(false);
   const [resolvingIndex, setResolvingIndex] = useState<number | null>(null);
+  const [savingLocationIndex, setSavingLocationIndex] = useState<number | null>(null);
+  const [deletingLocationId, setDeletingLocationId] = useState<number | null>(null);
 
   useEffect(() => {
     if (opened && company) {
       setName(company.name || "");
-      setPhone(company.companyPhone || company.phoneNumber || "");
+      setPhone(company.companyPhone || "");
       setLogoPreview(company.logo || "");
       setLogoFile(null);
       setLocations(Array.isArray(company.locations) ? company.locations : []);
@@ -84,8 +86,33 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
     ]);
   }
 
-  function removeLocation(index: number) {
-    setLocations((prev) => prev.filter((_, i) => i !== index));
+  // Unsaved draft rows (id === 0, never hit the server) just get dropped locally.
+  // Rows already persisted (id > 0) go through the delete endpoint.
+  async function removeLocation(index: number) {
+    const loc = locations[index];
+    if (!loc) return;
+
+    if (loc.id === 0) {
+      setLocations((prev) => prev.filter((_, i) => i !== index));
+      return;
+    }
+
+    setDeletingLocationId(loc.id);
+    try {
+      const res = await fetch(
+        `http://localhost:5000/api/companies/${company.id}/locations/${loc.id}`,
+        { method: "DELETE" }
+      );
+      if (!res.ok) {
+        alert("Failed to delete location.");
+        return;
+      }
+      setLocations((prev) => prev.filter((_, i) => i !== index));
+    } catch {
+      alert("Something went wrong deleting that location.");
+    } finally {
+      setDeletingLocationId(null);
+    }
   }
 
   async function handleImageUpload(file: File | null) {
@@ -176,27 +203,51 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
     }
   }
 
-  async function handleSave() {
-    setSaving(true);
-    try {
-      const results = await Promise.all(locations.map(geocodeOne));
+  // Persists one new (id === 0) location once it has resolved coordinates.
+  async function handleSaveLocation(index: number) {
+    const loc = locations[index];
+    if (!loc || loc.id !== 0) return;
+    if (!loc.address.trim() || Number(loc.latitude) === 0 || Number(loc.longitude) === 0) {
+      alert("Resolve an address (Latitude/Longitude set) before saving this location.");
+      return;
+    }
 
-      const errors = results.filter((r) => r.error);
-      if (errors.length > 0) {
-        alert(errors.map((r) => r.error).join("\n"));
-        setSaving(false);
+    setSavingLocationIndex(index);
+    try {
+      const res = await fetch(`http://localhost:5000/api/companies/${company.id}/locations`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: `Branch ${index + 1}`,
+          address: loc.address,
+          postalCodes: loc.postalCodes,
+          country: loc.country,
+          latitude: loc.latitude,
+          longitude: loc.longitude,
+        }),
+      });
+
+      if (!res.ok) {
+        alert("Failed to save location.");
         return;
       }
 
-      const resolvedLocations = results.map((r, i) => ({
-        ...r.location,
-        title: `Branch ${i + 1}`,
-      }));
+      const saved: LocationRow = await res.json();
+      setLocations((prev) => prev.map((item, i) => (i === index ? saved : item)));
+    } catch {
+      alert("Something went wrong saving that location.");
+    } finally {
+      setSavingLocationIndex(null);
+    }
+  }
 
+  // Name / phone / logo only now — locations save and delete immediately, above.
+  async function handleSave() {
+    setSaving(true);
+    try {
       const formData = new FormData();
       formData.append("name", name);
-      formData.append("phoneNumber", phone);
-      formData.append("locations", JSON.stringify(resolvedLocations));
+      formData.append("companyPhone", phone);
       if (logoFile) {
         formData.append("companyLogo", logoFile);
       }
@@ -212,7 +263,7 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
       }
 
       const updated = await res.json();
-      onSaved(updated);
+      onSaved({ ...updated, locations, images });
       onClose();
     } catch {
       alert("Something went wrong saving the company profile.");
@@ -235,47 +286,72 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
         <TextInput label="Company Phone Number" value={phone} onChange={(e) => setPhone(e.currentTarget.value)} />
 
         <Divider label="Locations" labelPosition="left" />
-        {locations.map((loc, i) => (
-          <Stack key={i} gap={4}>
-            <Text size="sm" fw={600}>Branch {i + 1}</Text>
-            <Group align="flex-end" wrap="wrap">
-              <TextInput
-                label="Address"
-                placeholder="e.g. Yangon, or Yangon, Myanmar"
-                style={{ flex: 1, minWidth: 220 }}
-                value={loc.address}
-                onChange={(e) => updateLocationText(i, e.currentTarget.value)}
-                onBlur={() => {
-                  if (loc.address.trim() && (Number(loc.latitude) === 0 || Number(loc.longitude) === 0)) {
-                    handleResolveAddress(i);
-                  }
-                }}
-              />
-              <ActionIcon color="red" variant="subtle" onClick={() => removeLocation(i)} title="Remove location">
-                <IconX size={18} />
-              </ActionIcon>
-            </Group>
-            <Group gap="md" align="center">
-              <Text size="xs" c={Number(loc.latitude) !== 0 ? "teal" : "dimmed"}>
-                Latitude: {Number(loc.latitude) !== 0 ? loc.latitude : "Not set"}
+        {locations.map((loc, i) => {
+          const isNew = loc.id === 0;
+          const isResolved = Number(loc.latitude) !== 0 && Number(loc.longitude) !== 0;
+          return (
+            <Stack key={loc.id || `draft-${i}`} gap={4}>
+              <Text size="sm" fw={600}>
+                {loc.title || `Branch ${i + 1}`} {isNew && <Text component="span" size="xs" c="dimmed">(unsaved)</Text>}
               </Text>
-              <Text size="xs" c={Number(loc.longitude) !== 0 ? "teal" : "dimmed"}>
-                Longitude: {Number(loc.longitude) !== 0 ? loc.longitude : "Not set"}
-              </Text>
-              {loc.address.trim() && Number(loc.latitude) === 0 && (
-                <Button
-                  size="compact-xs"
+              <Group align="flex-end" wrap="wrap">
+                <TextInput
+                  label="Address"
+                  placeholder="e.g. 123 Bogyoke Aung San Road, Yangon, Myanmar"
+                  style={{ flex: 1, minWidth: 220 }}
+                  value={loc.address}
+                  disabled={!isNew}
+                  onChange={(e) => updateLocationText(i, e.currentTarget.value)}
+                  onBlur={() => {
+                    if (isNew && loc.address.trim() && !isResolved) {
+                      handleResolveAddress(i);
+                    }
+                  }}
+                />
+                <ActionIcon
+                  color="red"
                   variant="subtle"
-                  color="blue"
-                  loading={resolvingIndex === i}
-                  onClick={() => handleResolveAddress(i)}
+                  onClick={() => removeLocation(i)}
+                  title="Remove location"
+                  loading={deletingLocationId === loc.id}
                 >
-                  Check Coordinates
-                </Button>
-              )}
-            </Group>
-          </Stack>
-        ))}
+                  <IconX size={18} />
+                </ActionIcon>
+              </Group>
+              <Group gap="md" align="center">
+                <Text size="xs" c={isResolved ? "teal" : "dimmed"}>
+                  Latitude: {isResolved ? loc.latitude : "Not set"}
+                </Text>
+                <Text size="xs" c={isResolved ? "teal" : "dimmed"}>
+                  Longitude: {isResolved ? loc.longitude : "Not set"}
+                </Text>
+                {isNew && loc.address.trim() && !isResolved && (
+                  <Button
+                    size="compact-xs"
+                    variant="subtle"
+                    color="blue"
+                    loading={resolvingIndex === i}
+                    onClick={() => handleResolveAddress(i)}
+                  >
+                    Check Coordinates
+                  </Button>
+                )}
+                {isNew && isResolved && (
+                  <Button
+                    size="compact-xs"
+                    variant="light"
+                    color="green"
+                    leftSection={<IconCheck size={14} />}
+                    loading={savingLocationIndex === i}
+                    onClick={() => handleSaveLocation(i)}
+                  >
+                    Save Location
+                  </Button>
+                )}
+              </Group>
+            </Stack>
+          );
+        })}
         <Button variant="subtle" leftSection={<IconPlus size={16} />} onClick={addLocation}>
           Add Location
         </Button>
@@ -293,7 +369,6 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
                 onClick={() => removeImage(img)}
               >
                 <IconX size={14} />
-
               </ActionIcon>
             </Paper>
           ))}

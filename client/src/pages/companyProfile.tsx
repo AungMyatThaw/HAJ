@@ -32,14 +32,27 @@ import AdminTabs from "../components/AdminTabs";
 import CompanyEditModal from "../components/companyEditModal";
 import { useDisclosure } from "@mantine/hooks";
 
+interface LocationRow {
+  id: number;
+  companyId: number;
+  title: string;
+  address: string;
+  postalCodes: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface CompanyDetail {
   id: number;
   name: string;
-  logo: string;
-  companyPhone?: string;
-  phoneNumber?: string;
+  prefix: string;
+  logo?: string;
+  companyPhone: string;
   images: string[];
-  locations: any[];
+  locations: LocationRow[];
 }
 
 const MAX_VISIBLE_IMAGES = 6;
@@ -173,7 +186,7 @@ export default function CompanyProfile() {
                   {company.name}
                 </Title>
                 <Text size="sm" c="dimmed">
-                  Phone: {company.phoneNumber || company.companyPhone || "N/A"}
+                  Phone: {company.companyPhone || "N/A"}
                 </Text>
               </Box>
             </Group>
@@ -215,7 +228,7 @@ export default function CompanyProfile() {
             </Stack>
           ) : (
             <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-              {locations.map((loc: any, index: number) => (
+              {locations.map((loc: LocationRow, index: number) => (
                 <Paper
                   key={`branch-${loc.id || index}-${index}`}
                   withBorder
@@ -408,7 +421,7 @@ export default function CompanyProfile() {
             opened={editOpened}
             onClose={closeEdit}
             company={company}
-            onSaved={(updated: any) =>
+            onSaved={(updated: CompanyDetail) =>
               setCompany({
                 ...updated,
                 images: Array.isArray(updated.images) ? updated.images : [],

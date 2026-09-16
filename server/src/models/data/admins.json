@@ -73,7 +73,7 @@
     "id": 8,
     "companyId": 16,
     "name": "ChiefTest03",
-    "username": "chief03",
+    "username": "chief",
     "email": "chief03@test.com",
     "passwordHash": "12345678",
     "role": "chief",

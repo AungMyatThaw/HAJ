@@ -140,7 +140,10 @@
     "id": 16,
     "name": "Gardening",
     "prefix": "floa",
-    "companyPhone": "0912345",
-    "logo": ""
+    "companyPhone": "091234567",
+    "logo": "/images/company-logo-1789459019446.jpg",
+    "images": [
+      "/uploads/companies/16/company-image-1789459069961-412467374.jpg"
+    ]
   }
 ]
