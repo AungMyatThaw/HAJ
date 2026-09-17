@@ -19,6 +19,7 @@ import {
   NumberInput,
   ActionIcon,
   SimpleGrid,
+  Select,
 } from "@mantine/core";
 import { useParams, useNavigate } from "react-router-dom";
 import { IconTrash, IconPlus, IconX, IconChevronLeft, IconChevronRight, IconPhoto } from "@tabler/icons-react";
@@ -37,6 +38,7 @@ function AdminJobDetails() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const [companyImages, setCompanyImages] = useState<string[]>([]);
+  const [companyLocations, setCompanyLocations] = useState<{ title?: string; displayAddress?: string; address?: string }[]>([]);
   const [pickerOpened, setPickerOpened] = useState(false);
 
   useEffect(() => {
@@ -55,7 +57,10 @@ function AdminJobDetails() {
     if (!admin?.companyId) return;
     fetch(`http://localhost:5000/api/companies/${admin.companyId}`)
       .then((res) => res.json())
-      .then((data: { images?: string[] }) => setCompanyImages(data.images ?? []))
+      .then((data: { images?: string[]; locations?: { title?: string; displayAddress?: string; address?: string }[] }) => {
+        setCompanyImages(data.images ?? []);
+        setCompanyLocations(data.locations ?? []);
+      })
       .catch((err) => console.log(err));
   }, [admin]);
 
@@ -116,7 +121,7 @@ function AdminJobDetails() {
         body: JSON.stringify(job),
       });
       if (!res.ok) throw new Error("Save failed");
-      navigate("/admin/jobs", { state: { highlightId: job.id } });
+      navigate("/dashboard", { state: { highlightId: job.id } });
     } catch (err) {
       console.log(err);
     } finally {
@@ -178,10 +183,19 @@ function AdminJobDetails() {
                 value={job.company ?? ""}
                 onChange={(e) => updateField("company", e.currentTarget.value)}
               />
-              <TextInput
+              <Select
                 label="Location"
-                value={job.location ?? ""}
-                onChange={(e) => updateField("location", e.currentTarget.value)}
+                placeholder="Select a branch location"
+                data={companyLocations.map((loc, index) => {
+                  const displayAddress = loc.displayAddress || loc.address || "No address specified";
+                  return {
+                    value: displayAddress,
+                    label: `${loc.title || `Branch ${index + 1}`} - ${displayAddress}`,
+                  };
+                })}
+                value={job.location || null}
+                onChange={(val) => updateField("location", val ?? "")}
+                searchable
               />
               <TextInput
                 label="Employment Type"

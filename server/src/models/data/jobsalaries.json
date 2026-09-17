@@ -220,5 +220,23 @@
     "salaryMin": 500000,
     "salaryMax": 1200000,
     "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 38,
+    "salaryMin": 250,
+    "salaryMax": 350,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 39,
+    "salaryMin": 500000,
+    "salaryMax": 750000,
+    "salaryType": "Yearly"
+  },
+  {
+    "jobPostId": 40,
+    "salaryMin": 100,
+    "salaryMax": 150,
+    "salaryType": "Yearly"
   }
 ]

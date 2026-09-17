@@ -737,5 +737,47 @@
     "jobPostId": 37,
     "jobPropertyKey": "Requirement",
     "body": "Relevant experience in Gardening, strong problem-solving skills, and good communication."
+  },
+  {
+    "id": 129,
+    "jobPostId": 38,
+    "jobPropertyKey": "title",
+    "body": "Teacher"
+  },
+  {
+    "id": 130,
+    "jobPostId": 38,
+    "jobPropertyKey": "description",
+    "body": "This is a new one!"
+  },
+  {
+    "id": 131,
+    "jobPostId": 38,
+    "jobPropertyKey": "Bonus",
+    "body": "- A huge sum of money!"
+  },
+  {
+    "id": 132,
+    "jobPostId": 39,
+    "jobPropertyKey": "title",
+    "body": "Sailors"
+  },
+  {
+    "id": 133,
+    "jobPostId": 39,
+    "jobPropertyKey": "description",
+    "body": "This is a great advnture!"
+  },
+  {
+    "id": 135,
+    "jobPostId": 40,
+    "jobPropertyKey": "title",
+    "body": "TNT"
+  },
+  {
+    "id": 136,
+    "jobPostId": 40,
+    "jobPropertyKey": "description",
+    "body": "This is it"
   }
 ]

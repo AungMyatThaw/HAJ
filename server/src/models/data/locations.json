@@ -278,14 +278,38 @@
   },
   {
     "id": 25,
-    "companyId": 18,
+    "companyId": 19,
     "title": "Branch 1",
-    "address": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
-    "postalCodes": "05024",
-    "country": "မြန်မာ",
-    "latitude": 21.9596834,
-    "longitude": 96.0948743,
-    "createdAt": "2026-09-17T06:48:13.806Z",
-    "updatedAt": "2026-09-17T06:48:13.806Z"
+    "address": "Paris, Île-de-France, France métropolitaine, France",
+    "postalCodes": "",
+    "country": "France",
+    "latitude": 48.8588897,
+    "longitude": 2.320041,
+    "createdAt": "2026-09-17T07:36:16.844Z",
+    "updatedAt": "2026-09-17T07:36:16.844Z"
+  },
+  {
+    "id": 26,
+    "companyId": 19,
+    "title": "",
+    "displayAddress": "England",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-17T07:37:25.768Z",
+    "updatedAt": "2026-09-17T07:37:25.768Z"
+  },
+  {
+    "id": 27,
+    "companyId": 19,
+    "title": "",
+    "displayAddress": "No. 236, Hmawbi Village, Pone Mu Village tract, Nyaungshwe Township, Shan State",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-17T08:54:09.168Z",
+    "updatedAt": "2026-09-17T08:54:09.168Z"
   }
 ]

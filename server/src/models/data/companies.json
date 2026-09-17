@@ -168,5 +168,17 @@
     "images": [
       "/uploads/companies/18/company-image-1789627693826-87346915.jpg"
     ]
+  },
+  {
+    "id": 19,
+    "name": "Gold",
+    "prefix": "app",
+    "companyPhone": "09 - 12345678",
+    "logo": "/images/company-logo-1789632547350.jpg",
+    "images": [
+      "/uploads/companies/19/company-image-1789632503023-300649970.jpg",
+      "/uploads/companies/19/company-image-1789632505636-922611461.jpg",
+      "/uploads/companies/19/company-image-1789632509111-656562809.jpg"
+    ]
   }
 ]

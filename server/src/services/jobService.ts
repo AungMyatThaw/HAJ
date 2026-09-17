@@ -181,15 +181,10 @@ export async function updateJob(
     }
   }
 
-  // 5. Location (see caveat above)
+  // 5. Location — store directly on the job, never mutate the shared branch row
   if (data.location !== undefined) {
-    const jobLoc = joblocations.find((jl) => jl.jobPostId === jobId);
-    if (jobLoc) {
-      const locRow = locations.find((l) => l.id === jobLoc.locationId);
-      if (locRow) locRow.address = data.location ?? locRow.address;
-    }
+    jp.location = data.location;
   }
-
   // 6. Company logo/phone (see caveat above)
   if (data.logo !== undefined || data.companyPhone !== undefined) {
     const companyRow = companies.find((c) => c.id === jp.companyId);
@@ -297,7 +292,7 @@ export async function getJobs(
       title: titleRow?.body ?? null,
       description: descRow?.body ?? null,
       company: company?.name ?? null,
-      logo: company ?.logo ?? null,
+      logo: company?.logo ?? null,
       location: location?.address ?? null,
       jobGroup: jp.jobGroup ?? null,
       skillCategories,
@@ -395,7 +390,7 @@ export async function getJobById(id: string | number, includeInactive = false): 
     company: company?.name ?? null,
     logo: company?.logo ?? null,
     companyPhone: company?.companyPhone ?? null,
-    location: location?.address ?? null,
+    location: jp.location?? (location?.address ?? null),
     jobGroup: jp.jobGroup ?? null,
     skillCategories,
     skills,
@@ -524,7 +519,7 @@ export interface CreateJobPayload {
   startDate: string;
   endDate: string;
   images: string[];
-  properties: { jobPropertyKey: string; body: string} [];
+  properties: { jobPropertyKey: string; body: string }[];
   skills: {
     mode: "new" | "existing";
     categoryId: number | null;
@@ -612,8 +607,14 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
   }
 
   // 2. Resolve or create location
+  const locationSearch = data.location.trim().toLowerCase();
   let locationRow = locations.find(
-    (l) => l.address.toLowerCase() === data.location.trim().toLowerCase()
+    (l) =>
+      (l.title?.toLowerCase() === locationSearch) ||
+      (l.displayAddress?.toLowerCase() === locationSearch) ||
+      (l.address?.toLowerCase() === locationSearch) ||
+      (`${l.title}, ${l.displayAddress}`.toLowerCase() === locationSearch) ||
+      (`${l.title}, ${l.address}`.toLowerCase() === locationSearch)
   );
   if (!locationRow) {
     const newLocationId =
@@ -622,6 +623,7 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
       id: newLocationId,
       companyId: companyRow.id,
       title: data.location.trim(),
+      displayAddress: data.location.trim(),
       address: data.location.trim(),
       postalCodes: "",
       country: "",
@@ -630,7 +632,7 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-    locations.push(locationRow);
+    locations.push(locationRow!);
   }
 
   // 3. Create jobposts row
@@ -648,7 +650,7 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
   jobposts.push(newJobPost);
 
   // 4. Link location
-  joblocations.push({ jobPostId: newJobId, locationId: locationRow.id });
+  joblocations.push({ jobPostId: newJobId, locationId: locationRow!.id });
 
   // 5. Salary
   jobsalaries.push({

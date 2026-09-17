@@ -184,5 +184,11 @@
     "jobPostId": 32,
     "skillKeyId": 3,
     "importanceLevel": "Required"
+  },
+  {
+    "id": 32,
+    "jobPostId": 38,
+    "skillKeyId": 3,
+    "importanceLevel": "Required"
   }
 ]
