@@ -1,170 +1,386 @@
 [
   {
     "id": 1,
-    "name": "Software Engineer",
+    "name": "Engineering",
     "companyId": 1,
-    "adminId": 1
+    "adminId": 2
   },
   {
     "id": 2,
-    "name": "Web Developer",
+    "name": "IT",
     "companyId": 1,
-    "adminId": 1
+    "adminId": 3
   },
   {
     "id": 3,
-    "name": "Marketing",
+    "name": "Web Developer",
     "companyId": 1,
-    "adminId": 1
+    "adminId": 4
   },
   {
     "id": 4,
-    "name": "Human Resources",
+    "name": "Marketing",
     "companyId": 1,
     "adminId": 2
   },
   {
     "id": 5,
-    "name": "Accounting & Finance",
-    "companyId": 1,
-    "adminId": 2
+    "name": "Restaurant",
+    "companyId": 2,
+    "adminId": 6
   },
   {
     "id": 6,
     "name": "Customer Support",
-    "companyId": 1,
-    "adminId": 2
+    "companyId": 2,
+    "adminId": 7
   },
   {
     "id": 7,
-    "name": "Sales",
-    "companyId": 1,
-    "adminId": 2
+    "name": "Marketing",
+    "companyId": 2,
+    "adminId": 8
   },
   {
     "id": 8,
-    "name": "Administration",
-    "companyId": 1,
-    "adminId": 2
+    "name": "IT",
+    "companyId": 2,
+    "adminId": 6
   },
   {
     "id": 9,
-    "name": "Engineering",
-    "companyId": 1,
-    "adminId": null
+    "name": "Construction",
+    "companyId": 3,
+    "adminId": 10
   },
   {
     "id": 10,
-    "name": "IT",
-    "companyId": 1,
-    "adminId": null
+    "name": "Architecture",
+    "companyId": 3,
+    "adminId": 11
   },
   {
     "id": 11,
-    "name": "Office",
-    "companyId": 1,
-    "adminId": null
+    "name": "Engineering",
+    "companyId": 3,
+    "adminId": 12
   },
   {
     "id": 12,
-    "name": "Kaigo",
-    "companyId": 1,
-    "adminId": null
+    "name": "Design",
+    "companyId": 3,
+    "adminId": 10
   },
   {
     "id": 13,
-    "name": "Driver",
-    "companyId": 1,
-    "adminId": null
+    "name": "IT",
+    "companyId": 4,
+    "adminId": 14
   },
   {
     "id": 14,
-    "name": "Construction",
-    "companyId": 1,
-    "adminId": null
+    "name": "Office",
+    "companyId": 4,
+    "adminId": 15
   },
   {
     "id": 15,
-    "name": "Restaurant",
-    "companyId": 1,
-    "adminId": null
+    "name": "Kaigo",
+    "companyId": 4,
+    "adminId": 16
   },
   {
     "id": 16,
-    "name": "Shipping",
-    "companyId": 1,
-    "adminId": null
+    "name": "Accounting",
+    "companyId": 4,
+    "adminId": 14
   },
   {
     "id": 17,
-    "name": "Teaching",
-    "companyId": 1,
-    "adminId": null
+    "name": "IT",
+    "companyId": 5,
+    "adminId": 18
   },
   {
     "id": 18,
-    "name": "Docker",
-    "companyId": 1,
-    "adminId": null
+    "name": "Manufacturing",
+    "companyId": 5,
+    "adminId": 19
   },
   {
     "id": 19,
-    "name": "Testing",
-    "companyId": 1,
-    "adminId": null
+    "name": "Engineering",
+    "companyId": 5,
+    "adminId": 20
   },
   {
     "id": 20,
-    "name": "saling",
-    "companyId": 1,
-    "adminId": null
+    "name": "Logistics",
+    "companyId": 5,
+    "adminId": 18
   },
   {
     "id": 21,
-    "name": "Restaurant",
-    "companyId": 2,
-    "adminId": null
+    "name": "Kaigo",
+    "companyId": 6,
+    "adminId": 22
   },
   {
     "id": 22,
-    "name": "Customer Support",
-    "companyId": 2,
-    "adminId": null
+    "name": "Healthcare",
+    "companyId": 6,
+    "adminId": 23
   },
   {
     "id": 23,
-    "name": "Marketing",
-    "companyId": 2,
-    "adminId": null
+    "name": "Nursing",
+    "companyId": 6,
+    "adminId": 24
   },
   {
     "id": 24,
-    "name": "drivers",
-    "companyId": 16,
-    "adminId": null
+    "name": "Support",
+    "companyId": 6,
+    "adminId": 22
   },
   {
     "id": 25,
-    "name": "hello",
-    "companyId": 16,
-    "adminId": null
+    "name": "Driver",
+    "companyId": 7,
+    "adminId": 26
   },
   {
     "id": 26,
-    "name": "it",
-    "companyId": 16,
-    "adminId": null
+    "name": "Logistics",
+    "companyId": 7,
+    "adminId": 27
   },
   {
     "id": 27,
-    "name": "gg",
-    "companyId": 16,
-    "adminId": null
+    "name": "Transportation",
+    "companyId": 7,
+    "adminId": 28
   },
   {
     "id": 28,
-    "name": "sat",
+    "name": "Operations",
+    "companyId": 7,
+    "adminId": 26
+  },
+  {
+    "id": 29,
+    "name": "Hospitality",
+    "companyId": 8,
+    "adminId": 30
+  },
+  {
+    "id": 30,
+    "name": "Hotel Management",
+    "companyId": 8,
+    "adminId": 31
+  },
+  {
+    "id": 31,
+    "name": "Restaurant",
+    "companyId": 8,
+    "adminId": 32
+  },
+  {
+    "id": 32,
+    "name": "Front Desk",
+    "companyId": 8,
+    "adminId": 30
+  },
+  {
+    "id": 33,
+    "name": "Marketing",
+    "companyId": 9,
+    "adminId": 34
+  },
+  {
+    "id": 34,
+    "name": "Sales",
+    "companyId": 9,
+    "adminId": 35
+  },
+  {
+    "id": 35,
+    "name": "Office",
+    "companyId": 9,
+    "adminId": 36
+  },
+  {
+    "id": 36,
+    "name": "Beverage Production",
+    "companyId": 9,
+    "adminId": 34
+  },
+  {
+    "id": 37,
+    "name": "Testing",
+    "companyId": 10,
+    "adminId": 38
+  },
+  {
+    "id": 38,
+    "name": "Quality Assurance",
+    "companyId": 10,
+    "adminId": 39
+  },
+  {
+    "id": 39,
+    "name": "IT",
+    "companyId": 10,
+    "adminId": 40
+  },
+  {
+    "id": 40,
+    "name": "Software",
+    "companyId": 10,
+    "adminId": 38
+  },
+  {
+    "id": 41,
+    "name": "Engineering",
+    "companyId": 11,
+    "adminId": 42
+  },
+  {
+    "id": 42,
+    "name": "Shipping",
+    "companyId": 11,
+    "adminId": 43
+  },
+  {
+    "id": 43,
+    "name": "Teaching",
+    "companyId": 11,
+    "adminId": 44
+  },
+  {
+    "id": 44,
+    "name": "Docker",
+    "companyId": 11,
+    "adminId": 42
+  },
+  {
+    "id": 45,
+    "name": "Development",
+    "companyId": 12,
+    "adminId": 46
+  },
+  {
+    "id": 46,
+    "name": "Management",
+    "companyId": 12,
+    "adminId": 47
+  },
+  {
+    "id": 47,
+    "name": "IT",
+    "companyId": 12,
+    "adminId": 48
+  },
+  {
+    "id": 48,
+    "name": "Support",
+    "companyId": 12,
+    "adminId": 46
+  },
+  {
+    "id": 49,
+    "name": "Agriculture",
+    "companyId": 13,
+    "adminId": 50
+  },
+  {
+    "id": 50,
+    "name": "Farming",
+    "companyId": 13,
+    "adminId": 51
+  },
+  {
+    "id": 51,
+    "name": "Distribution",
+    "companyId": 13,
+    "adminId": 52
+  },
+  {
+    "id": 52,
+    "name": "Sales",
+    "companyId": 13,
+    "adminId": 50
+  },
+  {
+    "id": 53,
+    "name": "Tourism",
+    "companyId": 14,
+    "adminId": 54
+  },
+  {
+    "id": 54,
+    "name": "Winter Sports",
+    "companyId": 14,
+    "adminId": 55
+  },
+  {
+    "id": 55,
+    "name": "Hospitality",
+    "companyId": 14,
+    "adminId": 56
+  },
+  {
+    "id": 56,
+    "name": "Services",
+    "companyId": 14,
+    "adminId": 54
+  },
+  {
+    "id": 57,
+    "name": "Retail",
+    "companyId": 15,
+    "adminId": 58
+  },
+  {
+    "id": 58,
+    "name": "Cashier",
+    "companyId": 15,
+    "adminId": 59
+  },
+  {
+    "id": 59,
+    "name": "Inventory",
+    "companyId": 15,
+    "adminId": 60
+  },
+  {
+    "id": 60,
+    "name": "Customer Service",
+    "companyId": 15,
+    "adminId": 58
+  },
+  {
+    "id": 61,
+    "name": "Gardening",
     "companyId": 16,
-    "adminId": null
+    "adminId": 62
+  },
+  {
+    "id": 62,
+    "name": "Landscaping",
+    "companyId": 16,
+    "adminId": 63
+  },
+  {
+    "id": 63,
+    "name": "Nursery",
+    "companyId": 16,
+    "adminId": 64
+  },
+  {
+    "id": 64,
+    "name": "Horticulture",
+    "companyId": 16,
+    "adminId": 62
   }
 ]

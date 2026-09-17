@@ -1,10 +1,150 @@
 [
   {
     "jobPostId": 31,
-    "locationId": 6
+    "locationId": 1
   },
   {
     "jobPostId": 32,
-    "locationId": 7
+    "locationId": 1
+  },
+  {
+    "jobPostId": 1,
+    "locationId": 1
+  },
+  {
+    "jobPostId": 2,
+    "locationId": 12
+  },
+  {
+    "jobPostId": 3,
+    "locationId": 13
+  },
+  {
+    "jobPostId": 4,
+    "locationId": 14
+  },
+  {
+    "jobPostId": 5,
+    "locationId": 15
+  },
+  {
+    "jobPostId": 6,
+    "locationId": 16
+  },
+  {
+    "jobPostId": 7,
+    "locationId": 17
+  },
+  {
+    "jobPostId": 8,
+    "locationId": 18
+  },
+  {
+    "jobPostId": 9,
+    "locationId": 14
+  },
+  {
+    "jobPostId": 10,
+    "locationId": 14
+  },
+  {
+    "jobPostId": 11,
+    "locationId": 19
+  },
+  {
+    "jobPostId": 12,
+    "locationId": 20
+  },
+  {
+    "jobPostId": 13,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 14,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 15,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 16,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 17,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 18,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 19,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 20,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 21,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 22,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 23,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 24,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 25,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 26,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 27,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 28,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 29,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 30,
+    "locationId": 21
+  },
+  {
+    "jobPostId": 33,
+    "locationId": 22
+  },
+  {
+    "jobPostId": 34,
+    "locationId": 8
+  },
+  {
+    "jobPostId": 35,
+    "locationId": 9
+  },
+  {
+    "jobPostId": 36,
+    "locationId": 10
+  },
+  {
+    "jobPostId": 37,
+    "locationId": 11
   }
 ]

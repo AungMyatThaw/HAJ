@@ -573,6 +573,7 @@ export default function RegisterPage() {
     setLoading(true);
 
     const payload = {
+      companyType: "",
       username: username.trim(),
       email: email.trim(),
       password,
