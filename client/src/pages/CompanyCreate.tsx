@@ -16,7 +16,6 @@ import {
   FileButton,
   Alert,
   Box,
-  Badge,
 } from "@mantine/core";
 import {
   IconX,
@@ -33,7 +32,8 @@ interface LocationRow {
   id: number;
   companyId: number;
   title: string;
-  address: string;
+  displayAddress: string;
+  address?: string;
   postalCodes: string;
   country: string;
   latitude: number;
@@ -54,6 +54,22 @@ interface ExistingCompanyRow {
 
 const PREFIX_MIN_LENGTH = 2;
 const PREFIX_MAX_LENGTH = 5;
+
+function blankLocation(index: number): LocationRow {
+  return {
+    id: 0,
+    companyId: 0,
+    title: `Branch ${index + 1}`,
+    displayAddress: "",
+    address: undefined,
+    postalCodes: "",
+    country: "",
+    latitude: 0,
+    longitude: 0,
+    createdAt: "",
+    updatedAt: "",
+  };
+}
 
 export default function CompanyCreate() {
   const navigate = useNavigate();
@@ -87,20 +103,7 @@ export default function CompanyCreate() {
       .catch(() => {});
   }, []);
 
-  const [locations, setLocations] = useState<LocationRow[]>([
-    {
-      id: 0,
-      companyId: 0,
-      title: "Branch 1",
-      address: "",
-      postalCodes: "",
-      country: "",
-      latitude: 0,
-      longitude: 0,
-      createdAt: "",
-      updatedAt: "",
-    },
-  ]);
+  const [locations, setLocations] = useState<LocationRow[]>([blankLocation(0)]);
 
   const [images, setImages] = useState<ImageItem[]>([]);
   const [saving, setSaving] = useState(false);
@@ -111,7 +114,7 @@ export default function CompanyCreate() {
   const [resolvingIndex, setResolvingIndex] = useState<number | null>(null);
   const [prefixError, setPrefixError] = useState<string | null>(null);
 
-  function validatePrefixValue(value: string) : string | null {
+  function validatePrefixValue(value: string): string | null {
     const trimmed = value.trim();
     if (!trimmed) {
       return "Company prefix is required!";
@@ -137,53 +140,26 @@ export default function CompanyCreate() {
     setLogoPreview("");
   }
 
+  // Editing the typed address invalidates any prior geocode result — admin
+  // needs to re-resolve (optionally) before the resolved-address box fills again.
   function updateLocationText(index: number, value: string) {
     setLocations((prev) =>
       prev.map((loc, i) =>
         i === index
-          ? { ...loc, address: value, latitude: 0, longitude: 0 }
+          ? { ...loc, displayAddress: value, address: undefined, latitude: 0, longitude: 0 }
           : loc
       )
     );
   }
 
   function addLocation() {
-    setLocations((prev) => [
-      ...prev,
-      {
-        id: 0,
-        companyId: 0,
-        title: `Branch ${prev.length + 1}`,
-        address: "",
-        postalCodes: "",
-        country: "",
-        latitude: 0,
-        longitude: 0,
-        createdAt: "",
-        updatedAt: "",
-      },
-    ]);
+    setLocations((prev) => [...prev, blankLocation(prev.length)]);
   }
 
   function removeLocation(index: number) {
     setLocations((prev) => {
       const filtered = prev.filter((_, i) => i !== index);
-      return filtered.length > 0
-        ? filtered
-        : [
-          {
-            id: 0,
-            companyId: 0,
-            title: "Branch 1",
-            address: "",
-            postalCodes: "",
-            country: "",
-            latitude: 0,
-            longitude: 0,
-            createdAt: "",
-            updatedAt: "",
-          },
-        ];
+      return filtered.length > 0 ? filtered : [blankLocation(0)];
     });
   }
 
@@ -211,22 +187,24 @@ export default function CompanyCreate() {
     navigate("/login");
   }
 
+  // Resolves the admin's typed text against the geocoder. Purely additive —
+  // never writes back into displayAddress, only into address/lat/lng/etc.
   async function geocodeOne(
     loc: LocationRow
   ): Promise<{ location: LocationRow; error?: string }> {
-    if (!loc.address.trim()) return { location: loc };
+    if (!loc.displayAddress.trim()) return { location: loc };
 
     try {
       const res = await fetch(
         `http://localhost:5000/api/geocode?address=${encodeURIComponent(
-          loc.address
+          loc.displayAddress
         )}`
       );
       if (!res.ok) {
         const data = await res.json();
         return {
           location: loc,
-          error: data.error || `Could not resolve location: "${loc.address}"`,
+          error: data.error || `Could not resolve location: "${loc.displayAddress}"`,
         };
       }
       const result = await res.json();
@@ -243,14 +221,14 @@ export default function CompanyCreate() {
     } catch {
       return {
         location: loc,
-        error: `Something went wrong looking up: "${loc.address}"`,
+        error: `Something went wrong looking up: "${loc.displayAddress}"`,
       };
     }
   }
 
   async function handleResolveAddress(index: number) {
     const loc = locations[index];
-    if (!loc || !loc.address.trim()) return;
+    if (!loc || !loc.displayAddress.trim()) return;
     setResolvingIndex(index);
     try {
       const res = await geocodeOne(loc);
@@ -259,8 +237,9 @@ export default function CompanyCreate() {
           prev.map((item, i) => (i === index ? res.location : item))
         );
       }
+      // Geocode failures are non-fatal here — displayAddress is still saved either way.
       if (res.error) {
-        setError(res.error);
+        console.warn(res.error);
       }
     } finally {
       setResolvingIndex(null);
@@ -292,12 +271,12 @@ export default function CompanyCreate() {
 
     const trimmedPrefix = prefix.trim();
     const prefixValidationMsg = validatePrefixValue(trimmedPrefix);
-    if(prefixValidationMsg) {
+    if (prefixValidationMsg) {
       setPrefixError(prefixValidationMsg);
       hasValidationError = true;
     }
 
-    const hasValidLocation = locations.some((loc) => loc.address.trim() !== "");
+    const hasValidLocation = locations.some((loc) => loc.displayAddress.trim() !== "");
     if (!hasValidLocation) {
       setLocationError("Company location is required.");
       hasValidationError = true;
@@ -309,15 +288,14 @@ export default function CompanyCreate() {
 
     setSaving(true);
     try {
-      // 1. Geocode locations with address
-      const nonEmptyLocations = locations.filter((loc) => loc.address.trim() !== "");
+      // 1. Try to geocode locations that have text — best-effort, never blocks creation.
+      // A location whose geocode fails still saves fine, since displayAddress is what matters.
+      const nonEmptyLocations = locations.filter((loc) => loc.displayAddress.trim() !== "");
       const results = await Promise.all(nonEmptyLocations.map(geocodeOne));
 
-      const geocodeErrors = results.filter((r) => r.error);
-      if (geocodeErrors.length > 0) {
-        setError(geocodeErrors.map((r) => r.error).join("\n"));
-        setSaving(false);
-        return;
+      const geocodeWarnings = results.filter((r) => r.error).map((r) => r.error);
+      if (geocodeWarnings.length > 0) {
+        console.warn("Some locations could not be geocoded:", geocodeWarnings.join("; "));
       }
 
       const resolvedLocations = results.map((r, i) => ({
@@ -404,7 +382,6 @@ export default function CompanyCreate() {
         Create Company Profile
       </Title>
 
-      {/* Notice in badge/alert style without "Warning" badge */}
       <Alert
         icon={<IconAlertCircle size={22} />}
         color="yellow"
@@ -536,7 +513,6 @@ export default function CompanyCreate() {
               if (msg) setPrefixError(msg);
             }}
             error={prefixError}
-          
           />
 
           <TextInput
@@ -562,72 +538,76 @@ export default function CompanyCreate() {
               Company Locations <Text component="span" c="red" inherit>***</Text>
             </Text>
             <Stack gap="md" mt="xs">
-              {locations.map((loc, i) => (
-                <Paper
-                  key={i}
-                  withBorder
-                  p="sm"
-                  radius="sm"
-                  style={{ backgroundColor: "var(--mantine-color-gray-0)" }}
-                >
-                  <Stack gap={6}>
-                    <Group justify="space-between">
-                      <Group gap="xs">
-                        <IconMapPin size={16} color="#16A34A" />
-                        <Text size="sm" fw={600}>
-                          Branch {i + 1}
-                        </Text>
+              {locations.map((loc, i) => {
+                const isResolved = Boolean(loc.address) && Number(loc.latitude) !== 0 && Number(loc.longitude) !== 0;
+                return (
+                  <Paper
+                    key={i}
+                    withBorder
+                    p="sm"
+                    radius="sm"
+                    style={{ backgroundColor: "var(--mantine-color-gray-0)" }}
+                  >
+                    <Stack gap={6}>
+                      <Group justify="space-between">
+                        <Group gap="xs">
+                          <IconMapPin size={16} color="#16A34A" />
+                          <Text size="sm" fw={600}>
+                            Branch {i + 1}
+                          </Text>
+                        </Group>
+                        {locations.length > 1 && (
+                          <ActionIcon
+                            color="red"
+                            variant="subtle"
+                            size="sm"
+                            onClick={() => removeLocation(i)}
+                            title="Remove location"
+                          >
+                            <IconX size={16} />
+                          </ActionIcon>
+                        )}
                       </Group>
-                      {locations.length > 1 && (
-                        <ActionIcon
-                          color="red"
-                          variant="subtle"
-                          size="sm"
-                          onClick={() => removeLocation(i)}
-                          title="Remove location"
-                        >
-                          <IconX size={16} />
-                        </ActionIcon>
-                      )}
-                    </Group>
 
-                    <TextInput
-                      placeholder="e.g. Yangon, or Yangon, Myanmar"
-                      value={loc.address}
-                      onChange={(e) => {
-                        updateLocationText(i, e.currentTarget.value);
-                        if (locationError) setLocationError(null);
-                      }}
-                      error={i === 0 ? locationError : undefined}
-                      onBlur={() => {
-                        if (loc.address.trim() && (Number(loc.latitude) === 0 || Number(loc.longitude) === 0)) {
-                          handleResolveAddress(i);
+                      <TextInput
+                        label="Address"
+                        placeholder="e.g. Yangon, or Yangon, Myanmar"
+                        value={loc.displayAddress}
+                        onChange={(e) => {
+                          updateLocationText(i, e.currentTarget.value);
+                          if (locationError) setLocationError(null);
+                        }}
+                        error={i === 0 ? locationError : undefined}
+                      />
+
+                      <TextInput
+                        label="Resolved Address (from map lookup)"
+                        placeholder="Not yet resolved"
+                        value={
+                          isResolved
+                            ? `${loc.address} (Lat ${loc.latitude}, Lng ${loc.longitude})`
+                            : ""
                         }
-                      }}
-                    />
+                        disabled
+                      />
 
-                    <Group gap="md" align="center">
-                      <Text size="xs" c={Number(loc.latitude) !== 0 ? "teal" : "dimmed"}>
-                        Latitude: {Number(loc.latitude) !== 0 ? loc.latitude : "Not set"}
-                      </Text>
-                      <Text size="xs" c={Number(loc.longitude) !== 0 ? "teal" : "dimmed"}>
-                        Longitude: {Number(loc.longitude) !== 0 ? loc.longitude : "Not set"}
-                      </Text>
-                      {loc.address.trim() && (
-                        <Button
-                          size="compact-xs"
-                          variant="subtle"
-                          color="blue"
-                          loading={resolvingIndex === i}
-                          onClick={() => handleResolveAddress(i)}
-                        >
-                          {Number(loc.latitude) !== 0 ? "Re-check Coordinates" : "Check Coordinates"}
-                        </Button>
+                      {loc.displayAddress.trim() && (
+                        <Group gap="md" align="center">
+                          <Button
+                            size="compact-xs"
+                            variant="subtle"
+                            color="blue"
+                            loading={resolvingIndex === i}
+                            onClick={() => handleResolveAddress(i)}
+                          >
+                            {isResolved ? "Re-check Coordinates" : "Check Coordinates (optional)"}
+                          </Button>
+                        </Group>
                       )}
-                    </Group>
-                  </Stack>
-                </Paper>
-              ))}
+                    </Stack>
+                  </Paper>
+                );
+              })}
 
               <Button
                 variant="subtle"
@@ -710,12 +690,10 @@ export default function CompanyCreate() {
             </SimpleGrid>
           </Box>
 
-          {/* Red warning text at top of create company button */}
           <Text c="red" ta="center" fw={700} size="sm" mt="xl" style={{ letterSpacing: "0.2px" }}>
             ***If your company profile has not been completed, click cancel will log you out.***
           </Text>
 
-          {/* Actions */}
           <Group justify="flex-end" mt="xs">
             <Button
               variant="default"

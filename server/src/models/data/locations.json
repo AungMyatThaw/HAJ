@@ -250,5 +250,42 @@
     "longitude": 96.1951,
     "createdAt": "2026-09-16T04:34:56.935Z",
     "updatedAt": "2026-09-16T04:34:56.935Z"
+  },
+  {
+    "id": 23,
+    "companyId": 17,
+    "title": "Branch 1",
+    "address": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
+    "postalCodes": "05024",
+    "country": "မြန်မာ",
+    "latitude": 21.9596834,
+    "longitude": 96.0948743,
+    "createdAt": "2026-09-17T06:38:08.208Z",
+    "updatedAt": "2026-09-17T06:38:08.208Z"
+  },
+  {
+    "id": 24,
+    "companyId": 17,
+    "title": "",
+    "displayAddress": "Yangon",
+    "address": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+    "postalCodes": "",
+    "country": "မြန်မာ",
+    "latitude": 16.7967129,
+    "longitude": 96.1609916,
+    "createdAt": "2026-09-17T06:39:27.922Z",
+    "updatedAt": "2026-09-17T06:39:27.922Z"
+  },
+  {
+    "id": 25,
+    "companyId": 18,
+    "title": "Branch 1",
+    "address": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
+    "postalCodes": "05024",
+    "country": "မြန်မာ",
+    "latitude": 21.9596834,
+    "longitude": 96.0948743,
+    "createdAt": "2026-09-17T06:48:13.806Z",
+    "updatedAt": "2026-09-17T06:48:13.806Z"
   }
 ]

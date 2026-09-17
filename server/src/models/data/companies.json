@@ -148,5 +148,25 @@
     "companyPhone": "0912345",
     "logo": "",
     "images": []
+  },
+  {
+    "id": 17,
+    "name": "Silver",
+    "prefix": "API",
+    "companyPhone": "09 - 12345678",
+    "logo": "",
+    "images": [
+      "/uploads/companies/17/company-image-1789627177902-881685926.jpg"
+    ]
+  },
+  {
+    "id": 18,
+    "name": "Test",
+    "prefix": "TT",
+    "companyPhone": "09 - 12348765",
+    "logo": "",
+    "images": [
+      "/uploads/companies/18/company-image-1789627693826-87346915.jpg"
+    ]
   }
 ]
