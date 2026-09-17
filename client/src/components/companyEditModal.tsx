@@ -9,7 +9,8 @@ interface LocationRow {
   id: number;
   companyId: number;
   title: string;
-  address: string;
+  displayAddress: string;
+  address?: string;
   postalCodes: string;
   country: string;
   latitude: number;
@@ -58,11 +59,13 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
     }
   }, [opened, company]);
 
+  // Editing the typed address invalidates any prior geocode result — the admin
+  // needs to re-resolve (optionally) before the resolved-address box fills again.
   function updateLocationText(index: number, value: string) {
     setLocations((prev) =>
       prev.map((loc, i) =>
         i === index
-          ? { ...loc, address: value, latitude: 0, longitude: 0 }
+          ? { ...loc, displayAddress: value, address: undefined, latitude: 0, longitude: 0 }
           : loc
       )
     );
@@ -75,7 +78,8 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
         id: 0,
         companyId: company.id,
         title: "",
-        address: "",
+        displayAddress: "",
+        address: undefined,
         postalCodes: "",
         country: "",
         latitude: 0,
@@ -159,11 +163,13 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
     setLogoPreview(URL.createObjectURL(file));
   }
 
+  // Resolves the admin's typed text against the geocoder. Purely additive —
+  // never writes back into displayAddress, only into address/lat/lng/etc.
   async function geocodeOne(loc: LocationRow): Promise<{ location: LocationRow; error?: string }> {
-    if (!loc.address.trim()) return { location: loc };
+    if (!loc.displayAddress.trim()) return { location: loc };
 
     try {
-      const res = await fetch(`http://localhost:5000/api/geocode?address=${encodeURIComponent(loc.address)}`);
+      const res = await fetch(`http://localhost:5000/api/geocode?address=${encodeURIComponent(loc.displayAddress)}`);
       if (!res.ok) {
         const { error } = await res.json();
         return { location: loc, error: error || "Could not resolve this location." };
@@ -186,7 +192,7 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
 
   async function handleResolveAddress(index: number) {
     const loc = locations[index];
-    if (!loc || !loc.address.trim()) return;
+    if (!loc || !loc.displayAddress.trim()) return;
     setResolvingIndex(index);
     try {
       const res = await geocodeOne(loc);
@@ -203,12 +209,13 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
     }
   }
 
-  // Persists one new (id === 0) location once it has resolved coordinates.
+  // Persists one new (id === 0) location. Only the typed address is required —
+  // geocoding is optional enrichment, not a gate on saving.
   async function handleSaveLocation(index: number) {
     const loc = locations[index];
     if (!loc || loc.id !== 0) return;
-    if (!loc.address.trim() || Number(loc.latitude) === 0 || Number(loc.longitude) === 0) {
-      alert("Resolve an address (Latitude/Longitude set) before saving this location.");
+    if (!loc.displayAddress.trim()) {
+      alert("Enter an address before saving this location.");
       return;
     }
 
@@ -218,12 +225,13 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title: `Branch ${index + 1}`,
+          title: loc.title || "",
+          displayAddress: loc.displayAddress,
           address: loc.address,
           postalCodes: loc.postalCodes,
           country: loc.country,
-          latitude: loc.latitude,
-          longitude: loc.longitude,
+          latitude: loc.latitude || undefined,
+          longitude: loc.longitude || undefined,
         }),
       });
 
@@ -288,25 +296,21 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
         <Divider label="Locations" labelPosition="left" />
         {locations.map((loc, i) => {
           const isNew = loc.id === 0;
-          const isResolved = Number(loc.latitude) !== 0 && Number(loc.longitude) !== 0;
+          const isResolved = Boolean(loc.address) && Number(loc.latitude) !== 0 && Number(loc.longitude) !== 0;
           return (
             <Stack key={loc.id || `draft-${i}`} gap={4}>
               <Text size="sm" fw={600}>
                 {loc.title || `Branch ${i + 1}`} {isNew && <Text component="span" size="xs" c="dimmed">(unsaved)</Text>}
               </Text>
+
               <Group align="flex-end" wrap="wrap">
                 <TextInput
                   label="Address"
                   placeholder="e.g. 123 Bogyoke Aung San Road, Yangon, Myanmar"
                   style={{ flex: 1, minWidth: 220 }}
-                  value={loc.address}
+                  value={loc.displayAddress}
                   disabled={!isNew}
                   onChange={(e) => updateLocationText(i, e.currentTarget.value)}
-                  onBlur={() => {
-                    if (isNew && loc.address.trim() && !isResolved) {
-                      handleResolveAddress(i);
-                    }
-                  }}
                 />
                 <ActionIcon
                   color="red"
@@ -318,14 +322,20 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
                   <IconX size={18} />
                 </ActionIcon>
               </Group>
+
+              <TextInput
+                label="Resolved Address (from map lookup)"
+                placeholder="Not yet resolved"
+                value={
+                  isResolved
+                    ? `${loc.address} (Lat ${loc.latitude}, Lng ${loc.longitude})`
+                    : ""
+                }
+                disabled
+              />
+
               <Group gap="md" align="center">
-                <Text size="xs" c={isResolved ? "teal" : "dimmed"}>
-                  Latitude: {isResolved ? loc.latitude : "Not set"}
-                </Text>
-                <Text size="xs" c={isResolved ? "teal" : "dimmed"}>
-                  Longitude: {isResolved ? loc.longitude : "Not set"}
-                </Text>
-                {isNew && loc.address.trim() && !isResolved && (
+                {isNew && loc.displayAddress.trim() && !isResolved && (
                   <Button
                     size="compact-xs"
                     variant="subtle"
@@ -333,16 +343,17 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
                     loading={resolvingIndex === i}
                     onClick={() => handleResolveAddress(i)}
                   >
-                    Check Coordinates
+                    Check Coordinates (optional)
                   </Button>
                 )}
-                {isNew && isResolved && (
+                {isNew && (
                   <Button
                     size="compact-xs"
                     variant="light"
                     color="green"
                     leftSection={<IconCheck size={14} />}
                     loading={savingLocationIndex === i}
+                    disabled={!loc.displayAddress.trim()}
                     onClick={() => handleSaveLocation(i)}
                   >
                     Save Location

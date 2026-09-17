@@ -35,7 +35,10 @@
     "prefix": "CMI",
     "logo": "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-3.png",
     "companyPhone": "555-0199",
-    "images": []
+    "images": [
+      "/uploads/companies/3/company-image-1789619279035-512704865.jpg",
+      "/uploads/companies/3/company-image-1789619288176-997131853.jpg"
+    ]
   },
   {
     "id": 4,

@@ -31,11 +31,12 @@ export async function getCompanyById(id: string | number): Promise<CompanyDetail
 
 export interface AddLocationInput {
   title: string;
-  address: string;
-  postalCodes: string;
-  country: string;
-  latitude: number;
-  longitude: number;
+  displayAddress: string;
+  address?: string;
+  postalCodes?: string;
+  country?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 export async function addCompanyLocation(
@@ -66,11 +67,12 @@ export async function addCompanyLocation(
     id: nextId,
     companyId: id,
     title: data.title,
+    displayAddress: data.displayAddress,
     address: data.address,
-    postalCodes: data.postalCodes,
-    country: data.country,
-    latitude: data.latitude,
-    longitude: data.longitude,
+    postalCodes: data.postalCodes ?? "",
+    country: data.country ?? "",
+    latitude: data.latitude ?? 0,
+    longitude: data.longitude ?? 0,
     createdAt: now,
     updatedAt: now,
   };

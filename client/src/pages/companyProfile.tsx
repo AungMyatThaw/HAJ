@@ -36,7 +36,8 @@ interface LocationRow {
   id: number;
   companyId: number;
   title: string;
-  address: string;
+  displayAddress: string;
+  address?: string;
   postalCodes: string;
   country: string;
   latitude: number;
@@ -263,7 +264,7 @@ export default function CompanyProfile() {
                     </Group>
 
                     <Text size="sm" fw={500} c="dark.7">
-                      {loc.address || "No address specified"}
+                      {loc.displayAddress || loc.address || "No address specified"}
                     </Text>
 
                     <Group gap="xs" mt={4} wrap="wrap">

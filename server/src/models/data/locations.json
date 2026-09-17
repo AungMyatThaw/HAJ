@@ -144,18 +144,6 @@
     "updatedAt": "2026-09-16T04:34:56.935Z"
   },
   {
-    "id": 13,
-    "companyId": 3,
-    "title": "Creative Minds Inc. Tokyo Branch",
-    "address": "Creative Minds Inc., Tokyo, Japan",
-    "postalCodes": "11181",
-    "country": "Japan",
-    "latitude": 35.6762,
-    "longitude": 139.6503,
-    "createdAt": "2026-09-16T04:34:56.935Z",
-    "updatedAt": "2026-09-16T04:34:56.935Z"
-  },
-  {
     "id": 14,
     "companyId": 4,
     "title": "JKT Main Headquarters",

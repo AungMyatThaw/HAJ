@@ -97,7 +97,7 @@
     "id": 9,
     "companyId": 3,
     "name": "chiefAdmin003",
-    "username": "chiefAdmin003",
+    "username": "chief",
     "email": "chiefAdmin003@company.com",
     "passwordHash": "12345678",
     "role": "chief",

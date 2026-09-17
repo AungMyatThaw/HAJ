@@ -9,5 +9,5 @@ router.put("/:id", uploadCompanyLogo, handleUpdateCompanyFull);
 router.post("/:id/images", uploadCompanyImages, uploadCompanyImagesController);
 router.delete("/:id/images", deleteCompanyImageController);
 router.post("/:id/locations", addLocation);
-router.delete("/:id/location/:locationId", deleteLocation);
+router.delete("/:id/locations/:locationId", deleteLocation);
 export default router;
