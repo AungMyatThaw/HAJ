@@ -115,6 +115,8 @@ function validateJobForm(values: JobFormValues): JobFormErrors {
 
   if (!values.endDate) {
     errors.endDate = "End date is required.";
+  } else if (values.endDate < todayStr) {
+    errors.endDate = "End date cannot be in the past.";
   } else if (values.startDate && values.endDate < values.startDate) {
     errors.endDate = "End date cannot be before the start date.";
   }

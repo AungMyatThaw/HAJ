@@ -58,7 +58,12 @@ export default function DateFilterInput({
         value={value || ""}
         min={min}
         max={max}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          const val = e.target.value;
+          if (min && val && val < min) return; // reject dates before min
+          if (max && val && val > max) return; // reject dates after max
+          onChange(val);
+        }}
         tabIndex={-1}
         aria-hidden="true"
         style={{

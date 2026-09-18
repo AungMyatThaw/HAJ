@@ -798,6 +798,10 @@ export async function updateJobStatus(
     const jobposts = await readTable<JobPostRow>("jobposts");
     const jp = jobposts.find((j) => j.id === jobId);
     if (jp) {
+      const effectiveStart = startDate || jp.startDate;
+      if (endDate && effectiveStart && endDate < effectiveStart) {
+        throw new Error(`End date cannot be earlier than start date (${effectiveStart}).`);
+      }
       if (startDate) jp.startDate = startDate;
       if (endDate) jp.endDate = endDate;
       finalStartDate = jp.startDate;

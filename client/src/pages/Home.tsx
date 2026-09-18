@@ -19,22 +19,14 @@ import {
 } from "@mantine/core";
 import { getCurrentAdmin } from "../utils/auth";
 import ClientSiteHeader from "../components/ClientSiteHeader";
+import { getJobs } from "../services/jobService";
+import type { JobListItem } from "../types/job";
 import classes from "./Home.module.css";
 import {
   SiFacebook,
   SiTiktok,
   SiViber,
 } from "@icons-pack/react-simple-icons";
-
-// Replace with your real JobListItem type from types/job.ts
-interface LatestJob {
-  id: string;
-  title: string;
-  company: string;
-  location: string;
-  employmentType: string;
-  skills: string[];
-}
 
 const SERVICES = [
   {
@@ -62,7 +54,9 @@ const SERVICES = [
 export default function Home() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [latestJobs, setLatestJobs] = useState<LatestJob[]>([]);
+  const [latestJobs, setLatestJobs] = useState<JobListItem[]>([]);
+  const [totalOpenPositions, setTotalOpenPositions] = useState<number | null>(null);
+  const [loadingJobs, setLoadingJobs] = useState<boolean>(true);
 
   useEffect(() => {
     if (location.hash) {
@@ -74,41 +68,29 @@ export default function Home() {
   }, [location.hash]);
 
   useEffect(() => {
-    // TODO: wire to your real endpoint, e.g.
-    // fetch("/api/jobs?sort=latest&limit=3")
-    //   .then((res) => res.json())
-    //   .then((data) => setLatestJobs(data));
-
-    // Placeholder data so the section renders during development
-    setLatestJobs([
-      {
-        id: "1",
-        title: "Frontend Developer",
-        company: "Northfield Labs",
-        location: "Warsaw, PL",
-        employmentType: "Full-time",
-        skills: ["React", "TypeScript"],
-      },
-      {
-        id: "2",
-        title: "Backend Engineer",
-        company: "Harborline Systems",
-        location: "Remote",
-        employmentType: "Contract",
-        skills: ["Node.js", "Express"],
-      },
-      {
-        id: "3",
-        title: "UI Designer",
-        company: "Basalt Studio",
-        location: "Kraków, PL",
-        employmentType: "Full-time",
-        skills: ["Figma", "Design Systems"],
-      },
-    ]);
+    setLoadingJobs(true);
+    getJobs()
+      .then((data) => {
+        setTotalOpenPositions(data.length);
+        // Sort by createdAt descending, fallback to id descending to show newest first
+        const sorted = [...data].sort((a, b) => {
+          const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          if (timeB !== timeA) return timeB - timeA;
+          return Number(b.id) - Number(a.id);
+        });
+        // Limit to 6 latest jobs
+        setLatestJobs(sorted.slice(0, 6));
+      })
+      .catch((err) => {
+        console.error("Failed to fetch latest jobs:", err);
+      })
+      .finally(() => {
+        setLoadingJobs(false);
+      });
   }, []);
 
-  const handleBrowseJobs = () => navigate("/jobs");
+  const handleBrowseJobs = () => navigate("/");
 
   const handlePostJob = () => {
     // Gate behind admin session; send unauthenticated users to login first
@@ -116,7 +98,7 @@ export default function Home() {
     navigate(admin ? "/admin/jobs/create" : "/admin/login");
   };
 
-  const handleViewJob = (id: string) => navigate(`/jobs/${id}`);
+  const handleViewJob = (id: number | string) => navigate(`/?jobId=${id}`);
 
   return (
     <AppShell
@@ -138,7 +120,8 @@ export default function Home() {
             {/* Hero */}
             <Box id="hero" className={classes.hero}>
               <Container size="lg" className={classes.heroInner}>
-                <Text className={classes.eyebrow}>SECTION-00 · Open positions: 67 · {" "}
+                <Text className={classes.eyebrow}>
+                  SECTION-00 · Open positions: {totalOpenPositions !== null ? totalOpenPositions : 67} · {" "}
                   {new Date().toLocaleDateString("en-US", {
                     month: "short",
                     day: "numeric",
@@ -209,40 +192,81 @@ export default function Home() {
               <Group justify="space-between" align="flex-end" className={classes.jobsHeader}>
                 <Box>
                   <Text className={classes.eyebrowDark}>SECTION03 · Fresh off the board</Text>
-                  <Title order={2} className={classes.sectionTitle} >
+                  <Title order={2} className={classes.sectionTitle}>
                     Latest job posts
                   </Title>
                 </Box>
-                <Button variant="subtle" className={classes.textBtn} onClick={() => navigate("/")} >
+                <Button variant="subtle" className={classes.textBtn} onClick={() => navigate("/")}>
                   View all jobs →
                 </Button>
               </Group>
 
-              <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg">
-                {latestJobs.map((job) => (
-                  <Card
-                    key={job.id}
-                    className={classes.jobCard}
-                    onClick={() => handleViewJob(job.id)}
-                    style={{ cursor: "pointer" }}
-                  >
-                    <Badge className={classes.jobBadge}>{job.employmentType}</Badge>
-                    <Title order={4} className={classes.jobTitle}>
-                      {job.title}
-                    </Title>
-                    <Text className={classes.jobCompany}>
-                      {job.company} · {job.location}
-                    </Text>
-                    <Group gap="xs" className={classes.jobSkills}>
-                      {job.skills.map((skill) => (
-                        <Text key={skill} className={classes.skillTag}>
-                          {skill}
-                        </Text>
-                      ))}
-                    </Group>
-                  </Card>
-                ))}
-              </SimpleGrid>
+              {loadingJobs ? (
+                <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="lg">
+                  {[1, 2, 3, 4, 5, 6].map((i) => (
+                    <Card key={i} className={classes.jobCard} style={{ minHeight: 180 }}>
+                      <Text size="sm" c="dimmed">Loading position...</Text>
+                    </Card>
+                  ))}
+                </SimpleGrid>
+              ) : latestJobs.length > 0 ? (
+                <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="lg">
+                  {latestJobs.map((job) => {
+                    const skillList = (job.skills && job.skills.length > 0
+                      ? job.skills
+                      : job.skillCategories || []
+                    ).slice(0, 3);
+
+                    return (
+                      <Card
+                        key={job.id}
+                        className={classes.jobCard}
+                        onClick={() => handleViewJob(job.id)}
+                        style={{ cursor: "pointer", display: "flex", flexDirection: "column", justifyContent: "space-between" }}
+                      >
+                        <Box>
+                          <Group justify="space-between" align="center" mb="xs">
+                            <Badge className={classes.jobBadge}>{job.type || "Full-time"}</Badge>
+                            {job.salaryMin && job.salaryMax && (
+                              <Text size="xs" fw={700} c="dimmed">
+                                ${job.salaryMin.toLocaleString()} - ${job.salaryMax.toLocaleString()}
+                              </Text>
+                            )}
+                          </Group>
+
+                          <Title order={4} className={classes.jobTitle}>
+                            {job.title || "Untitled Position"}
+                          </Title>
+
+                          <Text className={classes.jobCompany}>
+                            {job.company || "Company"} {job.location ? `· ${job.location}` : ""}
+                          </Text>
+
+                          {skillList.length > 0 && (
+                            <Group gap="xs" className={classes.jobSkills} mt="xs">
+                              {skillList.map((skill) => (
+                                <Text key={skill} className={classes.skillTag}>
+                                  {skill}
+                                </Text>
+                              ))}
+                            </Group>
+                          )}
+                        </Box>
+
+                        <Group justify="flex-end" mt="md">
+                          <Text size="xs" c="#16A34A" fw={700}>
+                            View on job board →
+                          </Text>
+                        </Group>
+                      </Card>
+                    );
+                  })}
+                </SimpleGrid>
+              ) : (
+                <Text size="sm" c="dimmed" ta="center" py="xl">
+                  No active job postings available at the moment.
+                </Text>
+              )}
             </Container>
 
             {/* Contact us */}

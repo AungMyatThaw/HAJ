@@ -41,6 +41,10 @@ function JobDetails() {
 
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
     if (!id) return;
 
     fetch(`http://localhost:5000/api/jobs/${id}`)
@@ -84,6 +88,23 @@ function JobDetails() {
       {/* --- MAIN CONTENT --- */}
       <AppShell.Main bg="gray.0">
         <Container size="lg" py="xl">
+          <Anchor
+            component="button"
+            size="sm"
+            c="#16A34A"
+            fw={600}
+            mb="md"
+            onClick={() => {
+              if (window.history.length > 1) {
+                navigate(-1);
+              } else {
+                navigate("/");
+              }
+            }}
+          >
+            ← Back to Jobs
+          </Anchor>
+
           {/* Header Card */}
           <Paper shadow="sm" radius="md" withBorder className="card-paper">
             <Group justify="space-between">

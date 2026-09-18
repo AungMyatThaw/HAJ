@@ -28,7 +28,15 @@ function AppRoutes() {
           element={<Home />}
         />
         <Route
+          path="/home"
+          element={<Home />}
+        />
+        <Route
           path="/"
+          element={<Jobs />}
+        />
+        <Route
+          path="/jobs"
           element={<Jobs />}
         />
         <Route

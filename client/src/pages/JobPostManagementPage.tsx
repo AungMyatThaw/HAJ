@@ -56,6 +56,14 @@ function getPaginationRange(current: number, total: number): (number | "ellipsis
   return [1, "ellipsis", current - 1, current, current + 1, "ellipsis", total];
 }
 
+const getTodayStr = () => {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
 export default function JobPostManagementPage() {
   const navigate = useNavigate();
   const [admin, setAdmin] = useState<AdminUser | null>(null);
@@ -222,13 +230,25 @@ export default function JobPostManagementPage() {
     if (!job.isActive) return;
     setEndDateModalJob(job);
     setSelectedEndDate(job.endDate || "");
-    setEndDateError(null);
+    const today = getTodayStr();
+    if (job.endDate && job.startDate && job.endDate < job.startDate) {
+      setEndDateError(`End date cannot be earlier than start date (${job.startDate.replace(/-/g, "/")}).`);
+    } else if (job.endDate && job.endDate < today) {
+      setEndDateError("End date cannot be earlier than today.");
+    } else {
+      setEndDateError(null);
+    }
   };
 
   const handleSaveEndDate = async () => {
     if (!endDateModalJob || !selectedEndDate) return;
+    const today = getTodayStr();
     if (endDateModalJob.startDate && selectedEndDate < endDateModalJob.startDate) {
       setEndDateError(`End date cannot be earlier than start date (${endDateModalJob.startDate.replace(/-/g, "/")}).`);
+      return;
+    }
+    if (selectedEndDate < today) {
+      setEndDateError("End date cannot be earlier than today.");
       return;
     }
     setSavingEndDate(true);
@@ -472,10 +492,14 @@ export default function JobPostManagementPage() {
                       <Table.Td style={{ padding: "11px 14px" }}>
                         <Text
                           size="sm"
-                          c="#16A34A"
+                          c={job.applicants === 0 ? "dimmed" : "#16A34A"}
                           fw={500}
-                          style={{ cursor: "pointer", textDecoration: "underline" }}
-                          onClick={() => navigate(`/admin/jobs/${job.id}/applicants`)}
+                          style={{
+                            cursor: job.applicants === 0 ? "default" : "pointer",
+                            textDecoration: job.applicants === 0 ? "none" : "underline",
+                            opacity: job.applicants === 0 ? 0.5 : 1,
+                          }}
+                          onClick={job.applicants === 0 ? undefined : () => navigate(`/admin/jobs/${job.id}/applicants`)}
                         >
                           {job.applicants} Applicant{job.applicants !== 1 ? "s" : ""}
                         </Text>
@@ -693,11 +717,18 @@ export default function JobPostManagementPage() {
               <DateFilterInput
                 placeholder="Choose End Date (YY/MM/DD)"
                 value={selectedEndDate}
-                min={endDateModalJob.startDate}
+                min={
+                  endDateModalJob.startDate && endDateModalJob.startDate > getTodayStr()
+                    ? endDateModalJob.startDate
+                    : getTodayStr()
+                }
                 onChange={(val) => {
                   setSelectedEndDate(val);
+                  const today = getTodayStr();
                   if (endDateModalJob.startDate && val && val < endDateModalJob.startDate) {
                     setEndDateError(`End date cannot be earlier than start date (${endDateModalJob.startDate.replace(/-/g, "/")}).`);
+                  } else if (val && val < today) {
+                    setEndDateError("End date cannot be earlier than today.");
                   } else {
                     setEndDateError(null);
                   }
@@ -726,7 +757,11 @@ export default function JobPostManagementPage() {
               <Button
                 color="green"
                 loading={savingEndDate}
-                disabled={!selectedEndDate || (!!endDateModalJob.startDate && selectedEndDate < endDateModalJob.startDate)}
+                disabled={
+                  !selectedEndDate ||
+                  selectedEndDate < getTodayStr() ||
+                  (!!endDateModalJob.startDate && selectedEndDate < endDateModalJob.startDate)
+                }
                 onClick={handleSaveEndDate}
               >
                 Save End Date

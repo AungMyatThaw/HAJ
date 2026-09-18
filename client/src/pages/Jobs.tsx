@@ -23,9 +23,10 @@ import {
   Avatar,
   ScrollArea,
 } from "@mantine/core";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import type { JobListItem } from "../types/job";
 import ClientSiteHeader from "../components/ClientSiteHeader";
+import "./Jobs.css";
 // Added icons for location, salary & phone number from @tabler/icons-react
 import { IconMapPin, IconCurrencyDollar, IconFilter, IconX, IconBuilding, IconSearch } from "@tabler/icons-react";
 
@@ -33,10 +34,71 @@ const PAGE_SIZE = 9;
 
 function Jobs() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const rawTargetJobId = searchParams.get("jobId") || searchParams.get("highlight");
 
   const [jobs, setJobs] = useState<JobListItem[]>([]);
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  // Initialize page from sessionStorage so going back from details returns to the exact pagination page
+  const [page, setPage] = useState<number>(() => {
+    try {
+      const saved = sessionStorage.getItem("jobs_current_page");
+      if (saved) {
+        const p = parseInt(saved, 10);
+        if (!isNaN(p) && p > 0) return p;
+      }
+    } catch {
+      // ignore
+    }
+    return 1;
+  });
+  const [targetJobId, setTargetJobId] = useState<string | null>(rawTargetJobId);
+  const [highlightedJobId, setHighlightedJobId] = useState<string | null>(rawTargetJobId);
+
+  // Keep sessionStorage updated with the current page
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("jobs_current_page", String(page));
+    } catch {
+      // ignore
+    }
+  }, [page]);
+
+  // Disable browser auto-scroll restoration on back/forward navigation
+  useEffect(() => {
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+  }, []);
+
+  // When returning or navigating normally without a fresh targetJobId, show from top of the page
+  useEffect(() => {
+    if (!rawTargetJobId) {
+      window.scrollTo(0, 0);
+    }
+  }, [rawTargetJobId]);
+
+  // When targetJobId is present in URL, process highlight and clean the URL in browser history
+  // so that if user navigates to other links/processes and goes back, it won't highlight again.
+  useEffect(() => {
+    if (rawTargetJobId) {
+      setTargetJobId(rawTargetJobId);
+      setHighlightedJobId(rawTargetJobId);
+
+      // Clean ?jobId and ?highlight from browser history in-place
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has("jobId") || url.searchParams.has("highlight")) {
+          url.searchParams.delete("jobId");
+          url.searchParams.delete("highlight");
+          const cleanPath = url.pathname + (url.search ? url.search : "") + url.hash;
+          window.history.replaceState(null, "", cleanPath);
+        }
+      } catch (err) {
+        console.error("Failed to clean highlight params from URL:", err);
+      }
+    }
+  }, [rawTargetJobId]);
 
   // Filter flyout state
   const [filterOpen, setFilterOpen] = useState(false);
@@ -168,6 +230,58 @@ function Jobs() {
     (page - 1) * PAGE_SIZE,
     page * PAGE_SIZE
   );
+
+  // Handle auto-pagination to the page containing targetJobId
+  useEffect(() => {
+    if (!targetJobId || jobs.length === 0) return;
+
+    // Check if target job is in filteredJobs
+    const indexInFiltered = filteredJobs.findIndex((j) => String(j.id) === String(targetJobId));
+
+    if (indexInFiltered === -1) {
+      // If target job exists in overall list but is hidden by active search/filters, clear filters
+      const existsInJobs = jobs.some((j) => String(j.id) === String(targetJobId));
+      if (existsInJobs) {
+        setSearch("");
+        setActiveGroup(null);
+        setActiveCategory(null);
+        setActiveCompany(null);
+      }
+      return;
+    }
+
+    // Target job found in filteredJobs - compute its pagination page ("no matter what paginations")
+    const targetPage = Math.floor(indexInFiltered / PAGE_SIZE) + 1;
+    if (page !== targetPage) {
+      setPage(targetPage);
+    }
+  }, [targetJobId, jobs, filteredJobs, page]);
+
+  // Smoothly scroll to the target job card once it is rendered on the current page,
+  // highlight it for a second, and then finish the highlight process.
+  useEffect(() => {
+    if (!highlightedJobId || pagedJobs.length === 0) return;
+
+    const isOnCurrentPage = pagedJobs.some((j) => String(j.id) === String(highlightedJobId));
+    if (isOnCurrentPage) {
+      const scrollTimer = setTimeout(() => {
+        const cardElement = document.getElementById(`job-card-${highlightedJobId}`);
+        if (cardElement) {
+          cardElement.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 150);
+
+      const fadeTimer = setTimeout(() => {
+        setHighlightedJobId(null);
+        setTargetJobId(null);
+      }, 2000);
+
+      return () => {
+        clearTimeout(scrollTimer);
+        clearTimeout(fadeTimer);
+      };
+    }
+  }, [highlightedJobId, pagedJobs]);
 
   return (
     <AppShell
@@ -520,91 +634,104 @@ function Jobs() {
           {/* Job Grid */}
           {pagedJobs.length > 0 ? (
             <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg">
-              {pagedJobs.map((job) => (
-                <Card
-                  key={job.id}
-                  shadow="sm"
-                  radius="md"
-                  withBorder
-                  className="card-white"
-                  style={{
-                    transition: 'transform 200ms ease, box-shadow 200ms ease',
-                    cursor: 'pointer',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-5px)';
-                    e.currentTarget.style.boxShadow = 'var(--mantine-shadow-md)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'none';
-                  }}
-                >
-                  <Group justify="space-between" mb="xs">
-                    <Badge
-                      color={typeColors[job.type ?? ""] ?? "gray"}
-                      variant="light"
-                      radius="sm"
-                    >
-                      {job.type || "Not specified"}
-                    </Badge>
-                    {/* <Avatar
-                      src={job.logo || undefined}
-                      alt={job.company ?? "Company"}
-                      radius="md"
-                      size="md"
-                      color="blue"
-                    >
-                      {(job.company ?? "??").slice(0, 2).toUpperCase()}
-                    </Avatar> */}
-                    <Avatar
-                      src={job.logo || undefined}
-                      alt="Company Logo"
-                      radius="md"
-                      size="lg"
-                    >
-                      {(job.company ?? "??").slice(0, 2).toUpperCase()}
-                    </Avatar>
-                  </Group>
-                  
-                  <Title order={3} size="h3" mb={4}>
-                    {job.title}
-                  </Title>
+              {pagedJobs.map((job) => {
+                const isHighlighted = String(job.id) === String(highlightedJobId);
 
-                  <Text size="sm" c="#16A34A" fw={700} mb="md">
-                    {job.company}
-                  </Text>
-
-                  <Divider mb="md" variant="dashed" />
-
-                  <Stack gap="xs" mb="xl">
-                    <Group gap="xs">
-                      <IconMapPin size={16} color="var(--mantine-color-dimmed)" />
-                      <Text size="sm" className="text-body">
-                        {job.location}
-                      </Text>
-                    </Group>
-
-                    <Group gap="xs">
-                      <IconCurrencyDollar size={16} color="var(--mantine-color-dark-4)" />
-                      <Text size="sm" fw={600} className="text-heading-primary">
-                        ${job.salaryMin?.toLocaleString() ?? "N/A"} - ${job.salaryMax?.toLocaleString() ?? "N/A"}
-                      </Text>
-
-                      <Text size="xs" className="text-dimmed">
-                        {job.type === "Full-time" ? "/ year" : "/ hour"}
-                      </Text>
-                    </Group>
-                  </Stack>
-
-                  <Button
-                    fullWidth
-                    className="btn-primary"
-                    onClick={() => navigate(`/jobs/${job.id}`)}
+                return (
+                  <Card
+                    key={job.id}
+                    id={`job-card-${job.id}`}
+                    shadow={isHighlighted ? "md" : "sm"}
+                    radius="md"
+                    withBorder
+                    className={`card-white ${isHighlighted ? "highlighted-job-card" : ""}`}
+                    style={{
+                      transition: 'transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease',
+                      cursor: 'pointer',
+                      borderColor: isHighlighted ? '#16a34a' : undefined,
+                    }}
+                    onClick={() => {
+                      try {
+                        sessionStorage.setItem("jobs_current_page", String(page));
+                      } catch {}
+                      navigate(`/jobs/${job.id}`);
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!isHighlighted) {
+                        e.currentTarget.style.transform = 'translateY(-5px)';
+                        e.currentTarget.style.boxShadow = 'var(--mantine-shadow-md)';
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isHighlighted) {
+                        e.currentTarget.style.transform = 'none';
+                      }
+                    }}
                   >
-                    View Details
-                  </Button>
-                </Card>
-              ))}
+                    <Group justify="space-between" mb="xs">
+                      <Badge
+                        color={typeColors[job.type ?? ""] ?? "gray"}
+                        variant="light"
+                        radius="sm"
+                      >
+                        {job.type || "Not specified"}
+                      </Badge>
+                      <Avatar
+                        src={job.logo || undefined}
+                        alt="Company Logo"
+                        radius="md"
+                        size="lg"
+                      >
+                        {(job.company ?? "??").slice(0, 2).toUpperCase()}
+                      </Avatar>
+                    </Group>
+                    
+                    <Title order={3} size="h3" mb={4}>
+                      {job.title}
+                    </Title>
+
+                    <Text size="sm" c="#16A34A" fw={700} mb="md">
+                      {job.company}
+                    </Text>
+
+                    <Divider mb="md" variant="dashed" />
+
+                    <Stack gap="xs" mb="xl">
+                      <Group gap="xs">
+                        <IconMapPin size={16} color="var(--mantine-color-dimmed)" />
+                        <Text size="sm" className="text-body">
+                          {job.location}
+                        </Text>
+                      </Group>
+
+                      <Group gap="xs">
+                        <IconCurrencyDollar size={16} color="var(--mantine-color-dark-4)" />
+                        <Text size="sm" fw={600} className="text-heading-primary">
+                          ${job.salaryMin?.toLocaleString() ?? "N/A"} - ${job.salaryMax?.toLocaleString() ?? "N/A"}
+                        </Text>
+
+                        <Text size="xs" className="text-dimmed">
+                          {job.type === "Full-time" ? "/ year" : "/ hour"}
+                        </Text>
+                      </Group>
+                    </Stack>
+
+                    <Button
+                      fullWidth
+                      className="btn-primary"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        try {
+                          sessionStorage.setItem("jobs_current_page", String(page));
+                        } catch {}
+                        navigate(`/jobs/${job.id}`);
+                      }}
+                    >
+                      View Details
+                    </Button>
+                  </Card>
+                );
+              })}
             </SimpleGrid>
           ) : (
             <Box py={100}>
