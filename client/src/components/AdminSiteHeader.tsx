@@ -4,13 +4,12 @@ import {
   ActionIcon,
   Anchor,
   Box,
-  Button,
   Container,
   Group,
   Text,
   Tooltip,
 } from "@mantine/core";
-import { IconLogout } from "@tabler/icons-react";
+import { IconLayoutDashboard, IconLogout } from "@tabler/icons-react";
 import {
   clearAdminClientPreview,
   clearCurrentAdmin,
@@ -85,8 +84,8 @@ export default function AdminSiteHeader() {
         alignItems: "center",
       }}
     >
-      <Container size="xl" style={{ width: "100%" }}>
-        <Group justify="space-between" align="center">
+      <Container size="xl" style={{ width: "100%", position: "relative" }}>
+        <Group justify="space-between" align="center" style={{ width: "100%" }}>
           <Text
             fw={800}
             size="lg"
@@ -97,58 +96,22 @@ export default function AdminSiteHeader() {
             Logo Name
           </Text>
 
-          <Group gap="xl" visibleFrom="sm">
-            <Anchor
-              component="button"
-              size="sm"
-              underline="never"
-              className="nav-link"
-              onClick={handleGoHome}
-            >
-              Home
-            </Anchor>
-            <Anchor
-              component="button"
-              size="sm"
-              underline="never"
-              className="nav-link"
-              onClick={() => goHomeSection("#about")}
-            >
-              About
-            </Anchor>
-            <Anchor
-              component="button"
-              size="sm"
-              underline="never"
-              className="nav-link"
-              onClick={handleGoJobs}
-            >
-              Jobs
-            </Anchor>
-            <Anchor
-              component="button"
-              size="sm"
-              underline="never"
-              className="nav-link"
-              onClick={() => goHomeSection("#contact")}
-            >
-              Contact
-            </Anchor>
-          </Group>
-
           <Group gap={16} align="center">
-            <Button
-              size="sm"
-              variant="outline"
-              color="green"
-              radius="md"
-              onClick={() => {
-                clearAdminClientPreview();
-                navigate("/dashboard");
-              }}
-            >
-              Admin Dashboard
-            </Button>
+            <Tooltip label="Admin Dashboard" withArrow position="bottom">
+              <ActionIcon
+                variant="outline"
+                color="green"
+                size={36}
+                radius="md"
+                onClick={() => {
+                  clearAdminClientPreview();
+                  navigate("/dashboard");
+                }}
+                aria-label="Admin Dashboard"
+              >
+                <IconLayoutDashboard size={18} />
+              </ActionIcon>
+            </Tooltip>
 
             <Box style={{ textAlign: "right" }}>
               {companyName && (
@@ -177,6 +140,56 @@ export default function AdminSiteHeader() {
               </ActionIcon>
             </Tooltip>
           </Group>
+        </Group>
+
+        <Group
+          gap="xl"
+          visibleFrom="sm"
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "50%",
+            transform: "translate(-50%, -50%)",
+            pointerEvents: "auto",
+            zIndex: 1,
+          }}
+        >
+          <Anchor
+            component="button"
+            size="sm"
+            underline="never"
+            className="nav-link"
+            onClick={handleGoHome}
+          >
+            Home
+          </Anchor>
+          <Anchor
+            component="button"
+            size="sm"
+            underline="never"
+            className="nav-link"
+            onClick={() => goHomeSection("#about")}
+          >
+            About
+          </Anchor>
+          <Anchor
+            component="button"
+            size="sm"
+            underline="never"
+            className="nav-link"
+            onClick={handleGoJobs}
+          >
+            Jobs
+          </Anchor>
+          <Anchor
+            component="button"
+            size="sm"
+            underline="never"
+            className="nav-link"
+            onClick={() => goHomeSection("#contact")}
+          >
+            Contact
+          </Anchor>
         </Group>
       </Container>
     </Box>

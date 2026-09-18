@@ -57,6 +57,7 @@ export interface JobListItem {
   location: string | null;
   jobGroup: string | null;
   skillCategories: string[];
+  skills?: string[];
   salaryMin: number | null;
   salaryMax: number | null;
   type: string | null;

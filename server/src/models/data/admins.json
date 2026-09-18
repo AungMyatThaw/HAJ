@@ -42,9 +42,7 @@
     "email": "ti-admin003@company.com",
     "passwordHash": "12345678",
     "role": "admin",
-    "assignedJobGroups": [
-      "Marketing"
-    ]
+    "assignedJobGroups": []
   },
   {
     "id": 5,

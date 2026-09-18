@@ -10,6 +10,13 @@ export async function toggleJobStatusController(req: Request, res: Response) {
     if (typeof isActive !== "boolean") {
       return res.status(400).json({ message: "isActive (boolean) is required." });
     }
+    if (endDate) {
+      const today = new Date();
+      const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+      if (endDate < todayStr) {
+        return res.status(400).json({ message: "End date cannot be earlier than today." });
+      }
+    }
     const result = await updateJobStatus(id, isActive, startDate, endDate);
     res.json(result);
   } catch (error) {
