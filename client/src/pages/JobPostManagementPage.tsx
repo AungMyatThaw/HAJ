@@ -13,12 +13,11 @@ import {
   Stack,
   Table,
   Badge,
-  Switch,
-  Radio,
   Paper,
   Select,
   ActionIcon,
   Tooltip,
+  UnstyledButton,
 } from "@mantine/core";
 import {
   IconAlertCircle,
@@ -30,6 +29,7 @@ import {
   IconPlus,
   IconFileZip,
   IconCheck,
+  IconCalendar,
 } from "@tabler/icons-react";
 import { getJobOverview, updateJobStatus, deleteJobPost, type AdminJobOverviewItem } from "../services/jobService";
 import { getCurrentAdmin } from "../utils/auth";
@@ -37,6 +37,7 @@ import { isChiefAdminUser } from "../utils/adminCheck";
 import { getCompanyById, isCompanyProfileComplete } from "../services/companyService";
 import AdminSiteHeader from "../components/AdminSiteHeader";
 import AdminTabs from "../components/AdminTabs";
+import DateFilterInput from "../components/DateFilterInput";
 import type { AdminUser } from "../services/authService";
 import { getJobGroups } from "../services/authService";
 
@@ -78,13 +79,11 @@ export default function JobPostManagementPage() {
   const [deleting, setDeleting] = useState(false);
   const [cvDownloaded, setCvDownloaded] = useState(false);
 
-  // ── Reactivate modal (Job) ────────────────────────────
-  const [reactivateOpened, setReactivateOpened] = useState(false);
-  const [targetJob, setTargetJob] = useState<AdminJobOverviewItem | null>(null);
-  const [dateChoice, setDateChoice] = useState<"current" | "new">("current");
-  const [newStartDate, setNewStartDate] = useState("");
-  const [newEndDate, setNewEndDate] = useState("");
-  const [reactivating, setReactivating] = useState(false);
+  // ── End Date edit modal (Job) ──────────────────────────
+  const [endDateModalJob, setEndDateModalJob] = useState<AdminJobOverviewItem | null>(null);
+  const [selectedEndDate, setSelectedEndDate] = useState("");
+  const [savingEndDate, setSavingEndDate] = useState(false);
+  const [endDateError, setEndDateError] = useState<string | null>(null);
 
   const isChiefAdmin = useMemo(() => {
     if (!admin) return false;
@@ -218,66 +217,43 @@ export default function JobPostManagementPage() {
     setFilterStatus(null);
   };
 
-  const getTodayStr = () => {
-    const t = new Date();
-    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+  // ── End Date Click & Edit Modal Handlers ───────────────
+  const handleOpenEndDateModal = (job: AdminJobOverviewItem) => {
+    if (!job.isActive) return;
+    setEndDateModalJob(job);
+    setSelectedEndDate(job.endDate || "");
+    setEndDateError(null);
   };
 
-  // ── Status toggle ─────────────────────────────────────
-  const handleToggleStatus = (job: AdminJobOverviewItem) => {
-    if (job.isActive) {
-      deactivateJob(job.id);
-    } else {
-      setTargetJob(job);
-      setDateChoice("current");
-      const todayStr = getTodayStr();
-      const nextMonth = new Date();
-      nextMonth.setMonth(nextMonth.getMonth() + 1);
-      const nextMonthStr = `${nextMonth.getFullYear()}-${String(nextMonth.getMonth() + 1).padStart(2, "0")}-${String(nextMonth.getDate()).padStart(2, "0")}`;
-      setNewStartDate(todayStr);
-      setNewEndDate(nextMonthStr);
-      setReactivateOpened(true);
+  const handleSaveEndDate = async () => {
+    if (!endDateModalJob || !selectedEndDate) return;
+    if (endDateModalJob.startDate && selectedEndDate < endDateModalJob.startDate) {
+      setEndDateError(`End date cannot be earlier than start date (${endDateModalJob.startDate.replace(/-/g, "/")}).`);
+      return;
     }
-  };
-
-  const deactivateJob = async (jobId: number) => {
-    setJobPosts((prev) => prev.map((jp) => jp.id === jobId ? { ...jp, isActive: false, status: "Inactive" } : jp));
-    try {
-      await updateJobStatus(jobId, false);
-    } catch {
-      setJobPosts((prev) => prev.map((jp) => jp.id === jobId ? { ...jp, isActive: true, status: "Active" } : jp));
-    }
-  };
-
-  const handleConfirmReactivate = async () => {
-    if (!targetJob) return;
-    setReactivating(true);
+    setSavingEndDate(true);
     try {
       const result = await updateJobStatus(
-        targetJob.id,
-        true,
-        dateChoice === "new" ? newStartDate : undefined,
-        dateChoice === "new" ? newEndDate : undefined
+        endDateModalJob.id,
+        endDateModalJob.isActive,
+        undefined,
+        selectedEndDate
       );
       setJobPosts((prev) =>
         prev.map((jp) =>
-          jp.id === targetJob.id
-            ? {
-                ...jp,
-                isActive: true,
-                status: "Active",
-                startDate: result.startDate || jp.startDate,
-                endDate: result.endDate || jp.endDate,
-              }
+          jp.id === endDateModalJob.id
+            ? { ...jp, endDate: result.endDate || selectedEndDate }
             : jp
         )
       );
-      setReactivateOpened(false);
-      setTargetJob(null);
-    } catch (err) {
-      console.error("Failed to reactivate job:", err);
+      setEndDateModalJob(null);
+      setSelectedEndDate("");
+      setEndDateError(null);
+    } catch (err: any) {
+      console.error("Failed to update end date:", err);
+      setEndDateError(err.message || "Failed to update end date.");
     } finally {
-      setReactivating(false);
+      setSavingEndDate(false);
     }
   };
 
@@ -367,24 +343,18 @@ export default function JobPostManagementPage() {
               styles={{ input: { borderColor: "#CBD5E1", minWidth: 180 } }}
             />
 
-            <TextInput
+            <DateFilterInput
               placeholder="Start Date"
-              type="date"
               value={filterStartDate}
-              onChange={(e) => setFilterStartDate(e.target.value)}
-              size="sm"
-              radius="md"
-              styles={{ input: { borderColor: "#CBD5E1", minWidth: 140 } }}
+              onChange={setFilterStartDate}
+              minWidth={130}
             />
 
-            <TextInput
+            <DateFilterInput
               placeholder="End Date"
-              type="date"
               value={filterEndDate}
-              onChange={(e) => setFilterEndDate(e.target.value)}
-              size="sm"
-              radius="md"
-              styles={{ input: { borderColor: "#CBD5E1", minWidth: 140 } }}
+              onChange={setFilterEndDate}
+              minWidth={130}
             />
 
             <Select
@@ -421,7 +391,7 @@ export default function JobPostManagementPage() {
             <Table withTableBorder withColumnBorders style={{ backgroundColor: "#FFFFFF" }}>
               <Table.Thead style={{ backgroundColor: "#16A34A" }}>
                 <Table.Tr>
-                  {["#", "Job Groups", "Job Posts", "Start Date", "End Date", "Application Management", "Applicants", "Action"].map((h) => (
+                  {["#", "Job Groups", "Job Posts", "Start Date", "End Date", "Status", "Applicants", "Action"].map((h) => (
                     <Table.Th
                       key={h}
                       style={{
@@ -458,29 +428,46 @@ export default function JobPostManagementPage() {
                         {job.title}
                       </Table.Td>
                       <Table.Td style={{ padding: "11px 14px", color: "#374151" }}>
-                        {job.startDate || "—"}
-                      </Table.Td>
-                      <Table.Td style={{ padding: "11px 14px", color: "#374151" }}>
-                        {job.endDate || "—"}
+                        {job.startDate ? job.startDate.replace(/-/g, "/") : "—"}
                       </Table.Td>
                       <Table.Td style={{ padding: "11px 14px" }}>
-                        <Group gap={8} wrap="nowrap">
-                          <Switch
-                            checked={job.isActive}
-                            onChange={() => handleToggleStatus(job)}
-                            color="green"
-                            size="sm"
-                            aria-label={`Toggle status for ${job.title}`}
-                          />
-                          <Badge
-                            variant="light"
-                            color={job.isActive ? "green" : "gray"}
-                            radius="sm"
-                            size="sm"
+                        {job.isActive ? (
+                          <UnstyledButton
+                            onClick={() => handleOpenEndDateModal(job)}
+                            style={{
+                              cursor: "pointer",
+                              color: "#16A34A",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 6,
+                            }}
+                            title="Click to edit end date"
                           >
-                            {job.isActive ? "Active" : "Inactive"}
-                          </Badge>
-                        </Group>
+                            <Text component="span" size="sm" fw={600} style={{ textDecoration: "underline" }}>
+                              {job.endDate ? job.endDate.replace(/-/g, "/") : "—"}
+                            </Text>
+                            <IconCalendar size={14} color="#16A34A" />
+                          </UnstyledButton>
+                        ) : (
+                          <Text
+                            size="sm"
+                            c="dimmed"
+                            style={{ cursor: "not-allowed", display: "inline-flex", alignItems: "center" }}
+                            title="Cannot edit end date of inactive job post"
+                          >
+                            {job.endDate ? job.endDate.replace(/-/g, "/") : "—"}
+                          </Text>
+                        )}
+                      </Table.Td>
+                      <Table.Td style={{ padding: "11px 14px" }}>
+                        <Badge
+                          variant="light"
+                          color={job.isActive ? "green" : "gray"}
+                          radius="sm"
+                          size="sm"
+                        >
+                          {job.isActive ? "Active" : "Inactive"}
+                        </Badge>
                       </Table.Td>
                       <Table.Td style={{ padding: "11px 14px" }}>
                         <Text
@@ -663,6 +650,93 @@ export default function JobPostManagementPage() {
       </Container>
 
       {/* ─────────────────────────────────────────────────── */}
+      {/* EDIT END DATE MODAL                                 */}
+      {/* ─────────────────────────────────────────────────── */}
+      <Modal
+        opened={!!endDateModalJob}
+        onClose={() => {
+          setEndDateModalJob(null);
+          setSelectedEndDate("");
+          setEndDateError(null);
+        }}
+        title={<Text fw={700} size="md">Update Job End Date</Text>}
+        centered
+        radius="md"
+        size="md"
+      >
+        {endDateModalJob && (
+          <Stack gap="md">
+            <Box>
+              <Text fw={700} size="md" c="#16A34A" mb={4}>
+                {endDateModalJob.title}
+              </Text>
+              <Text size="sm" c="dimmed">
+                Set a new end date for this active job posting.
+              </Text>
+            </Box>
+
+            <Paper p="sm" withBorder bg="#F8FAFC" radius="sm">
+              <Group justify="space-between">
+                <Text size="xs" fw={600} c="dimmed">
+                  Start Date: <strong style={{ color: "#1E293B" }}>{endDateModalJob.startDate ? endDateModalJob.startDate.replace(/-/g, "/") : "N/A"}</strong>
+                </Text>
+                <Text size="xs" fw={600} c="dimmed">
+                  Current End Date: <strong style={{ color: "#1E293B" }}>{endDateModalJob.endDate ? endDateModalJob.endDate.replace(/-/g, "/") : "N/A"}</strong>
+                </Text>
+              </Group>
+            </Paper>
+
+            <Box>
+              <Text size="sm" fw={600} c="#1E293B" mb={4}>
+                Choose New End Date:
+              </Text>
+              <DateFilterInput
+                placeholder="Choose End Date (YY/MM/DD)"
+                value={selectedEndDate}
+                min={endDateModalJob.startDate}
+                onChange={(val) => {
+                  setSelectedEndDate(val);
+                  if (endDateModalJob.startDate && val && val < endDateModalJob.startDate) {
+                    setEndDateError(`End date cannot be earlier than start date (${endDateModalJob.startDate.replace(/-/g, "/")}).`);
+                  } else {
+                    setEndDateError(null);
+                  }
+                }}
+                minWidth="100%"
+              />
+            </Box>
+
+            {endDateError && (
+              <Alert icon={<IconAlertCircle size={16} />} color="red" radius="md">
+                {endDateError}
+              </Alert>
+            )}
+
+            <Group justify="flex-end" mt="md">
+              <Button
+                variant="default"
+                onClick={() => {
+                  setEndDateModalJob(null);
+                  setSelectedEndDate("");
+                  setEndDateError(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                color="green"
+                loading={savingEndDate}
+                disabled={!selectedEndDate || (!!endDateModalJob.startDate && selectedEndDate < endDateModalJob.startDate)}
+                onClick={handleSaveEndDate}
+              >
+                Save End Date
+              </Button>
+            </Group>
+          </Stack>
+        )}
+      </Modal>
+
+      {/* ─────────────────────────────────────────────────── */}
       {/* DELETE JOB POST CONFIRMATION MODAL                  */}
       {/* ─────────────────────────────────────────────────── */}
       <Modal
@@ -717,93 +791,6 @@ export default function JobPostManagementPage() {
                   Delete
                 </Button>
               </Group>
-            </Group>
-          </Stack>
-        )}
-      </Modal>
-
-      {/* ─────────────────────────────────────────────────── */}
-      {/* REACTIVATE JOB POST MODAL                           */}
-      {/* ─────────────────────────────────────────────────── */}
-      <Modal
-        opened={reactivateOpened}
-        onClose={() => {
-          setReactivateOpened(false);
-          setTargetJob(null);
-        }}
-        title="Reactivate Job Posting"
-        centered
-        radius="md"
-        size="md"
-      >
-        {targetJob && (
-          <Stack gap="md">
-            <Box>
-              <Text fw={700} size="md" c="#16A34A" mb={4}>
-                {targetJob.title}
-              </Text>
-              <Text size="sm" c="dimmed">
-                This job is currently <strong>Inactive / Expired</strong>. Select how you want to update its posting dates:
-              </Text>
-            </Box>
-
-            <Paper p="xs" withBorder bg="#F8FAFC" radius="sm">
-              <Group justify="space-between">
-                <Text size="xs" fw={600} c="dimmed">
-                  Current Start: <strong>{targetJob.startDate}</strong>
-                </Text>
-                <Text size="xs" fw={600} c="dimmed">
-                  Current End: <strong>{targetJob.endDate}</strong>
-                </Text>
-              </Group>
-            </Paper>
-
-            <Radio.Group
-              value={dateChoice}
-              onChange={(val) => setDateChoice(val as "current" | "new")}
-              name="dateChoice"
-              label="Select Action"
-            >
-              <Stack gap="xs" mt="xs">
-                <Radio value="current" label="Keep current dates" />
-                <Radio value="new" label="Set new start and end dates" />
-              </Stack>
-            </Radio.Group>
-
-            {dateChoice === "new" && (
-              <Group grow mt="xs">
-                <TextInput
-                  type="date"
-                  label="New Start Date"
-                  value={newStartDate}
-                  min={getTodayStr()}
-                  onChange={(e) => setNewStartDate(e.target.value)}
-                  required
-                />
-                <TextInput
-                  type="date"
-                  label="New End Date"
-                  value={newEndDate}
-                  min={newStartDate || getTodayStr()}
-                  onChange={(e) => setNewEndDate(e.target.value)}
-                  required
-                />
-              </Group>
-            )}
-
-            <Group justify="flex-end" mt="lg">
-              <Button
-                variant="default"
-                onClick={() => {
-                  setReactivateOpened(false);
-                  setTargetJob(null);
-                }}
-              >
-                Cancel
-              </Button>
-              <Button color="green" loading={reactivating} onClick={handleConfirmReactivate}>
-                Confirm Reactivate
-              </Button>
             </Group>
           </Stack>
         )}

@@ -190,5 +190,35 @@
     "salaryMin": 450,
     "salaryMax": 500,
     "salaryType": "Hourly"
+  },
+  {
+    "jobPostId": 33,
+    "salaryMin": 500000,
+    "salaryMax": 1200000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 34,
+    "salaryMin": 500000,
+    "salaryMax": 1200000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 35,
+    "salaryMin": 500000,
+    "salaryMax": 1200000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 36,
+    "salaryMin": 500000,
+    "salaryMax": 1200000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 37,
+    "salaryMin": 500000,
+    "salaryMax": 1200000,
+    "salaryType": "Monthly"
   }
 ]

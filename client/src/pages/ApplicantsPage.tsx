@@ -34,6 +34,7 @@ import {
   IconRefresh,
 } from "@tabler/icons-react";
 import AdminSiteHeader from "../components/AdminSiteHeader";
+import DateFilterInput from "../components/DateFilterInput";
 
 export interface Applicant {
   id: number;
@@ -391,15 +392,12 @@ export default function ApplicantsPage() {
             />
 
             {/* 2. Applied Date Filter */}
-            <TextInput
+            <DateFilterInput
               placeholder="Applied Date"
-              type="date"
               value={filterDate}
-              onChange={(e) => setFilterDate(e.target.value)}
-              size="sm"
-              radius="md"
-              styles={{ input: { borderColor: "#CBD5E1", minWidth: 140 } }}
-              aria-label="Filter by applied date"
+              onChange={setFilterDate}
+              minWidth={140}
+              ariaLabel="Filter by applied date"
             />
 
             {/* 3. Gender Dropdown */}

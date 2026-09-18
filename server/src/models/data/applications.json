@@ -42,5 +42,16 @@
     "age": "23",
     "cvPath": "/uploads/cvs/cv-1788935694024.pdf",
     "appliedAt": "2026-09-09T06:34:54.085Z"
+  },
+  {
+    "id": 6,
+    "jobId": "1",
+    "name": "Alex Smith",
+    "email": "alex.smith@example.com",
+    "phone": "+95911223344",
+    "gender": "male",
+    "age": "28",
+    "cvPath": "/uploads/cvs/sample-cv.pdf",
+    "appliedAt": "2026-09-16T04:34:56.935Z"
   }
 ]
