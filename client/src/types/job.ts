@@ -71,6 +71,8 @@ export interface JobListItem {
   salaryMax: number | null;
   type: string | null;
   createdAt: string;
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 // Updated to type intersection for unambiguous property resolution

@@ -28,8 +28,7 @@ import type { JobListItem } from "../types/job";
 import ClientSiteHeader from "../components/ClientSiteHeader";
 import "./Jobs.css";
 // Added icons for location, salary & phone number from @tabler/icons-react
-import { IconMapPin, IconCurrencyDollar, IconFilter, IconX, IconBuilding, IconSearch } from "@tabler/icons-react";
-
+import { IconMapPin, IconCurrencyDollar, IconCalendar, IconFilter, IconX, IconBuilding, IconSearch } from "@tabler/icons-react";
 const PAGE_SIZE = 9;
 
 function Jobs() {
@@ -697,9 +696,9 @@ function Jobs() {
                     <Divider mb="md" variant="dashed" />
 
                     <Stack gap="xs" mb="xl">
-                      <Group gap="xs">
-                        <IconMapPin size={16} color="var(--mantine-color-dimmed)" />
-                        <Text size="sm" className="text-body">
+                      <Group gap="xs" wrap="nowrap">
+                        <IconMapPin size={16} color="var(--mantine-color-dimmed)" style={{ flexShrink: 0 }} />
+                        <Text size="sm" className="text-body" truncate="end">
                           {job.location}
                         </Text>
                       </Group>
@@ -712,6 +711,15 @@ function Jobs() {
 
                         <Text size="xs" className="text-dimmed">
                           {job.type === "Full-time" ? "/ year" : "/ hour"}
+                        </Text>
+                      </Group>
+
+                      <Group gap="xs">
+                        <IconCalendar size={16} color="var(--mantine-color-dark-4)" />
+                        <Text size="sm" fw={600} className="text-heading-primary">
+                          {job.startDate && job.endDate
+                            ? `${new Date(job.startDate).toLocaleDateString()} - ${new Date(job.endDate).toLocaleDateString()}`
+                            : "Duration not specified"}
                         </Text>
                       </Group>
                     </Stack>

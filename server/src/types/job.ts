@@ -77,6 +77,8 @@ export interface JobListItem {
   salaryMax: number | null;
   type: string | null;
   createdAt: string;
+  startDate?: string;
+  endDate?: string;
 }
 
 export interface JobDetail extends Omit<JobListItem, "title"> {
@@ -87,6 +89,7 @@ export interface JobDetail extends Omit<JobListItem, "title"> {
   startDate?: string;
   endDate?: string;
   locationId?: number | null;
+  
   // logo?: string | null;          
   // companyPhone?: string | null;
   // createdAt: string;

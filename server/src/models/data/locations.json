@@ -311,5 +311,54 @@
     "longitude": 0,
     "createdAt": "2026-09-17T08:54:09.168Z",
     "updatedAt": "2026-09-17T08:54:09.168Z"
+  },
+  {
+    "id": 28,
+    "companyId": 20,
+    "title": "",
+    "displayAddress": "Hein",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-18T06:03:01.315Z",
+    "updatedAt": "2026-09-18T06:03:01.315Z"
+  },
+  {
+    "id": 29,
+    "companyId": 20,
+    "title": "",
+    "displayAddress": "Paris, Île-de-France, France métropolitaine, France",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-18T06:13:04.294Z",
+    "updatedAt": "2026-09-18T06:13:04.294Z"
+  },
+  {
+    "id": 30,
+    "companyId": 20,
+    "title": "",
+    "displayAddress": "Manda-Saran, Manda, Préfecture de Lelouma, Labé, Guinée",
+    "address": "Manda-Saran, Manda, Préfecture de Lelouma, Labé, Guinée",
+    "postalCodes": "",
+    "country": "Guinée",
+    "latitude": 11.6757605,
+    "longitude": -12.6178787,
+    "createdAt": "2026-09-18T06:14:10.133Z",
+    "updatedAt": "2026-09-18T06:14:10.133Z"
+  },
+  {
+    "id": 31,
+    "companyId": 21,
+    "title": "Branch 1",
+    "address": "Manda-Saran, Manda, Préfecture de Lelouma, Labé, Guinée",
+    "postalCodes": "",
+    "country": "Guinée",
+    "latitude": 11.6757605,
+    "longitude": -12.6178787,
+    "createdAt": "2026-09-18T06:19:29.761Z",
+    "updatedAt": "2026-09-18T06:19:29.761Z"
   }
 ]

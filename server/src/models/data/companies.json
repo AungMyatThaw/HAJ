@@ -180,5 +180,22 @@
       "/uploads/companies/19/company-image-1789632505636-922611461.jpg",
       "/uploads/companies/19/company-image-1789632509111-656562809.jpg"
     ]
+  },
+  {
+    "id": 20,
+    "name": "Golden",
+    "prefix": "appli",
+    "companyPhone": "09 - 12345678",
+    "logo": ""
+  },
+  {
+    "id": 21,
+    "name": "Goldenhhd",
+    "prefix": "ijjd",
+    "companyPhone": "09 - 12345678",
+    "logo": "",
+    "images": [
+      "/uploads/companies/21/company-image-1789712379114-833225317.jpg"
+    ]
   }
 ]

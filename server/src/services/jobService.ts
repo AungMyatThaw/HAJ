@@ -301,6 +301,8 @@ export async function getJobs(
       salaryMax: salary?.salaryMax ?? null,
       type: employmentType?.name ?? null,
       createdAt: jp.createdAt,
+      startDate: jp.startDate ?? undefined,
+      endDate: jp.endDate ?? undefined,
     };
   });
 }
