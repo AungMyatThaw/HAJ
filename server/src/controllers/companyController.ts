@@ -52,6 +52,7 @@ export async function addLocation(req: Request, res: Response) {
 
     const {
       title,
+      displayAddress,
       address,
       postalCodes,
       country,
@@ -59,13 +60,18 @@ export async function addLocation(req: Request, res: Response) {
       longitude,
     } = req.body;
 
+    if (!displayAddress || !String(displayAddress).trim()) {
+      return res.status(400).json({ error: "displayAddress is required." });
+    }
+
     const location = await addCompanyLocation(companyId, {
       title,
-      address,
+      displayAddress: String(displayAddress).trim(),
+      address: address || undefined,
       postalCodes,
       country,
-      latitude: Number(latitude),
-      longitude: Number(longitude),
+      latitude: latitude !== undefined ? Number(latitude) : undefined,
+      longitude: longitude !== undefined ? Number(longitude) : undefined,
     });
 
     if (!location) {

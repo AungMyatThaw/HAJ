@@ -2,6 +2,7 @@ export interface JobPostRow {
   id: number;
   images: string[];
   companyId: number;
+  location?: string | null;
   jobGroup?: string;
   startDate?: string;
   endDate?: string;
@@ -19,15 +20,16 @@ export interface CompanyRow {
 
 export interface LocationRow {
   id: number;
-  companyId: number;   
-  title: string;       
-  address: string;
-  postalCodes: string; 
-  country: string;     
-  latitude: number;    
-  longitude: number;   
-  createdAt: string;   
-  updatedAt: string;   
+  companyId: number;
+  title: string;
+  displayAddress: string;   // required — what the admin typed, always shown
+  address?: string;         // optional — geocoded result, used only for the map link
+  postalCodes: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface JobLocationRow {
@@ -84,8 +86,9 @@ export interface JobDetail extends Omit<JobListItem, "title"> {
   properties: JobPropertyRow[];
   startDate?: string;
   endDate?: string;
+  locationId?: number | null;
   // logo?: string | null;          
-  // companyPhone?: string | null;  
+  // companyPhone?: string | null;
   // createdAt: string;
 }
 

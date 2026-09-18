@@ -382,5 +382,17 @@
     "name": "Horticulture",
     "companyId": 16,
     "adminId": 62
+  },
+  {
+    "id": 65,
+    "name": "IT",
+    "companyId": 19,
+    "adminId": null
+  },
+  {
+    "id": 66,
+    "name": "Explorer",
+    "companyId": 19,
+    "adminId": null
   }
 ]

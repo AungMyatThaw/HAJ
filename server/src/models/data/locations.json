@@ -144,18 +144,6 @@
     "updatedAt": "2026-09-16T04:34:56.935Z"
   },
   {
-    "id": 13,
-    "companyId": 3,
-    "title": "Creative Minds Inc. Tokyo Branch",
-    "address": "Creative Minds Inc., Tokyo, Japan",
-    "postalCodes": "11181",
-    "country": "Japan",
-    "latitude": 35.6762,
-    "longitude": 139.6503,
-    "createdAt": "2026-09-16T04:34:56.935Z",
-    "updatedAt": "2026-09-16T04:34:56.935Z"
-  },
-  {
     "id": 14,
     "companyId": 4,
     "title": "JKT Main Headquarters",
@@ -262,5 +250,66 @@
     "longitude": 96.1951,
     "createdAt": "2026-09-16T04:34:56.935Z",
     "updatedAt": "2026-09-16T04:34:56.935Z"
+  },
+  {
+    "id": 23,
+    "companyId": 17,
+    "title": "Branch 1",
+    "address": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
+    "postalCodes": "05024",
+    "country": "မြန်မာ",
+    "latitude": 21.9596834,
+    "longitude": 96.0948743,
+    "createdAt": "2026-09-17T06:38:08.208Z",
+    "updatedAt": "2026-09-17T06:38:08.208Z"
+  },
+  {
+    "id": 24,
+    "companyId": 17,
+    "title": "",
+    "displayAddress": "Yangon",
+    "address": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+    "postalCodes": "",
+    "country": "မြန်မာ",
+    "latitude": 16.7967129,
+    "longitude": 96.1609916,
+    "createdAt": "2026-09-17T06:39:27.922Z",
+    "updatedAt": "2026-09-17T06:39:27.922Z"
+  },
+  {
+    "id": 25,
+    "companyId": 19,
+    "title": "Branch 1",
+    "address": "Paris, Île-de-France, France métropolitaine, France",
+    "postalCodes": "",
+    "country": "France",
+    "latitude": 48.8588897,
+    "longitude": 2.320041,
+    "createdAt": "2026-09-17T07:36:16.844Z",
+    "updatedAt": "2026-09-17T07:36:16.844Z"
+  },
+  {
+    "id": 26,
+    "companyId": 19,
+    "title": "",
+    "displayAddress": "England",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-17T07:37:25.768Z",
+    "updatedAt": "2026-09-17T07:37:25.768Z"
+  },
+  {
+    "id": 27,
+    "companyId": 19,
+    "title": "",
+    "displayAddress": "No. 236, Hmawbi Village, Pone Mu Village tract, Nyaungshwe Township, Shan State",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-17T08:54:09.168Z",
+    "updatedAt": "2026-09-17T08:54:09.168Z"
   }
 ]

@@ -35,7 +35,10 @@
     "prefix": "CMI",
     "logo": "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-3.png",
     "companyPhone": "555-0199",
-    "images": []
+    "images": [
+      "/uploads/companies/3/company-image-1789619279035-512704865.jpg",
+      "/uploads/companies/3/company-image-1789619288176-997131853.jpg"
+    ]
   },
   {
     "id": 4,
@@ -145,5 +148,37 @@
     "companyPhone": "0912345",
     "logo": "",
     "images": []
+  },
+  {
+    "id": 17,
+    "name": "Silver",
+    "prefix": "API",
+    "companyPhone": "09 - 12345678",
+    "logo": "",
+    "images": [
+      "/uploads/companies/17/company-image-1789627177902-881685926.jpg"
+    ]
+  },
+  {
+    "id": 18,
+    "name": "Test",
+    "prefix": "TT",
+    "companyPhone": "09 - 12348765",
+    "logo": "",
+    "images": [
+      "/uploads/companies/18/company-image-1789627693826-87346915.jpg"
+    ]
+  },
+  {
+    "id": 19,
+    "name": "Gold",
+    "prefix": "app",
+    "companyPhone": "09 - 12345678",
+    "logo": "/images/company-logo-1789632547350.jpg",
+    "images": [
+      "/uploads/companies/19/company-image-1789632503023-300649970.jpg",
+      "/uploads/companies/19/company-image-1789632505636-922611461.jpg",
+      "/uploads/companies/19/company-image-1789632509111-656562809.jpg"
+    ]
   }
 ]

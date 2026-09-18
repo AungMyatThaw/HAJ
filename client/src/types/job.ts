@@ -19,7 +19,16 @@ export interface CompanyRow {
 
 export interface LocationRow {
   id: number;
-  address: string;
+  companyId: number;
+  title: string;
+  displayAddress: string;   // required — what the admin typed, always shown to users
+  address?: string;         // optional — geocoded result, used only for the map link
+  postalCodes: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface JobLocationRow {

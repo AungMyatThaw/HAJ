@@ -156,18 +156,19 @@ function AdminJobCreate() {
 
   const [companyName, setCompanyName] = useState<string>("");
   const [companyImages, setCompanyImages] = useState<string[]>([]);
+  const [companyLocations, setCompanyLocations] = useState<any[]>([]);
   const [selectedImages, setSelectedImages] = useState<string[]>([]);
   const [pickerOpened, setPickerOpened] = useState(false);
   const [dbJobGroups, setDbJobGroups] = useState<string[]>([]);
 
   useEffect(() => {
     if (!currentAdmin?.companyId) return;
-    fetch("http://localhost:5000/api/companies")
+    fetch(`http://localhost:5000/api/companies/${currentAdmin.companyId}`)
       .then((res) => res.json())
-      .then((data: { id: number; name: string; images?: string[] }[]) => {
-        const found = data.find((c) => c.id === currentAdmin.companyId);
-        setCompanyName(found ? found.name : "");
-        setCompanyImages(found?.images ?? []);
+      .then((data: any) => {
+        setCompanyName(data.name || "");
+        setCompanyImages(data.images || []);
+        setCompanyLocations(data.locations || []);
       })
       .catch((err) => console.log(err));
 
@@ -323,9 +324,7 @@ function AdminJobCreate() {
       });
 
       if (!res.ok) throw new Error("Create failed");
-
-      const created = await res.json();
-      navigate("/admin/jobs", { state: { highlightId: created.id } });
+      navigate("/dashboard");
     } catch (err) {
       console.log(err);
     } finally {
@@ -368,14 +367,24 @@ function AdminJobCreate() {
                 required
               />
               <TextInput label="Company" value={companyName || "Loading..."} disabled />
-              <TextInput
+              <Select
                 label="Location"
-                value={location}
-                onChange={(e) => {
-                  setLocation(e.currentTarget.value);
+                placeholder="Select a branch location"
+                data={companyLocations.map((loc, index) => {
+                  const title = loc.title || `Branch ${index + 1}`;
+                  const address = loc.displayAddress || loc.address || "No address specified";
+                  return {
+                    value: `${title}, ${address}`,
+                    label: `${title} - ${address}`
+                  };
+                })}
+                value={location || null}
+                onChange={(val) => {
+                  setLocation(val ?? "");
                   if (errors.location) setErrors({ ...errors, location: null });
                 }}
                 error={errors.location}
+                searchable
                 required
               />
               <Select
