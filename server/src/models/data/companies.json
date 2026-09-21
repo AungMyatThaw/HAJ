@@ -147,7 +147,10 @@
     "prefix": "floa",
     "companyPhone": "0912345",
     "logo": "",
-    "images": []
+    "images": [
+      "/uploads/companies/16/company-image-1789975565291-307451139.jpg",
+      "/uploads/companies/16/company-image-1789976399836-197653124.jpg"
+    ]
   },
   {
     "id": 17,
@@ -198,5 +201,54 @@
       "/uploads/companies/21/company-image-1789712379114-833225317.jpg",
       "/uploads/companies/21/company-image-1789963889676-256796049.jpg"
     ]
+  },
+  {
+    "id": 22,
+    "name": "Creative Minds Inc.1",
+    "prefix": "d2",
+    "companyPhone": "555-0199",
+    "logo": ""
+  },
+  {
+    "id": 23,
+    "name": "Creative Minds Inc.1`",
+    "prefix": "d21",
+    "companyPhone": "555-0199",
+    "logo": ""
+  },
+  {
+    "id": 24,
+    "name": "Creative Minds Inc.122",
+    "prefix": "d222",
+    "companyPhone": "555-0199",
+    "logo": ""
+  },
+  {
+    "id": 25,
+    "name": "Creative Minds Inc.13",
+    "prefix": "d233",
+    "companyPhone": "555-0199",
+    "logo": ""
+  },
+  {
+    "id": 26,
+    "name": "eee",
+    "prefix": "d255",
+    "companyPhone": "555-0199",
+    "logo": ""
+  },
+  {
+    "id": 27,
+    "name": "Creative Minds Inc.155",
+    "prefix": "d2555",
+    "companyPhone": "555-0199",
+    "logo": ""
+  },
+  {
+    "id": 28,
+    "name": "Creative Minds Inc.12222",
+    "prefix": "d224",
+    "companyPhone": "555-0199",
+    "logo": ""
   }
 ]

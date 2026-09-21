@@ -162,5 +162,9 @@
   {
     "jobPostId": 41,
     "locationId": 31
+  },
+  {
+    "jobPostId": 42,
+    "locationId": 1
   }
 ]

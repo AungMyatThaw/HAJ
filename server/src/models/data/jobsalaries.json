@@ -244,5 +244,11 @@
     "salaryMin": 7,
     "salaryMax": 8,
     "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 42,
+    "salaryMin": 4,
+    "salaryMax": 45,
+    "salaryType": "Hourly"
   }
 ]

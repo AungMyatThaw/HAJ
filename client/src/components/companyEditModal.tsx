@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import {
   Modal, TextInput, Avatar, Group, Button, Stack, Text,
-  ActionIcon, SimpleGrid, Paper, FileButton, Divider,
+  ActionIcon, SimpleGrid, Paper, FileButton, Divider, Tooltip,
 } from "@mantine/core";
 import { IconX, IconPlus, IconUpload, IconCheck } from "@tabler/icons-react";
 
@@ -47,6 +47,8 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
   const [resolvingIndex, setResolvingIndex] = useState<number | null>(null);
   const [savingLocationIndex, setSavingLocationIndex] = useState<number | null>(null);
   const [deletingLocationId, setDeletingLocationId] = useState<number | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [unsavedDraftWarning, setUnsavedDraftWarning] = useState<{ index: number; address: string } | null>(null);
 
   useEffect(() => {
     if (opened && company) {
@@ -92,6 +94,8 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
 
   // Unsaved draft rows (id === 0, never hit the server) just get dropped locally.
   // Rows already persisted (id > 0) go through the delete endpoint.
+  // Errors from the server (e.g. 409 "last remaining location") surface in the
+  // deleteError modal instead of a browser alert().
   async function removeLocation(index: number) {
     const loc = locations[index];
     if (!loc) return;
@@ -108,12 +112,13 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
         { method: "DELETE" }
       );
       if (!res.ok) {
-        alert("Failed to delete location.");
+        const data = await res.json().catch(() => null);
+        setDeleteError(data?.error || "Failed to delete location.");
         return;
       }
       setLocations((prev) => prev.filter((_, i) => i !== index));
     } catch {
-      alert("Something went wrong deleting that location.");
+      setDeleteError("Something went wrong deleting that location. Please try again.");
     } finally {
       setDeletingLocationId(null);
     }
@@ -140,22 +145,23 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
   }
 
   async function removeImage(img: string) {
-    try {
-      const res = await fetch(`http://localhost:5000/api/companies/${company.id}/images`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imagePath: img }),
-      });
-      if (!res.ok) {
-        alert("Failed to delete image.");
-        return;
-      }
-      const updatedCompany = await res.json();
-      setImages(updatedCompany.images ?? []);
-    } catch {
-      alert("Something went wrong deleting that image.");
+  try {
+    const res = await fetch(`http://localhost:5000/api/companies/${company.id}/images`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ imagePath: img }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      setDeleteError(data?.error || "Failed to delete image.");
+      return;
     }
+    const updatedCompany = await res.json();
+    setImages(updatedCompany.images ?? []);
+  } catch {
+    setDeleteError("Something went wrong deleting that image. Please try again.");
   }
+}
 
   function handleLogoChange(file: File | null) {
     if (!file) return;
@@ -211,12 +217,16 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
 
   // Persists one new (id === 0) location. Only the typed address is required —
   // geocoding is optional enrichment, not a gate on saving.
-  async function handleSaveLocation(index: number) {
+  // Returns the saved row on success, or null on failure/no-op — callers that
+  // need to chain a Save Changes call right after this one should use the
+  // returned row rather than reading `locations` state, since setLocations()
+  // here won't be reflected in that variable until the next render.
+  async function handleSaveLocation(index: number): Promise<LocationRow | null> {
     const loc = locations[index];
-    if (!loc || loc.id !== 0) return;
+    if (!loc || loc.id !== 0) return null;
     if (!loc.displayAddress.trim()) {
       alert("Enter an address before saving this location.");
-      return;
+      return null;
     }
 
     setSavingLocationIndex(index);
@@ -237,20 +247,43 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
 
       if (!res.ok) {
         alert("Failed to save location.");
-        return;
+        return null;
       }
 
       const saved: LocationRow = await res.json();
       setLocations((prev) => prev.map((item, i) => (i === index ? saved : item)));
+      return saved;
     } catch {
       alert("Something went wrong saving that location.");
+      return null;
     } finally {
       setSavingLocationIndex(null);
     }
   }
 
-  // Name / phone / logo only now — locations save and delete immediately, above.
-  async function handleSave() {
+  // Entry point for the "Save Changes" button. If there's an unsaved draft
+  // location sitting in the form, we stop and ask the admin what to do with
+  // it via a modal (instead of silently discarding it, or blocking with a
+  // browser confirm()). Otherwise we just save immediately.
+  function handleSaveClick() {
+    const draftIndex = locations.findIndex((loc) => loc.id === 0 && loc.displayAddress.trim());
+    if (draftIndex !== -1) {
+      setUnsavedDraftWarning({ index: draftIndex, address: locations[draftIndex].displayAddress });
+      return;
+    }
+    handleSave();
+  }
+
+  // Name / phone / logo only — locations save and delete immediately, above.
+  // Only ever sends persisted locations (id !== 0) up to the parent, so a
+  // draft that was never saved can't leak into onSaved and "look" saved
+  // until refresh reveals it never actually was.
+  //
+  // overrideLocations lets a caller that just awaited handleSaveLocation()
+  // pass the freshly-saved array directly, instead of reading `locations`
+  // state — which, being a stale closure at that point, would still show
+  // the just-saved row as id === 0 and wrongly filter it out.
+  async function handleSave(overrideLocations?: LocationRow[]) {
     setSaving(true);
     try {
       const formData = new FormData();
@@ -271,13 +304,37 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
       }
 
       const updated = await res.json();
-      onSaved({ ...updated, locations, images });
+      const persistedLocations = (overrideLocations ?? locations).filter((loc) => loc.id !== 0);
+      onSaved({ ...updated, locations: persistedLocations, images });
       onClose();
     } catch {
       alert("Something went wrong saving the company profile.");
     } finally {
       setSaving(false);
     }
+  }
+
+  // "Discard & Continue" from the unsaved-draft modal: drop the draft row
+  // locally, then proceed with the normal Save Changes flow.
+  async function discardDraftAndSave() {
+    if (!unsavedDraftWarning) return;
+    setLocations((prev) => prev.filter((_, i) => i !== unsavedDraftWarning.index));
+    setUnsavedDraftWarning(null);
+    await handleSave();
+  }
+
+  // "Save Location & Continue" from the unsaved-draft modal: persist the
+  // draft first (reusing the same logic as the per-row Save Location
+  // button), then proceed with Save Changes — passing the merged array
+  // straight in, since `locations` state won't reflect the save yet.
+  async function saveDraftThenSaveChanges() {
+    if (!unsavedDraftWarning) return;
+    const index = unsavedDraftWarning.index;
+    setUnsavedDraftWarning(null);
+    const saved = await handleSaveLocation(index);
+    if (!saved) return; // save failed — alert already shown, don't proceed
+    const mergedLocations = locations.map((loc, i) => (i === index ? saved : loc));
+    await handleSave(mergedLocations);
   }
 
   return (
@@ -297,6 +354,7 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
         {locations.map((loc, i) => {
           const isNew = loc.id === 0;
           const isResolved = Boolean(loc.address) && Number(loc.latitude) !== 0 && Number(loc.longitude) !== 0;
+          const isOnlyLocation = locations.length <= 1;
           return (
             <Stack key={loc.id || `draft-${i}`} gap={4}>
               <Text size="sm" fw={600}>
@@ -312,15 +370,18 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
                   disabled={!isNew}
                   onChange={(e) => updateLocationText(i, e.currentTarget.value)}
                 />
-                <ActionIcon
-                  color="red"
-                  variant="subtle"
-                  onClick={() => removeLocation(i)}
-                  title="Remove location"
-                  loading={deletingLocationId === loc.id}
-                >
-                  <IconX size={18} />
-                </ActionIcon>
+                <Tooltip label="A company must have at least one location" disabled={!isOnlyLocation}>
+                  <ActionIcon
+                    color="red"
+                    variant="subtle"
+                    onClick={() => removeLocation(i)}
+                    title="Remove location"
+                    loading={deletingLocationId === loc.id}
+                    disabled={isOnlyLocation}
+                  >
+                    <IconX size={18} />
+                  </ActionIcon>
+                </Tooltip>
               </Group>
 
               <TextInput
@@ -407,9 +468,45 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
 
         <Group justify="flex-end" mt="md">
           <Button variant="default" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button onClick={handleSave} loading={saving}>Save Changes</Button>
+          <Button onClick={handleSaveClick} loading={saving}>Save Changes</Button>
         </Group>
       </Stack>
+
+      <Modal
+        opened={!!deleteError}
+        onClose={() => setDeleteError(null)}
+        title="Can't delete"
+        centered
+        size="sm"
+      >
+        <Stack gap="md">
+          <Text size="sm" c="dimmed">
+            {deleteError}
+          </Text>
+          <Button fullWidth color="green" onClick={() => setDeleteError(null)}>
+            Got it
+          </Button>
+        </Stack>
+      </Modal>
+
+      <Modal
+        opened={!!unsavedDraftWarning}
+        onClose={() => setUnsavedDraftWarning(null)}
+        title="Unsaved location"
+        centered
+        size="sm"
+      >
+        <Stack gap="md">
+          <Text size="sm" c="dimmed">
+            "{unsavedDraftWarning?.address}" hasn't been saved yet. If you continue without saving it, it will be discarded.
+          </Text>
+          <Group justify="flex-end" gap="xs">
+            <Button variant="default" onClick={() => setUnsavedDraftWarning(null)}>Cancel</Button>
+            <Button variant="light" color="red" onClick={discardDraftAndSave}>Discard & Continue</Button>
+            <Button color="green" onClick={saveDraftThenSaveChanges}>Save Location & Continue</Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Modal>
   );
 }

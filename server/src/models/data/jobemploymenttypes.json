@@ -162,5 +162,9 @@
   {
     "jobPostId": 41,
     "name": "Full-time"
+  },
+  {
+    "jobPostId": 42,
+    "name": "Part-time"
   }
 ]

@@ -18,6 +18,7 @@ export async function getCompany(req: Request, res: Response) {
     if (!company) {
       return res.status(404).json({ message: "Company not found" });
     }
+
     res.json(company);
   } catch (error) {
     handleError(res, error);
@@ -104,11 +105,12 @@ export async function deleteLocation(req: Request, res: Response) {
     }
 
     return res.status(200).json({ message: "Location deleted." });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("deleteLocation error:", error);
 
-    return res.status(500).json({
-      error: "Failed to delete company location.",
-    });
+    const message = error instanceof Error ? error.message : "Failed to delete company location.";
+    const status = message.includes("last remaining") ? 409 : 500;
+
+    return res.status(status).json({ error: message });
   }
 }

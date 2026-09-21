@@ -350,7 +350,8 @@
     "startDate": "2026-09-01",
     "endDate": "2026-11-30",
     "createdAt": "2026-09-16T04:34:56.935Z",
-    "images": []
+    "images": [],
+    "location": "mandalay"
   },
   {
     "id": 37,
@@ -359,7 +360,10 @@
     "startDate": "2026-09-01",
     "endDate": "2026-11-30",
     "createdAt": "2026-09-16T04:34:56.935Z",
-    "images": []
+    "images": [
+      "/uploads/companies/16/company-image-1789975565291-307451139.jpg"
+    ],
+    "location": "yangon"
   },
   {
     "id": 38,
@@ -398,5 +402,15 @@
     "startDate": "2026-09-21",
     "endDate": "2026-09-22",
     "createdAt": "2026-09-21T03:47:10.247Z"
+  },
+  {
+    "id": 42,
+    "images": [],
+    "companyId": 25,
+    "jobGroup": "ddd",
+    "startDate": "2026-09-21",
+    "endDate": "2026-09-28",
+    "createdAt": "2026-09-21T05:02:48.950Z",
+    "location": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ"
   }
 ]

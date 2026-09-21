@@ -84,6 +84,16 @@ export async function addCompanyLocation(
   return newLocation;
 }
 
+// Jobs store a plain copied displayAddress string (not a relational link to
+// a location id — see earlier decision), so "in use" is a string comparison
+// against jobs belonging to the same company, not a foreign-key lookup.
+async function isLocationUsedByJob(companyId: number, displayAddress: string): Promise<boolean> {
+  const jobs = await readTable<{ companyId: number; location?: string | null }>("jobposts");
+  return jobs.some(
+    (job) => Number(job.companyId) === companyId && job.location === displayAddress
+  );
+}
+
 export async function deleteCompanyLocation(
   companyId: string | number,
   locationId: string | number
@@ -96,10 +106,23 @@ export async function deleteCompanyLocation(
   if (!company) return false;
 
   const locations = await readTable<LocationRow>("locations");
-  const exists = locations.some(
+  const target = locations.find(
     (l) => Number(l.id) === locId && Number(l.companyId) === id
   );
-  if (!exists) return false;
+  if (!target) return false;
+
+  const companyLocationCount = locations.filter(
+    (l) => Number(l.companyId) === id
+  ).length;
+
+  if (companyLocationCount <= 1) {
+    throw new Error("Cannot delete the last remaining location for this company");
+  }
+
+  const inUse = await isLocationUsedByJob(id, target.displayAddress);
+  if (inUse) {
+    throw new Error("This location is used by an active job post and can't be deleted");
+  }
 
   const remaining = locations.filter(
     (l) => !(Number(l.id) === locId && Number(l.companyId) === id)
@@ -107,7 +130,6 @@ export async function deleteCompanyLocation(
   await writeTable("locations", remaining);
   return true;
 }
-
 export async function addCompanyImages(
   id: string | number,
   filePaths: string[]
@@ -123,6 +145,7 @@ export async function addCompanyImages(
   return company;
 }
 
+
 export async function deleteCompanyImage(
   id: string | number,
   imagePath: string
@@ -132,6 +155,11 @@ export async function deleteCompanyImage(
 
   const company = companies.find((c) => Number(c.id) === companyId);
   if (!company) return null;
+
+  const inUse = await isImageUsedByJob(companyId, imagePath);
+  if (inUse) {
+    throw new Error("This image is used by an active job post and can't be deleted");
+  }
 
   company.images = (company.images ?? []).filter((img) => img !== imagePath);
   await writeTable("companies", companies);
@@ -177,4 +205,11 @@ export async function updateCompanyFull(
   await writeTable("companies", companies);
 
   return getCompanyById(companyId);
+}
+
+async function isImageUsedByJob(companyId: number, imagePath: string): Promise<boolean> {
+  const jobs = await readTable<{ companyId: number; images?: string[] }>("jobposts");
+  return jobs.some(
+    (job) => Number(job.companyId) === companyId && (job.images ?? []).includes(imagePath)
+  );
 }
