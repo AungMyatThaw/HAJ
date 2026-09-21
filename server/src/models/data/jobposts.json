@@ -389,5 +389,14 @@
     "endDate": "2030-03-10",
     "createdAt": "2026-09-17T08:07:22.470Z",
     "location": "Paris, Île-de-France, France métropolitaine, France"
+  },
+  {
+    "id": 41,
+    "images": [],
+    "companyId": 21,
+    "jobGroup": "u",
+    "startDate": "2026-09-21",
+    "endDate": "2026-09-22",
+    "createdAt": "2026-09-21T03:47:10.247Z"
   }
 ]

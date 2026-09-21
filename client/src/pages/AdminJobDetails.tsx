@@ -19,10 +19,10 @@ import {
   NumberInput,
   ActionIcon,
   SimpleGrid,
-  Select,
+  Select
 } from "@mantine/core";
 import { useParams, useNavigate } from "react-router-dom";
-import { IconTrash, IconPlus, IconX, IconChevronLeft, IconChevronRight, IconPhoto } from "@tabler/icons-react";
+import { IconTrash, IconPlus, IconX, IconChevronLeft, IconChevronRight, IconPhoto, IconPhone } from "@tabler/icons-react";
 import type { JobDetail, JobPropertyRow } from "../types/job";
 import { useRequireAdmin } from "../utils/adminCheck";
 import CompanyImagePicker from "../components/CompanyImagePicker";
@@ -147,6 +147,8 @@ function AdminJobDetails() {
         </Button>
       </Container>
     );
+    
+  const companyName = job.company ?? "Unknown Company";
 
   return (
     <AppShell header={{ height: 70 }} padding="md">
@@ -556,34 +558,54 @@ function AdminJobDetails() {
             {/* Company Sidebar */}
             <Grid.Col span={{ base: 12, md: 4 }}>
               <Card shadow="sm" radius="md" withBorder bg="white">
-                <Title order={3}>Company Info</Title>
+                <Title order={3}>About Company</Title>
                 <Divider my="md" />
 
+                {/* Company Logo & Name */}
                 <Group gap="sm" mb="md">
-                  <Avatar src={job.logo ?? undefined} radius="md" size="lg" color="blue">
-                    {(job.company ?? "??").slice(0, 2).toUpperCase()}
+                  <Avatar
+                    src={
+                      job.logo
+                        ? job.logo.startsWith("http")
+                          ? job.logo
+                          : `http://localhost:5000${job.logo}`
+                        : undefined
+                    }
+                    alt={companyName}
+                    radius="md"
+                    size="lg"
+                    color="blue"
+                  >
+                    {companyName.slice(0, 2).toUpperCase()}
                   </Avatar>
+
+                  <div>
+                    <Text fw={600} size="md">
+                      {companyName}
+                    </Text>
+
+                    {job.companyPhone && (
+                      <Group gap={4} wrap="nowrap">
+                        <IconPhone size={14} color="var(--mantine-color-dimmed)" />
+                        <Text size="xs" c="dimmed">
+                          {job.companyPhone}
+                        </Text>
+                      </Group>
+                    )}
+                  </div>
                 </Group>
 
-                <Stack gap="sm">
-                  <TextInput
-                    label="Logo URL"
-                    value={job.logo ?? ""}
-                    onChange={(e) => updateField("logo", e.currentTarget.value)}
-                  />
-                  <TextInput
-                    label="Company Phone"
-                    value={job.companyPhone ?? ""}
-                    onChange={(e) =>
-                      updateField("companyPhone", e.currentTarget.value)
-                    }
-                  />
-                </Stack>
-
-                <Text size="sm" c="dimmed" mt="md">
-                  Posted on{" "}
-                  {job.createdAt
+                {/* Post Duration */}
+                <Text size="sm" c="dimmed">
+                  Post duration:{" "}
+                  {job.startDate
+                    ? new Date(job.startDate).toLocaleDateString()
+                    : job.createdAt
                     ? new Date(job.createdAt).toLocaleDateString()
+                    : "N/A"}{" "}
+                  ~{" "}
+                  {job.endDate
+                    ? new Date(job.endDate).toLocaleDateString()
                     : "N/A"}
                 </Text>
               </Card>

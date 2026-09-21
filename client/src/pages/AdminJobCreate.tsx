@@ -658,30 +658,38 @@ function AdminJobCreate() {
 
                   return (
                     <Card key={skill.tempId} shadow="xs" padding="md" radius="md" withBorder>
-                      <Group justify="flex-end" mb="sm">
-                        <ActionIcon color="red" variant="subtle" onClick={() => removeSkill(skill.tempId)}>
-                          <IconTrash size={16} />
-                        </ActionIcon>
-                      </Group>
 
-                      <Group justify="space-between" align="center" mb={4}>
+
+                      <Group justify="space-between" align="center" mb="xs">
                         <Text size="sm" fw={500}>Category</Text>
-                        <SegmentedControl
-                          size="xs"
-                          value={skill.categoryMode}
-                          onChange={(val) =>
-                            updateSkill(skill.tempId, {
-                              categoryMode: val as "new" | "existing",
-                              categoryId: null,
-                              newCategoryName: "",
-                              existingKeyId: null,
-                            })
-                          }
-                          data={[
-                            { label: "Exist", value: "existing" },
-                            { label: "New", value: "new" },
-                          ]}
-                        />
+
+                        <Group gap={4}>
+                          <SegmentedControl
+                            size="xs"
+                            value={skill.categoryMode}
+                            onChange={(val) =>
+                              updateSkill(skill.tempId, {
+                                categoryMode: val as "new" | "existing",
+                                categoryId: null,
+                                newCategoryName: "",
+                                existingKeyId: null,
+                              })
+                            }
+                            data={[
+                              { label: "Exist", value: "existing" },
+                              { label: "New", value: "new" },
+                            ]}
+                          />
+
+                          <ActionIcon
+                            color="red"
+                            variant="subtle"
+                            size="sm"
+                            onClick={() => removeSkill(skill.tempId)}
+                          >
+                            <IconTrash size={16} />
+                          </ActionIcon>
+                        </Group>
                       </Group>
                       {skill.categoryMode === "existing" ? (
                         <Select
