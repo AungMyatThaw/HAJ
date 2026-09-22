@@ -469,5 +469,29 @@
     "longitude": 96.0948743,
     "createdAt": "2026-09-21T07:53:57.686Z",
     "updatedAt": "2026-09-21T07:53:57.686Z"
+  },
+  {
+    "id": 50,
+    "companyId": 16,
+    "title": "",
+    "displayAddress": "Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jonishi, 6 Chome−20-1 ジョブキタ Bldg.",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-21T08:11:54.590Z",
+    "updatedAt": "2026-09-21T08:11:54.590Z"
+  },
+  {
+    "id": 51,
+    "companyId": 28,
+    "title": "",
+    "displayAddress": "hgghhghgddd",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-21T08:15:01.231Z",
+    "updatedAt": "2026-09-21T08:15:01.231Z"
   }
 ]
