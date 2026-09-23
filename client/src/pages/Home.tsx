@@ -227,18 +227,26 @@ export default function Home() {
                         <Box>
                           <Group justify="space-between" align="center" mb="xs">
                             <Badge className={classes.jobBadge}>{job.type || "Full-time"}</Badge>
-                            {job.salaryMin && job.salaryMax && (
+                            {job.salaryType === "Negotiable" ? (
+                              <Text size="xs" fw={700} c="dimmed">
+                                Negotiable
+                              </Text>
+                            ) : job.salaryMin && job.salaryMax ? (
                               <Text size="xs" fw={700} c="dimmed">
                                 ${job.salaryMin.toLocaleString()} - ${job.salaryMax.toLocaleString()}
                               </Text>
-                            )}
+                            ) : null}
                           </Group>
 
                           <Title order={4} className={classes.jobTitle}>
                             {job.title || "Untitled Position"}
                           </Title>
 
-                          <Text className={classes.jobCompany}>
+                          <Text
+                            className={classes.jobCompany}
+                            truncate="end"
+                            title={`${job.company || "Company"}${job.location ? ` · ${job.location}` : ""}`}
+                          >
                             {job.company || "Company"} {job.location ? `· ${job.location}` : ""}
                           </Text>
 

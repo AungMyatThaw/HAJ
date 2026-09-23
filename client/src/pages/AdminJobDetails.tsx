@@ -210,6 +210,8 @@ function AdminJobDetails() {
                   onChange={(val) =>
                     updateField("salaryMin", typeof val === "number" ? val : null)
                   }
+                  disabled={job.salaryType === "Negotiable"}
+                  placeholder={job.salaryType === "Negotiable" ? "Negotiable" : undefined}
                 />
                 <NumberInput
                   label="Salary Max"
@@ -217,13 +219,20 @@ function AdminJobDetails() {
                   onChange={(val) =>
                     updateField("salaryMax", typeof val === "number" ? val : null)
                   }
+                  disabled={job.salaryType === "Negotiable"}
+                  placeholder={job.salaryType === "Negotiable" ? "Negotiable" : undefined}
                 />
-                <TextInput
+                <Select
                   label="Salary Type"
-                  value={job.salaryType ?? ""}
-                  onChange={(e) =>
-                    updateField("salaryType", e.currentTarget.value)
-                  }
+                  data={["Hourly", "Monthly", "Yearly", "Negotiable"]}
+                  value={job.salaryType ?? null}
+                  onChange={(val) => {
+                    updateField("salaryType", val ?? "");
+                    if (val === "Negotiable") {
+                      updateField("salaryMin", null);
+                      updateField("salaryMax", null);
+                    }
+                  }}
                 />
               </Group>
 

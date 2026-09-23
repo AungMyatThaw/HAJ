@@ -1,22 +1,8 @@
 [
   {
-    "id": 1,
-    "companyId": 1,
-    "jobGroup": "Engineering",
-    "startDate": "2026-09-11",
-    "endDate": "2026-10-23",
-    "createdAt": "2026-06-01T09:00:00.000Z",
-    "images": [
-      "/uploads/jobs/1/job-image-1789024478054-298647218.jpg",
-      "/uploads/jobs/1/job-image-1789024478066-216413891.avif",
-      "/uploads/jobs/1/job-image-1789024478076-42875224.jpg",
-      "/uploads/jobs/1/job-image-1789024478083-616709665.jpg"
-    ]
-  },
-  {
     "id": 2,
     "companyId": 2,
-    "jobGroup": "Restaurant",
+    "jobGroup": "Food & Beverage",
     "startDate": "2026-06-10",
     "endDate": "2026-09-10",
     "createdAt": "2026-06-10T09:00:00.000Z",
@@ -38,7 +24,7 @@
   {
     "id": 4,
     "companyId": 4,
-    "jobGroup": "IT",
+    "jobGroup": "Information Technology (IT)",
     "startDate": "2026-07-13",
     "endDate": "2026-10-13",
     "createdAt": "2026-08-11T08:24:00.375Z"
@@ -46,7 +32,7 @@
   {
     "id": 5,
     "companyId": 5,
-    "jobGroup": "IT",
+    "jobGroup": "Information Technology (IT)",
     "startDate": "2026-09-04",
     "endDate": "2026-10-03",
     "createdAt": "2026-08-11T08:25:52.288Z"
@@ -54,7 +40,7 @@
   {
     "id": 6,
     "companyId": 6,
-    "jobGroup": "Kaigo",
+    "jobGroup": "Healthcare, Medical, Nursing & Pharmacy",
     "startDate": "2026-07-13",
     "endDate": "2026-10-13",
     "createdAt": "2026-08-11T09:28:20.265Z"
@@ -62,7 +48,7 @@
   {
     "id": 7,
     "companyId": 7,
-    "jobGroup": "Driver",
+    "jobGroup": "Transportation",
     "startDate": "2026-07-13",
     "endDate": "2026-10-13",
     "createdAt": "2026-08-12T07:43:12.929Z"
@@ -70,7 +56,7 @@
   {
     "id": 8,
     "companyId": 8,
-    "jobGroup": "Hospitality",
+    "jobGroup": "Hospitality, Hotel & Tourism",
     "startDate": "2026-07-13",
     "endDate": "2026-10-13",
     "createdAt": "2026-08-12T08:31:34.858Z"
@@ -78,7 +64,7 @@
   {
     "id": 9,
     "companyId": 4,
-    "jobGroup": "Office",
+    "jobGroup": "Administration & Office Support",
     "startDate": "2026-07-13",
     "endDate": "2026-10-13",
     "createdAt": "2026-08-12T10:06:32.886Z"
@@ -86,7 +72,7 @@
   {
     "id": 10,
     "companyId": 4,
-    "jobGroup": "Kaigo",
+    "jobGroup": "Healthcare, Medical, Nursing & Pharmacy",
     "startDate": "2026-07-13",
     "endDate": "2026-10-13",
     "createdAt": "2026-08-13T03:24:55.986Z"
@@ -94,7 +80,7 @@
   {
     "id": 11,
     "companyId": 9,
-    "jobGroup": "Office",
+    "jobGroup": "Administration & Office Support",
     "startDate": "2026-07-13",
     "endDate": "2026-10-13",
     "createdAt": "2026-08-13T10:21:36.427Z"
@@ -102,7 +88,7 @@
   {
     "id": 12,
     "companyId": 10,
-    "jobGroup": "Testing",
+    "jobGroup": "Quality Assurance & Control (QA/QC)",
     "startDate": "2026-08-13",
     "endDate": "2026-08-14",
     "createdAt": "2026-08-13T10:28:14.210Z"
@@ -110,7 +96,7 @@
   {
     "id": 13,
     "companyId": 11,
-    "jobGroup": "Engineering",
+    "jobGroup": "Engineering (Technical)",
     "startDate": "2026-08-17",
     "endDate": "2026-08-20",
     "createdAt": "2026-08-17T02:56:04.620Z"
@@ -118,7 +104,7 @@
   {
     "id": 14,
     "companyId": 11,
-    "jobGroup": "Shipping",
+    "jobGroup": "Supply Chain, Logistics, Warehousing & Port",
     "startDate": "2026-08-17",
     "endDate": "2026-08-21",
     "createdAt": "2026-08-17T02:57:16.265Z"
@@ -126,7 +112,7 @@
   {
     "id": 15,
     "companyId": 11,
-    "jobGroup": "Shipping",
+    "jobGroup": "Supply Chain, Logistics, Warehousing & Port",
     "startDate": "2026-08-17",
     "endDate": "2026-09-02",
     "createdAt": "2026-08-17T02:58:51.093Z"
@@ -134,7 +120,7 @@
   {
     "id": 16,
     "companyId": 11,
-    "jobGroup": "Shipping",
+    "jobGroup": "Supply Chain, Logistics, Warehousing & Port",
     "startDate": "2026-08-17",
     "endDate": "2026-08-27",
     "createdAt": "2026-08-17T03:01:23.419Z"
@@ -142,7 +128,7 @@
   {
     "id": 17,
     "companyId": 11,
-    "jobGroup": "Teaching",
+    "jobGroup": "Education, Teaching, Childcare & Training",
     "startDate": "2026-08-17",
     "endDate": "2026-08-21",
     "createdAt": "2026-08-17T07:06:34.980Z"
@@ -150,7 +136,7 @@
   {
     "id": 18,
     "companyId": 11,
-    "jobGroup": "Engineering",
+    "jobGroup": "Engineering (Technical)",
     "startDate": "2026-08-17",
     "endDate": "2026-08-27",
     "createdAt": "2026-08-17T07:09:52.239Z"
@@ -158,7 +144,7 @@
   {
     "id": 19,
     "companyId": 11,
-    "jobGroup": "Engineering",
+    "jobGroup": "Engineering (Technical)",
     "images": [],
     "startDate": "2026-08-17",
     "endDate": "2026-08-25",
@@ -167,7 +153,7 @@
   {
     "id": 20,
     "companyId": 11,
-    "jobGroup": "Teaching",
+    "jobGroup": "Education, Teaching, Childcare & Training",
     "images": [],
     "startDate": "2026-08-18",
     "endDate": "2026-08-21",
@@ -177,7 +163,7 @@
     "id": 21,
     "images": [],
     "companyId": 11,
-    "jobGroup": "Teaching",
+    "jobGroup": "Education, Teaching, Childcare & Training",
     "startDate": "2026-08-19",
     "endDate": "2026-08-21",
     "createdAt": "2026-08-19T04:53:20.341Z"
@@ -186,7 +172,7 @@
     "id": 22,
     "images": [],
     "companyId": 11,
-    "jobGroup": "Shipping",
+    "jobGroup": "Supply Chain, Logistics, Warehousing & Port",
     "startDate": "2026-08-19",
     "endDate": "2026-08-27",
     "createdAt": "2026-08-19T06:37:30.776Z"
@@ -195,7 +181,7 @@
     "id": 23,
     "images": [],
     "companyId": 11,
-    "jobGroup": "Engineering",
+    "jobGroup": "Engineering (Technical)",
     "startDate": "2026-08-19",
     "endDate": "2026-08-29",
     "createdAt": "2026-08-19T06:45:51.932Z"
@@ -204,7 +190,7 @@
     "id": 24,
     "images": [],
     "companyId": 11,
-    "jobGroup": "Engineering",
+    "jobGroup": "Engineering (Technical)",
     "startDate": "2026-08-19",
     "endDate": "2026-08-31",
     "createdAt": "2026-08-19T06:49:23.554Z"
@@ -213,7 +199,7 @@
     "id": 25,
     "images": [],
     "companyId": 11,
-    "jobGroup": "Engineering",
+    "jobGroup": "Engineering (Technical)",
     "startDate": "2026-08-19",
     "endDate": "2026-09-01",
     "createdAt": "2026-08-19T06:54:04.305Z"
@@ -225,7 +211,7 @@
       "/uploads/jobs/26/job-image-1787124936646-821136820.avif"
     ],
     "companyId": 11,
-    "jobGroup": "Engineering",
+    "jobGroup": "Engineering (Technical)",
     "startDate": "2026-08-19",
     "endDate": "2026-09-01",
     "createdAt": "2026-08-19T07:35:36.485Z"
@@ -237,7 +223,7 @@
       "/uploads/jobs/27/job-image-1787131907440-244169494.webp"
     ],
     "companyId": 11,
-    "jobGroup": "Engineering",
+    "jobGroup": "Engineering (Technical)",
     "startDate": "2026-08-19",
     "endDate": "2026-08-26",
     "createdAt": "2026-08-19T08:12:47.478Z"
@@ -252,7 +238,7 @@
       "/uploads/jobs/28/job-image-1787299134790-2303531.avif"
     ],
     "companyId": 11,
-    "jobGroup": "Docker",
+    "jobGroup": "Information Technology (IT)",
     "startDate": "2026-08-24",
     "endDate": "2026-09-24",
     "createdAt": "2026-08-19T09:35:13.213Z"
@@ -265,7 +251,7 @@
       "/uploads/jobs/29/job-image-1787560738738-522230465.avif"
     ],
     "companyId": 11,
-    "jobGroup": "Docker",
+    "jobGroup": "Information Technology (IT)",
     "startDate": "2026-08-20",
     "endDate": "2026-09-02",
     "createdAt": "2026-08-20T03:43:17.903Z"
@@ -281,7 +267,7 @@
       "/uploads/jobs/30/job-image-1787724519047-294342356.jpg"
     ],
     "companyId": 11,
-    "jobGroup": "Engineering",
+    "jobGroup": "Engineering (Technical)",
     "startDate": "2026-08-26",
     "endDate": "2026-08-27",
     "createdAt": "2026-08-26T06:08:07.498Z"
@@ -295,10 +281,11 @@
       "/uploads/companies/1/company-image-1788924630775-802084974.jpg"
     ],
     "companyId": 1,
-    "jobGroup": "Engineering",
+    "jobGroup": "Engineering (Technical)",
     "startDate": "2026-09-10",
     "endDate": "2026-09-24",
-    "createdAt": "2026-09-10T07:52:43.916Z"
+    "createdAt": "2026-09-10T07:52:43.916Z",
+    "location": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ"
   },
   {
     "id": 32,
@@ -311,7 +298,7 @@
       "/uploads/companies/1/shows.avif"
     ],
     "companyId": 1,
-    "jobGroup": "Engineering",
+    "jobGroup": "Engineering (Technical)",
     "startDate": "2026-08-11",
     "endDate": "2026-08-29",
     "createdAt": "2026-09-11T07:17:26.640Z"
@@ -319,7 +306,7 @@
   {
     "id": 33,
     "companyId": 12,
-    "jobGroup": "Development",
+    "jobGroup": "Software & Engineering",
     "startDate": "2026-09-01",
     "endDate": "2026-11-30",
     "createdAt": "2026-09-16T04:34:56.935Z",
@@ -328,7 +315,7 @@
   {
     "id": 34,
     "companyId": 13,
-    "jobGroup": "Agriculture",
+    "jobGroup": "Agriculture & Farming",
     "startDate": "2026-09-01",
     "endDate": "2026-11-30",
     "createdAt": "2026-09-16T04:34:56.935Z",
@@ -337,7 +324,7 @@
   {
     "id": 35,
     "companyId": 14,
-    "jobGroup": "Tourism",
+    "jobGroup": "Hospitality, Hotel & Tourism",
     "startDate": "2026-09-01",
     "endDate": "2026-11-30",
     "createdAt": "2026-09-16T04:34:56.935Z",
@@ -346,7 +333,7 @@
   {
     "id": 36,
     "companyId": 15,
-    "jobGroup": "Retail",
+    "jobGroup": "Retail & Merchandising",
     "startDate": "2026-09-01",
     "endDate": "2026-11-30",
     "createdAt": "2026-09-16T04:34:56.935Z",
@@ -355,7 +342,7 @@
   {
     "id": 37,
     "companyId": 16,
-    "jobGroup": "Gardening",
+    "jobGroup": "Agriculture & Farming",
     "startDate": "2026-09-01",
     "endDate": "2026-11-30",
     "createdAt": "2026-09-16T04:34:56.935Z",
@@ -365,7 +352,7 @@
     "id": 38,
     "images": [],
     "companyId": 19,
-    "jobGroup": "IT",
+    "jobGroup": "Information Technology (IT)",
     "startDate": "2026-09-17",
     "endDate": "2026-09-25",
     "createdAt": "2026-09-17T07:58:51.233Z"
@@ -374,7 +361,7 @@
     "id": 39,
     "images": [],
     "companyId": 19,
-    "jobGroup": "Explorer",
+    "jobGroup": "Information Technology (IT)",
     "startDate": "2026-09-17",
     "endDate": "2029-11-17",
     "createdAt": "2026-09-17T08:03:26.896Z",
@@ -384,10 +371,46 @@
     "id": 40,
     "images": [],
     "companyId": 19,
-    "jobGroup": "IT",
+    "jobGroup": "Information Technology (IT)",
     "startDate": "2026-09-17",
     "endDate": "2030-03-10",
     "createdAt": "2026-09-17T08:07:22.470Z",
     "location": "Paris, Île-de-France, France métropolitaine, France"
+  },
+  {
+    "id": 41,
+    "images": [],
+    "companyId": 2,
+    "jobGroup": "Engineering (Technical)",
+    "startDate": "2026-09-23",
+    "endDate": "2026-09-23",
+    "createdAt": "2026-09-23T03:17:22.098Z"
+  },
+  {
+    "id": 42,
+    "images": [],
+    "companyId": 2,
+    "jobGroup": "Software & Engineering",
+    "startDate": "2026-09-23",
+    "endDate": "2026-10-01",
+    "createdAt": "2026-09-23T03:18:35.821Z"
+  },
+  {
+    "id": 43,
+    "images": [],
+    "companyId": 1,
+    "jobGroup": "Software & Engineering",
+    "startDate": "2026-09-23",
+    "endDate": "2026-10-07",
+    "createdAt": "2026-09-23T03:19:43.748Z"
+  },
+  {
+    "id": 44,
+    "images": [],
+    "companyId": 2,
+    "jobGroup": "Engineering (Technical)",
+    "startDate": "2026-09-23",
+    "endDate": "2026-10-02",
+    "createdAt": "2026-09-23T03:22:28.912Z"
   }
 ]

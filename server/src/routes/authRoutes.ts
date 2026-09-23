@@ -19,7 +19,6 @@ import {
   deleteRegisterSession,
   getRegisterSessionByEmail,
   getJobGroups,
-  createJobGroup,
   createAdminAccount,
   updateAdminJobGroups,
   resetAdminPassword,
@@ -51,7 +50,6 @@ router.delete("/register-session/:sid", deleteRegisterSession);
 
 // Job Groups and Admin Management routes
 router.get("/job-groups", getJobGroups);
-router.post("/job-groups", createJobGroup);
 router.post("/admin-management/admins", createAdminAccount);
 router.put("/admin-management/admins/:id/job-groups", updateAdminJobGroups);
 router.put("/admin-management/admins/:id/password", resetAdminPassword);

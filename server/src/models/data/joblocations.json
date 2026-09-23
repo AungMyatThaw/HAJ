@@ -8,10 +8,6 @@
     "locationId": 1
   },
   {
-    "jobPostId": 1,
-    "locationId": 1
-  },
-  {
     "jobPostId": 2,
     "locationId": 12
   },
@@ -158,5 +154,21 @@
   {
     "jobPostId": 40,
     "locationId": 27
+  },
+  {
+    "jobPostId": 41,
+    "locationId": 12
+  },
+  {
+    "jobPostId": 42,
+    "locationId": 12
+  },
+  {
+    "jobPostId": 43,
+    "locationId": 2
+  },
+  {
+    "jobPostId": 44,
+    "locationId": 12
   }
 ]

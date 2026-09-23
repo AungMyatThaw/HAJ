@@ -30,6 +30,8 @@ import {
   IconFileZip,
   IconCheck,
   IconCalendar,
+  IconCategory,
+  IconBriefcase,
 } from "@tabler/icons-react";
 import { getJobOverview, updateJobStatus, deleteJobPost, type AdminJobOverviewItem } from "../services/jobService";
 import { getCurrentAdmin } from "../utils/auth";
@@ -38,6 +40,7 @@ import { getCompanyById, isCompanyProfileComplete } from "../services/companySer
 import AdminSiteHeader from "../components/AdminSiteHeader";
 import AdminTabs from "../components/AdminTabs";
 import DateFilterInput from "../components/DateFilterInput";
+import SkillCategoryManager from "../components/SkillCategoryManager";
 import type { AdminUser } from "../services/authService";
 import { getJobGroups } from "../services/authService";
 
@@ -67,6 +70,7 @@ const getTodayStr = () => {
 export default function JobPostManagementPage() {
   const navigate = useNavigate();
   const [admin, setAdmin] = useState<AdminUser | null>(null);
+  const [viewMode, setViewMode] = useState<"jobs" | "skills">("jobs");
 
   // ── Job Posts State ───────────────────────────────────
   const [jobPosts, setJobPosts] = useState<AdminJobOverviewItem[]>([]);
@@ -321,26 +325,61 @@ export default function JobPostManagementPage() {
           <Group justify="space-between" align="flex-end" mb={16}>
             <Box>
               <Text fw={700} size="lg" c="#1E293B">
-                Job Post Management
+                {viewMode === "jobs" ? "Job Post Management" : "Skills Management"}
               </Text>
               <Text size="sm" c="dimmed" mt={2}>
-                {totalJobs} Job Post{totalJobs !== 1 ? "s" : ""} / {activeJobs} Active Job Post{activeJobs !== 1 ? "s" : ""}
+                {viewMode === "jobs"
+                  ? `${totalJobs} Job Post${totalJobs !== 1 ? "s" : ""} / ${activeJobs} Active Job Post${activeJobs !== 1 ? "s" : ""}`
+                  : "Manage skill categories and their corresponding skills"}
               </Text>
             </Box>
-            <Button
-              variant="filled"
-              color="green"
-              size="sm"
-              radius="md"
-              leftSection={<IconPlus size={15} />}
-              onClick={() => navigate("/admin/jobs/new")}
-            >
-              Create Job Post
-            </Button>
+            <Group gap={10}>
+              <Button
+                variant={viewMode === "skills" ? "outline" : "filled"}
+                size="sm"
+                radius="md"
+                leftSection={viewMode === "skills" ? <IconBriefcase size={15} /> : <IconCategory size={15} />}
+                onClick={() => setViewMode(viewMode === "jobs" ? "skills" : "jobs")}
+                style={
+                  viewMode === "skills"
+                    ? { borderColor: "#4F46E5", color: "#4F46E5" }
+                    : { backgroundColor: "#4F46E5", color: "#FFFFFF" }
+                }
+                styles={
+                  viewMode === "skills"
+                    ? {
+                        root: {
+                          "&:hover": {
+                            backgroundColor: "#DBEAFE",
+                            borderColor: "#3B82F6",
+                            color: "#1D4ED8",
+                          },
+                        },
+                      }
+                    : {}
+                }
+              >
+                {viewMode === "skills" ? "View Job Posts" : "View Skills"}
+              </Button>
+              <Button
+                variant="filled"
+                color="green"
+                size="sm"
+                radius="md"
+                leftSection={<IconPlus size={15} />}
+                onClick={() => navigate("/admin/jobs/new")}
+              >
+                Create Job Post
+              </Button>
+            </Group>
           </Group>
 
-          {/* ── Filter Bar ─────────────────────────────── */}
-          <Group gap={8} mb={12} align="center" wrap="wrap" justify="flex-end">
+          {viewMode === "skills" ? (
+            <SkillCategoryManager />
+          ) : (
+            <>
+              {/* ── Filter Bar ─────────────────────────────── */}
+              <Group gap={8} mb={12} align="center" wrap="wrap" justify="flex-end">
             <Select
               placeholder="Job Groups"
               data={groupOptions}
@@ -669,6 +708,8 @@ export default function JobPostManagementPage() {
                 </Button>
               </Group>
             </Group>
+          )}
+            </>
           )}
         </Paper>
       </Container>

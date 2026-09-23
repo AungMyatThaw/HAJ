@@ -1,9 +1,5 @@
 [
   {
-    "jobPostId": 1,
-    "name": "Full-time"
-  },
-  {
     "jobPostId": 2,
     "name": "Full-time"
   },
@@ -158,5 +154,21 @@
   {
     "jobPostId": 40,
     "name": "Full-time"
+  },
+  {
+    "jobPostId": 41,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 42,
+    "name": "Freelance"
+  },
+  {
+    "jobPostId": 43,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 44,
+    "name": "Contract"
   }
 ]

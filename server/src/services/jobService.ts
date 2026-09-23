@@ -299,6 +299,7 @@ export async function getJobs(
       skills,
       salaryMin: salary?.salaryMin ?? null,
       salaryMax: salary?.salaryMax ?? null,
+      salaryType: salary?.salaryType ?? null,
       type: employmentType?.name ?? null,
       createdAt: jp.createdAt,
     };
@@ -727,27 +728,6 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
         skillKeyId,
         importanceLevel: skill.importanceLevel,
       });
-    }
-  }
-
-  // Register jobGroup in jobgroups table if not already present for this company
-  if (data.jobGroup && data.jobGroup.trim()) {
-    try {
-      interface JobGroupRow { id: number; name: string; companyId: number; adminId: number | null; }
-      const jobgroups = await readTable<JobGroupRow>("jobgroups");
-      const trimmedGroup = data.jobGroup.trim();
-      if (!jobgroups.some((g) => g.companyId === companyRow.id && g.name.toLowerCase() === trimmedGroup.toLowerCase())) {
-        const nextGroupId = jobgroups.length > 0 ? Math.max(...jobgroups.map((g) => g.id || 0)) + 1 : 1;
-        jobgroups.push({
-          id: nextGroupId,
-          name: trimmedGroup,
-          companyId: companyRow.id,
-          adminId: null,
-        });
-        await writeTable("jobgroups", jobgroups);
-      }
-    } catch {
-      // ignore
     }
   }
 

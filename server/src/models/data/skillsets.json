@@ -1,23 +1,5 @@
 [
   {
-    "id": 1,
-    "jobPostId": 1,
-    "skillKeyId": 1,
-    "importanceLevel": "required"
-  },
-  {
-    "id": 2,
-    "jobPostId": 1,
-    "skillKeyId": 4,
-    "importanceLevel": "required"
-  },
-  {
-    "id": 3,
-    "jobPostId": 1,
-    "skillKeyId": 7,
-    "importanceLevel": "required"
-  },
-  {
     "id": 4,
     "jobPostId": 4,
     "skillKeyId": 2,
