@@ -320,9 +320,9 @@ export default function CompanyProfile() {
                     key={img}
                     withBorder
                     radius="md"
-                    style={{ position: "relative", cursor: "pointer", overflow: "hidden", aspectRatio: "1 / 1" }}
+                    style={{ position: "relative", cursor: "pointer", overflow: "hidden", height: 175}}
                     onClick={() => setLightboxIndex(index)}
-                  >
+                  > 
                     <img
                       src={`http://localhost:5000${img}`}
                       alt={`Company photo ${index + 1}`}

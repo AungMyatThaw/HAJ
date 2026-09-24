@@ -108,52 +108,159 @@ function JobDetails() {
             ← Back to Jobs
           </Anchor>
 
-          {/* Header Card */}
-          <Paper shadow="sm" radius="md" withBorder className="card-paper">
-            <Group justify="space-between">
-           
-              {/* Removed avatar */}
-              <div>
-                <Title order={1}>{job.title}</Title>
-                <Text c="dimmed">{companyName}</Text>
-              </div>
+          {/* Header row: job info Paper + separate About Company Paper */}
+          <Grid align="stretch" gap="md">
+            {/* Job title / location / salary */}
+            <Grid.Col span={{ base: 12, md: 8 }}>
+              <Paper shadow="sm" radius="md" withBorder className="card-paper" h="100%">
+                <Group justify="space-between" align="flex-start" wrap="nowrap">
+                  <Title order={1}>{job.title}</Title>
+                  {!admin && (
+                    <Button size="sm" color="green" radius="md" onClick={() => navigate(`/jobs/${id}/apply`)}>
+                      Apply Now
+                    </Button>
+                  )}
+                </Group>
 
+                <Stack gap="xs" mt="md">
+                  <Group gap="xs">
+                    <IconMapPin size={16} color="var(--mantine-color-dimmed)" />
+                    <Text size="sm" c="dimmed">
+                      {job.location}
+                    </Text>
+                  </Group>
 
-              {!admin && (
-                <Button size="sm" color="green" radius="md" onClick={() => navigate(`/jobs/${id}/apply`)}>
-                  Apply Now
-                </Button>
-              )}
-            </Group>
+                  <Group gap="xs">
+                    <IconCurrencyDollar size={16} color="var(--mantine-color-dark-4)" />
+                    {job.salaryType === "Negotiable" ? (
+                      <Text size="sm" fw={600} c="dark">
+                        Negotiable
+                      </Text>
+                    ) : (
+                      <>
+                        <Text size="sm" fw={600} c="dark">
+                          ${job.salaryMin?.toLocaleString() ?? "N/A"} - ${job.salaryMax?.toLocaleString() ?? "N/A"}
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          {job.type === "Full-time" ? "/ year" : "/ hour"}
+                        </Text>
+                      </>
+                    )}
+                  </Group>
+                </Stack>
+              </Paper>
+            </Grid.Col>
 
-            <Stack gap="xs" mt="md">
-              <Group gap="xs">
-                <IconMapPin size={16} color="var(--mantine-color-dimmed)" />
+            {/* About Company - now its own Paper, outside the job info Paper */}
+            <Grid.Col span={{ base: 12, md: 4 }}>
+              <Paper shadow="sm" radius="md" withBorder className="card-paper" h="100%">
+                <Title order={4}>About Company</Title>
+                <Divider my="sm" />
+
+                <Group gap="sm" mb="md" wrap="nowrap">
+                  <Avatar
+                    src={
+                      job.logo
+                        ? job.logo.startsWith("http")
+                          ? job.logo
+                          : `http://localhost:5000${job.logo}`
+                        : undefined
+                    }
+                    alt={companyName}
+                    radius="md"
+                    size="lg"
+                    color="blue"
+                  >
+                    {companyName.slice(0, 2).toUpperCase()}
+                  </Avatar>
+
+                  <div>
+                    <Text fw={600} size="md">
+                      {companyName}
+                    </Text>
+
+                    {job.companyPhone && (
+                      <Group gap={4} wrap="nowrap">
+                        <IconPhone size={14} color="var(--mantine-color-dimmed)" />
+                        <Text size="xs" c="dimmed">
+                          {job.companyPhone}
+                        </Text>
+                      </Group>
+                    )}
+                  </div>
+                </Group>
+
                 <Text size="sm" c="dimmed">
-                  {job.location}
+                  Post duration:{" "}
+                  {job.startDate
+                    ? new Date(job.startDate).toLocaleDateString()
+                    : job.createdAt
+                    ? new Date(job.createdAt).toLocaleDateString()
+                    : "N/A"}{" "}
+                  ~{" "}
+                  {job.endDate
+                    ? new Date(job.endDate).toLocaleDateString()
+                    : "N/A"}
                 </Text>
-              </Group>
+              </Paper>
+            </Grid.Col>
+          </Grid>
 
-              <Group gap="xs">
-                <IconCurrencyDollar size={16} color="var(--mantine-color-dark-4)" />
-                {job.salaryType === "Negotiable" ? (
-                  <Text size="sm" fw={600} c="dark">
-                    Negotiable
-                  </Text>
-                ) : (
-                  <>
-                    <Text size="sm" fw={600} c="dark">
-                      ${job.salaryMin?.toLocaleString() ?? "N/A"} - ${job.salaryMax?.toLocaleString() ?? "N/A"}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {job.type === "Full-time" ? "/ year" : "/ hour"}
-                    </Text>
-                  </>
-                )}
-              </Group>
-            </Stack>
+          <Stack gap="xl" mt="xl">
+            <Paper p="xl" radius="md" withBorder bg="white">
+              <Title order={2} mb="sm">Job Description</Title>
+              {job.description ? (
+                <Text c="dimmed" style={{whiteSpace: "pre-line"}}>
+                  {job.description}
+                </Text>
+              ) : (
+                <Text c="dimmed" fs="italic">
+                  No description provided for this position
+                </Text>
+              )}
+            </Paper>
 
-          </Paper>
+            {job.properties && job.properties.length > 0 && (
+              <Stack gap="md">
+                {job.properties.map((prop) => (
+                  <Card key={prop.id} shadow="xs" padding="md" radius="md" withBorder bg="white">
+                    <Title order={4}>{prop.jobPropertyKey}</Title>
+                    <Text mt="xs" c="dimmed">
+                      {prop.body}
+                    </Text>
+                  </Card>
+                ))}
+              </Stack>
+            )}
+          </Stack>
+
+          {job.skillsByCategory && job.skillsByCategory.length > 0 && (
+            <Paper p="xl" radius="md" withBorder bg="white" mt="xl">
+              <Title order={2} mb="sm">Required Skills</Title>
+              <Table striped>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>Category</Table.Th>
+                    <Table.Th>Required</Table.Th>
+                    <Table.Th>Preferred</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {job.skillsByCategory.map((row) => (
+                    <Table.Tr key={row.category}>
+                      <Table.Td fw={600}>{row.category}</Table.Td>
+                      <Table.Td>
+                        {row.required.length > 0 ? row.required.join(", ") : "—"}
+                      </Table.Td>
+                      <Table.Td>
+                        {row.preferred.length > 0 ? row.preferred.join(", ") : "—"}
+                      </Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </Paper>
+          )}
 
           {job.images && job.images.length > 0 && (
             <Paper shadow="sm" radius="md" withBorder p="md" mt="xl">
@@ -169,7 +276,7 @@ function JobDetails() {
                       cursor: "pointer",
                       borderRadius: 8,
                       overflow: "hidden",
-                      
+                      height,
                       gridColumn: `span ${span || 1}`,
                     }}
                     onClick={() => setLightboxIndex(index)}
@@ -233,9 +340,9 @@ function JobDetails() {
 
                 return (
                   <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="sm">
-                    {renderImg(imgs[0], 0, 300, 2)}
+                    {renderImg(imgs[0], 0, 175, 2)}
                     {visibleRest.map((img, i) =>
-                      renderImg(img, i + 1, 145, undefined, i === visibleRest.length - 1 ? extraCount : undefined)
+                      renderImg(img, i + 1, 175, undefined, i === visibleRest.length - 1 ? extraCount : undefined)
                     )}
                   </SimpleGrid>
                 );
@@ -349,132 +456,6 @@ function JobDetails() {
               </Text>
             </Box>
           )}
-
-     
-
-          {/* Grid Layout */}
-          <Grid mt="xl">
-            {/* Main content */}
-            <Grid.Col span={{ base: 12, md: 8 }}>
-              <Stack gap="xl">
-                {/* 1. Job Description */}
-                <Paper p="xl" radius="md" withBorder bg="white">
-                  <Title order={2} mb="sm">Job Description</Title>
-                  {job.description ? (
-                    <Text c="dimmed" style={{whiteSpace: "pre-line"}}>
-                      {job.description}
-                    </Text>
-                  ) : (
-                    <Text c="dimmed" fs="italic">
-                      No description provided for this position
-                    </Text>
-                  )
-                }
-
-                </Paper>
-
-                {/* 2. Required Skills — grouped by category, Required / Preferred columns */}
-                {job.skillsByCategory && job.skillsByCategory.length > 0 && (
-                  <Paper p="xl" radius="md" withBorder bg="white">
-                    <Title order={2} mb="sm">Required Skills</Title>
-                    <Table striped>
-                      <Table.Thead>
-                        <Table.Tr>
-                          <Table.Th>Category</Table.Th>
-                          <Table.Th>Required</Table.Th>
-                          <Table.Th>Preferred</Table.Th>
-                        </Table.Tr>
-                      </Table.Thead>
-                      <Table.Tbody>
-                        {job.skillsByCategory.map((row) => (
-                          <Table.Tr key={row.category}>
-                            <Table.Td fw={600}>{row.category}</Table.Td>
-                            <Table.Td>
-                              {row.required.length > 0 ? row.required.join(", ") : "—"}
-                            </Table.Td>
-                            <Table.Td>
-                              {row.preferred.length > 0 ? row.preferred.join(", ") : "—"}
-                            </Table.Td>
-                          </Table.Tr>
-                        ))}
-                      </Table.Tbody>
-                    </Table>
-                  </Paper>
-                )}
-
-                {/* 3. Job Properties */}
-                {job.properties && job.properties.length > 0 && (
-                  <Stack gap="md">
-                    {job.properties.map((prop) => (
-                      <Card key={prop.id} shadow="xs" padding="md" radius="md" withBorder bg="white">
-                        <Title order={4}>{prop.jobPropertyKey}</Title>
-                        <Text mt="xs" c="dimmed">
-                          {prop.body}
-                        </Text>
-                      </Card>
-                    ))}
-                  </Stack>
-                )}
-              </Stack>
-            </Grid.Col>
-            
-            
-            {/* Sidebar */}
-            <Grid.Col span={{ base: 12, md: 4 }}>
-              <Card shadow="sm" radius="md" withBorder bg="white">
-                <Title order={3}>About Company</Title>
-                <Divider my="md" />
-
-                {/* Company Logo & Name */}
-                <Group gap="sm" mb="md">
-                  <Avatar
-                    src={
-                      job.logo
-                        ? job.logo.startsWith("http")
-                          ? job.logo
-                          : `http://localhost:5000${job.logo}`
-                        : undefined
-                    }
-                    alt={companyName}
-                    radius="md"
-                    size="lg"
-                    color="blue"
-                  >
-                    {companyName.slice(0, 2).toUpperCase()}
-                  </Avatar>
-
-                  <div>
-                    <Text fw={600} size="md">
-                      {companyName}
-                    </Text>
-
-                    {job.companyPhone && (
-                      <Group gap={4} wrap="nowrap">
-                        <IconPhone size={14} color="var(--mantine-color-dimmed)" />
-                        <Text size="xs" c="dimmed">
-                          {job.companyPhone}
-                        </Text>
-                      </Group>
-                    )}
-                  </div>
-                </Group>
-
-                {/* Post Duration */}
-                <Text size="sm" c="dimmed">
-                  Post duration:{" "}
-                  {job.startDate
-                    ? new Date(job.startDate).toLocaleDateString()
-                    : job.createdAt
-                    ? new Date(job.createdAt).toLocaleDateString()
-                    : "N/A"}{" "}
-                  ~{" "}
-                  {job.endDate
-                    ? new Date(job.endDate).toLocaleDateString()
-                    : "N/A"}
-                </Text>
-              </Card>
-            </Grid.Col>
-          </Grid>
         </Container>
       </AppShell.Main>
 
