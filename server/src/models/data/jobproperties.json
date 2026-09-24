@@ -1,12 +1,5 @@
 [
   {
-    "id": 1,
-    "jobPostId": 1,
-    "jobPropertyKey": "title",
-    "title": null,
-    "body": "Frontend Developers"
-  },
-  {
     "id": 4,
     "jobPostId": 2,
     "jobPropertyKey": "title",
@@ -238,12 +231,6 @@
     "body": "Job"
   },
   {
-    "id": 56,
-    "jobPostId": 1,
-    "jobPropertyKey": "description",
-    "body": "This is a demo type section in which we can freely type example sentences about job postings."
-  },
-  {
     "id": 57,
     "jobPostId": 19,
     "jobPropertyKey": "title",
@@ -442,39 +429,6 @@
     "body": "Hello"
   },
   {
-    "id": 3,
-    "jobPostId": 1,
-    "jobPropertyKey": "Requirement",
-    "title": "Requirements",
-    "body": "2+ years React experience"
-  },
-  {
-    "id": 9,
-    "jobPostId": 1,
-    "jobPropertyKey": "Bonus",
-    "title": "Bonus",
-    "body": "Performance bonus available"
-  },
-  {
-    "id": 10,
-    "jobPostId": 1,
-    "jobPropertyKey": "Benefits",
-    "title": "Benefits",
-    "body": "Health insurance and paid time off"
-  },
-  {
-    "id": 15,
-    "jobPostId": 1,
-    "jobPropertyKey": "Communication",
-    "body": "Need a team work"
-  },
-  {
-    "id": 84,
-    "jobPostId": 31,
-    "jobPropertyKey": "Bonus",
-    "body": "Hi"
-  },
-  {
     "id": 85,
     "jobPostId": 32,
     "jobPropertyKey": "title",
@@ -637,12 +591,6 @@
     "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
   },
   {
-    "id": 112,
-    "jobPostId": 31,
-    "jobPropertyKey": "Requirement",
-    "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
-  },
-  {
     "id": 113,
     "jobPostId": 32,
     "jobPropertyKey": "Requirement",
@@ -715,6 +663,12 @@
     "body": "We are seeking a talented Retail professional to join our expanding team."
   },
   {
+    "id": 125,
+    "jobPostId": 36,
+    "jobPropertyKey": "Requirement",
+    "body": "Relevant experience in Retail, strong problem-solving skills, and good communication."
+  },
+  {
     "id": 126,
     "jobPostId": 37,
     "jobPropertyKey": "title",
@@ -725,6 +679,12 @@
     "jobPostId": 37,
     "jobPropertyKey": "description",
     "body": "We are seeking a talented Gardening professional to join our expanding team."
+  },
+  {
+    "id": 128,
+    "jobPostId": 37,
+    "jobPropertyKey": "Requirement",
+    "body": "Relevant experience in Gardening, strong problem-solving skills, and good communication."
   },
   {
     "id": 129,
@@ -769,99 +729,63 @@
     "body": "This is it"
   },
   {
+    "id": 84,
+    "jobPostId": 31,
+    "jobPropertyKey": "Bonus",
+    "body": "Hi"
+  },
+  {
+    "id": 112,
+    "jobPostId": 31,
+    "jobPropertyKey": "Requirement",
+    "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
+  },
+  {
     "id": 137,
     "jobPostId": 41,
     "jobPropertyKey": "title",
-    "body": "yy"
+    "body": "gg"
   },
   {
     "id": 138,
     "jobPostId": 41,
     "jobPropertyKey": "description",
-    "body": "76"
+    "body": "hello"
   },
   {
     "id": 139,
     "jobPostId": 42,
     "jobPropertyKey": "title",
-    "body": "ddd"
+    "body": "ll"
   },
   {
     "id": 140,
     "jobPostId": 42,
     "jobPropertyKey": "description",
-    "body": "dsdsa"
-  },
-  {
-    "id": 128,
-    "jobPostId": 37,
-    "jobPropertyKey": "Requirement",
-    "body": "Relevant experience in Gardening, strong problem-solving skills, and good communication."
-  },
-  {
-    "id": 125,
-    "jobPostId": 36,
-    "jobPropertyKey": "Requirement",
-    "body": "Relevant experience in Retail, strong problem-solving skills, and good communication."
+    "body": "kk"
   },
   {
     "id": 141,
     "jobPostId": 43,
     "jobPropertyKey": "title",
-    "body": "dd"
+    "body": "ss"
   },
   {
     "id": 142,
     "jobPostId": 43,
     "jobPropertyKey": "description",
-    "body": "eer"
+    "body": "gh"
   },
   {
     "id": 143,
     "jobPostId": 44,
     "jobPropertyKey": "title",
-    "body": "dds"
+    "body": "asf"
   },
   {
     "id": 144,
     "jobPostId": 44,
     "jobPropertyKey": "description",
-    "body": "dsadsds"
-  },
-  {
-    "id": 145,
-    "jobPostId": 45,
-    "jobPropertyKey": "title",
-    "body": "rrrrrrrrrr"
-  },
-  {
-    "id": 146,
-    "jobPostId": 45,
-    "jobPropertyKey": "description",
-    "body": "rrrrrrrrrrrrrrrrrrrrr"
-  },
-  {
-    "id": 147,
-    "jobPostId": 46,
-    "jobPropertyKey": "title",
-    "body": "dddddddddddddddd"
-  },
-  {
-    "id": 148,
-    "jobPostId": 46,
-    "jobPropertyKey": "description",
-    "body": "fffffffffffffffffffff"
-  },
-  {
-    "id": 149,
-    "jobPostId": 47,
-    "jobPropertyKey": "title",
-    "body": "This is "
-  },
-  {
-    "id": 150,
-    "jobPostId": 47,
-    "jobPropertyKey": "description",
-    "body": "This is "
+    "body": "dd"
   }
 ]

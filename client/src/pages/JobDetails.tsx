@@ -29,10 +29,12 @@ import { IconMapPin, IconCurrencyDollar, IconPhone, IconX, IconChevronLeft, Icon
 // Import from types/job.ts
 import { JobDetail } from "../types/job";
 import ClientSiteHeader from "../components/ClientSiteHeader";
+import { getCurrentAdmin } from "../utils/auth";
 
 function JobDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const admin = getCurrentAdmin();
 
   // Use JobDetail type in useState
   const [job, setJob] = useState<JobDetail | null>(null);
@@ -117,9 +119,11 @@ function JobDetails() {
               </div>
 
 
-              <Button size="sm" color="green" radius="md" onClick ={() => navigate(`/jobs/${id}/apply`)}>
-                Apply Now
-              </Button>
+              {!admin && (
+                <Button size="sm" color="green" radius="md" onClick={() => navigate(`/jobs/${id}/apply`)}>
+                  Apply Now
+                </Button>
+              )}
             </Group>
 
             <Stack gap="xs" mt="md">
@@ -132,13 +136,20 @@ function JobDetails() {
 
               <Group gap="xs">
                 <IconCurrencyDollar size={16} color="var(--mantine-color-dark-4)" />
-                <Text size="sm" fw={600} c="dark">
-                  ${job.salaryMin?.toLocaleString() ?? "N/A"} - ${job.salaryMax?.toLocaleString() ?? "N/A"}
-                </Text>
-
-                <Text size="xs" c="dimmed">
-                  {job.type === "Full-time" ? "/ year" : "/ hour"}
-                </Text>
+                {job.salaryType === "Negotiable" ? (
+                  <Text size="sm" fw={600} c="dark">
+                    Negotiable
+                  </Text>
+                ) : (
+                  <>
+                    <Text size="sm" fw={600} c="dark">
+                      ${job.salaryMin?.toLocaleString() ?? "N/A"} - ${job.salaryMax?.toLocaleString() ?? "N/A"}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {job.type === "Full-time" ? "/ year" : "/ hour"}
+                    </Text>
+                  </>
+                )}
               </Group>
             </Stack>
 

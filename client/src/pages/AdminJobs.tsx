@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   AppShell,
@@ -21,11 +21,12 @@ import {
   UnstyledButton,
   ActionIcon,
   Paper,
-  Avatar
+  Avatar,
+  ScrollArea,
 } from "@mantine/core";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { JobListItem } from "../types/job";
-import { IconMapPin, IconCurrencyDollar, IconFilter, IconX } from "@tabler/icons-react";
+import { IconMapPin, IconCurrencyDollar, IconFilter, IconX, IconSearch } from "@tabler/icons-react";
 
 const PAGE_SIZE = 9;
 
@@ -37,11 +38,33 @@ function AdminJobs() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
-  // Filter flyout state
+  // Filter state
   const [filterOpen, setFilterOpen] = useState(false);
+  const [groupSearch, setGroupSearch] = useState("");
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
-  const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
+  const filterCloseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleFilterMouseEnter = () => {
+    if (filterCloseTimeoutRef.current) {
+      clearTimeout(filterCloseTimeoutRef.current);
+      filterCloseTimeoutRef.current = null;
+    }
+  };
+
+  const handleFilterMouseLeave = () => {
+    if (filterCloseTimeoutRef.current) {
+      clearTimeout(filterCloseTimeoutRef.current);
+    }
+    filterCloseTimeoutRef.current = setTimeout(() => {
+      setFilterOpen(false);
+    }, 150);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (filterCloseTimeoutRef.current) clearTimeout(filterCloseTimeoutRef.current);
+    };
+  }, []);
 
   const highlightId = (location.state as { highlightId?: number } | null)?.highlightId ?? null;
   const [activeHighlightId, setActiveHighlightId] = useState<number | null>(highlightId);
@@ -90,43 +113,32 @@ function AdminJobs() {
     jobs.forEach((job) => {
       if (job.jobGroup) set.add(job.jobGroup);
     });
-    return Array.from(set).sort();
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [jobs]);
 
-  // Map: jobGroup -> unique skillCategories actually used by jobs in that group
-  const groupCategoryMap = useMemo(() => {
-    const map = new Map<string, Set<string>>();
-    jobs.forEach((job) => {
-      if (!job.jobGroup) return;
-      if (!map.has(job.jobGroup)) map.set(job.jobGroup, new Set());
-      (job.skillCategories ?? []).forEach((cat) => map.get(job.jobGroup!)!.add(cat));
+  const filteredGroupOptions = useMemo(() => {
+    const q = groupSearch.trim().toLowerCase();
+    if (!q) return allGroups;
+    return allGroups.filter((g) => {
+      const gLower = g.toLowerCase().trim();
+      return gLower.startsWith(q) || gLower.split(/\s+/).some((w: string) => w.startsWith(q));
     });
-    const result: Record<string, string[]> = {};
-    map.forEach((set, group) => {
-      result[group] = Array.from(set).sort();
-    });
-    return result;
-  }, [jobs]);
-
-  const activeFilterCount = (activeGroup ? 1 : 0) + (activeCategory ? 1 : 0);
+  }, [allGroups, groupSearch]);
 
   const handleSelectGroup = (group: string) => {
-    setActiveGroup(group);
-    setActiveCategory(null);
+    if (filterCloseTimeoutRef.current) {
+      clearTimeout(filterCloseTimeoutRef.current);
+      filterCloseTimeoutRef.current = null;
+    }
+    setActiveGroup(group === activeGroup ? null : group);
     setFilterOpen(false);
-    setPage(1);
-  };
-
-  const handleSelectCategory = (group: string, category: string) => {
-    setActiveGroup(group);
-    setActiveCategory(category);
-    setFilterOpen(false);
+    setGroupSearch("");
     setPage(1);
   };
 
   const clearFilters = () => {
     setActiveGroup(null);
-    setActiveCategory(null);
+    setGroupSearch("");
     setPage(1);
   };
 
@@ -135,13 +147,11 @@ function AdminJobs() {
     return jobs.filter((job) => {
       const title = (job.title ?? "").toLowerCase().trim();
       const matchesSearch =
-        !q || title.startsWith(q) || title.split(/\s+/).some((w) => w.startsWith(q));
+        !q || title.startsWith(q) || title.split(/\s+/).some((w: string) => w.startsWith(q));
       const matchesGroup = !activeGroup || job.jobGroup === activeGroup;
-      const matchesCategory =
-        !activeCategory || (job.skillCategories ?? []).includes(activeCategory);
-      return matchesSearch && matchesGroup && matchesCategory;
+      return matchesSearch && matchesGroup;
     });
-  }, [jobs, search, activeGroup, activeCategory]);
+  }, [jobs, search, activeGroup]);
 
   // Jump to the page containing a newly created job, on first load only.
   useEffect(() => {
@@ -218,171 +228,123 @@ function AdminJobs() {
 
               <Popover
                 opened={filterOpen}
-                onChange={setFilterOpen}
+                onChange={(o) => {
+                  setFilterOpen(o);
+                  if (!o) setGroupSearch("");
+                }}
                 position="bottom-start"
                 shadow="md"
                 withArrow
                 trapFocus={false}
+                returnFocus={false}
+                middlewares={{ flip: false, shift: true }}
               >
                 <Popover.Target>
                   <Button
-                    variant={activeFilterCount > 0 ? "filled" : "light"}
+                    variant={activeGroup ? "filled" : "light"}
                     color="green"
                     leftSection={<IconFilter size={16} />}
                     rightSection={
-                      activeFilterCount > 0 ? (
+                      activeGroup ? (
                         <Badge size="xs" circle color="white" c="green" variant="filled">
-                          {activeFilterCount}
+                          1
                         </Badge>
                       ) : null
                     }
-                    onClick={() => setFilterOpen((o) => !o)}
+                    onClick={() => {
+                      if (filterCloseTimeoutRef.current) {
+                        clearTimeout(filterCloseTimeoutRef.current);
+                        filterCloseTimeoutRef.current = null;
+                      }
+                      setFilterOpen((o) => !o);
+                    }}
+                    onMouseEnter={handleFilterMouseEnter}
+                    onMouseLeave={() => {
+                      if (filterOpen) {
+                        handleFilterMouseLeave();
+                      }
+                    }}
                   >
-                    Filters
+                    Job Groups
                   </Button>
                 </Popover.Target>
 
-                <Popover.Dropdown p={0}  style={{ overflow: "visible" }}>
-                  <Box style = {{ position: "relative" }}>
-                    {/* Primary column: job groups */}
-                    <Stack gap={0} miw={180} p="xs">
-                      <Text size="xs" fw={700} c="dimmed" px="xs" pb={4} tt="uppercase">
-                        Job Group
-                      </Text>
-                      {allGroups.length === 0 && (
-                        <Text size="sm" c="dimmed" px="xs" py={4}>
-                          No job groups yet.
-                        </Text>
-                      )}
-                      {allGroups.map((group) => (
-                        <UnstyledButton
-                          key={group}
-                          onMouseEnter={() => setHoveredGroup(group)}
-                          onClick={() => handleSelectGroup(group)}
-                          style={{
-                            padding: "8px 10px",
-                            borderRadius: 6,
-                            fontSize: "0.875rem",
-                            fontWeight: 500,
-                            backgroundColor:
-                              activeGroup === group || hoveredGroup === group
-                                ? "var(--mantine-color-green-0)"
-                                : "transparent",
-                            color:
-                              activeGroup === group
-                                ? "var(--mantine-color-green-8)"
-                                : "#334155",
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                          }}
-                        >
-                          {group}
-                          {(groupCategoryMap[group]?.length ?? 0) > 0 && (
-                            <Text component="span" size="xs" c="dimmed">
-                              ›
-                            </Text>
-                          )}
-                        </UnstyledButton>
-                      ))}
-                    </Stack>
+                <Popover.Dropdown
+                  p="xs"
+                  style={{ minWidth: 260 }}
+                  onMouseEnter={handleFilterMouseEnter}
+                  onMouseLeave={handleFilterMouseLeave}
+                >
+                  <Stack gap={6}>
+                    <TextInput
+                      placeholder="Search job groups..."
+                      size="sm"
+                      leftSection={<IconSearch size={14} />}
+                      value={groupSearch}
+                      onChange={(e) => setGroupSearch(e.currentTarget.value)}
+                    />
 
-                    {/* Secondary column: skill categories for the hovered group */}
-                    {hoveredGroup && (groupCategoryMap[hoveredGroup]?.length ?? 0) > 0 && (
-                      <>
-                        <Paper 
-                        shadow="md" 
-                        withBorder 
-                        radius="sm"
-                        p="xs"
-                        onMouseEnter = {() => setHoveredGroup(hoveredGroup)}
-                          style={{
-                            position: "absolute",
-                            top: 0,
-                            left: "100%",
-                            marginLeft: 4,
-                            minWidth: 220,
-                            zIndex: 10,
-                          }}
-                          >
-                          <Stack gap={0}>
-                                                      <Text size="xs" fw={700} c="dimmed" px="xs" pb={4} tt="uppercase">
-                            Skill Category
+                    <ScrollArea.Autosize mah={280} type="auto">
+                      <Stack gap={2}>
+                        {filteredGroupOptions.length === 0 && (
+                          <Text size="sm" c="dimmed" px="xs" py={6}>
+                            No job groups found.
                           </Text>
-                          {groupCategoryMap[hoveredGroup].map((cat) => (
-                            <UnstyledButton
-                              key={cat}
-                              onClick={() => handleSelectCategory(hoveredGroup, cat)}
-                              style={{
-                                padding: "8px 10px",
-                                borderRadius: 6,
-                                fontSize: "0.875rem",
-                                fontWeight: 500,
-                                backgroundColor:
-                                  activeGroup === hoveredGroup && activeCategory === cat
-                                    ? "var(--mantine-color-green-0)"
-                                    : "transparent",
-                                color:
-                                  activeGroup === hoveredGroup && activeCategory === cat
-                                    ? "var(--mantine-color-green-8)"
-                                    : "#334155",
-                              }}
-                            >
-                              {cat}
-                            </UnstyledButton>
-                          ))}
-                          </Stack>
-
-                        </Paper>
-                      </>
-                    )}
-                  </Box>
+                        )}
+                        {filteredGroupOptions.map((group) => (
+                          <UnstyledButton
+                            key={group}
+                            onClick={() => handleSelectGroup(group)}
+                            style={{
+                              padding: "8px 10px",
+                              borderRadius: 6,
+                              fontSize: "0.875rem",
+                              fontWeight: 500,
+                              backgroundColor:
+                                activeGroup === group
+                                  ? "var(--mantine-color-green-0)"
+                                  : "transparent",
+                              color:
+                                activeGroup === group
+                                  ? "var(--mantine-color-green-8)"
+                                  : "#334155",
+                              display: "block",
+                              width: "100%",
+                              textAlign: "left",
+                              transition: "background-color 150ms ease, color 150ms ease",
+                            }}
+                          >
+                            {group}
+                          </UnstyledButton>
+                        ))}
+                      </Stack>
+                    </ScrollArea.Autosize>
+                  </Stack>
                 </Popover.Dropdown>
               </Popover>
             </Group>
           </Group>
 
           {/* Applied filters chip row */}
-          {(activeGroup || activeCategory) && (
+          {activeGroup && (
             <Group gap="xs" mb="lg">
-              {activeGroup && (
-                <Badge
-                  color="green"
-                  variant="light"
-                  rightSection={
-                    <ActionIcon
-                      size="xs"
-                      color="green"
-                      radius="xl"
-                      variant="transparent"
-                      onClick={clearFilters}
-                    >
-                      <IconX size={12} />
-                    </ActionIcon>
-                  }
-                >
-                  {activeGroup}
-                </Badge>
-              )}
-              {activeCategory && (
-                <Badge
-                  color="green"
-                  variant="outline"
-                  rightSection={
-                    <ActionIcon
-                      size="xs"
-                      color="green"
-                      radius="xl"
-                      variant="transparent"
-                      onClick={() => setActiveCategory(null)}
-                    >
-                      <IconX size={12} />
-                    </ActionIcon>
-                  }
-                >
-                  {activeCategory}
-                </Badge>
-              )}
+              <Badge
+                color="green"
+                variant="light"
+                rightSection={
+                  <ActionIcon
+                    size="xs"
+                    color="green"
+                    radius="xl"
+                    variant="transparent"
+                    onClick={clearFilters}
+                  >
+                    <IconX size={12} />
+                  </ActionIcon>
+                }
+              >
+                {activeGroup}
+              </Badge>
               <Button variant="subtle" color="gray" size="xs" onClick={clearFilters}>
                 Clear all
               </Button>
@@ -451,10 +413,16 @@ function AdminJobs() {
                           size={16}
                           color="var(--mantine-color-dark-4)"
                         />
-                        <Text size="sm" fw={600}>
-                          ${job.salaryMin?.toLocaleString() ?? "N/A"} - $
-                          {job.salaryMax?.toLocaleString() ?? "N/A"}
-                        </Text>
+                        {job.salaryType === "Negotiable" ? (
+                          <Text size="sm" fw={600}>
+                            Negotiable
+                          </Text>
+                        ) : (
+                          <Text size="sm" fw={600}>
+                            ${job.salaryMin?.toLocaleString() ?? "N/A"} - $
+                            {job.salaryMax?.toLocaleString() ?? "N/A"}
+                          </Text>
+                        )}
                       </Group>
                     </Stack>
 

@@ -1,0 +1,952 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  ActionIcon,
+  Alert,
+  Badge,
+  Box,
+  Button,
+  CloseButton,
+  Group,
+  Modal,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+} from "@mantine/core";
+import {
+  IconAlertTriangle,
+  IconInfoCircle,
+  IconPencil,
+  IconSearch,
+  IconTrash,
+} from "@tabler/icons-react";
+import {
+  createCategory,
+  createSkill,
+  deleteCategory,
+  deleteSkill,
+  fetchSkills,
+  type SkillCategoryItem,
+  type SkillItem,
+  updateCategory,
+  updateSkill,
+} from "../services/skillService";
+
+const ITEMS_PER_PAGE = 5;
+
+function toTitleCase(str: string): string {
+  return str
+    .trim()
+    .split(/\s+/)
+    .map((word) => {
+      if (!word) return "";
+      if (word === "&" || word === "/") return word;
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(" ");
+}
+
+export default function SkillCategoryManager() {
+  const [categories, setCategories] = useState<SkillCategoryItem[]>([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  // Single Input for Category (used for both typing/adding and instant live filtering)
+  const [newCategoryInput, setNewCategoryInput] = useState("");
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+
+  // Single Input for Skill (used for both typing/adding and instant live filtering)
+  const [newSkillInput, setNewSkillInput] = useState("");
+  const [skillError, setSkillError] = useState<string | null>(null);
+
+  // Inline Editing State
+  const [editingCategoryId, setEditingCategoryId] = useState<number | null>(null);
+  const [editCategoryName, setEditCategoryName] = useState("");
+  const [editingSkillId, setEditingSkillId] = useState<number | null>(null);
+  const [editSkillName, setEditSkillName] = useState("");
+
+  // Pagination State
+  const [catPage, setCatPage] = useState(1);
+  const [skillPage, setSkillPage] = useState(1);
+
+  // Delete Modal State (Orange Warning)
+  const [deleteCatModalOpen, setDeleteCatModalOpen] = useState(false);
+  const [categoryToDelete, setCategoryToDelete] = useState<SkillCategoryItem | null>(null);
+  const [deleteSkillModalOpen, setDeleteSkillModalOpen] = useState(false);
+  const [skillToDelete, setSkillToDelete] = useState<SkillItem | null>(null);
+
+  const loadData = async (keepSelection = true) => {
+    try {
+      setLoading(true);
+      const data = await fetchSkills();
+      setCategories(data);
+      if (data.length > 0) {
+        if (!keepSelection || !selectedCategoryId || !data.some((c) => c.id === selectedCategoryId)) {
+          setSelectedCategoryId(data[0].id);
+        }
+      } else {
+        setSelectedCategoryId(null);
+      }
+    } catch (err) {
+      console.error("Failed to load skills and categories:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData(false);
+  }, []);
+
+  const selectedCategory = useMemo(() => {
+    return categories.find((c) => c.id === selectedCategoryId) || null;
+  }, [categories, selectedCategoryId]);
+
+  // Filtered Categories based on single input
+  const filteredCategories = useMemo(() => {
+    if (!newCategoryInput.trim()) return categories;
+    const q = newCategoryInput.trim().toLowerCase();
+    return categories.filter((c) => c.name.toLowerCase().includes(q));
+  }, [categories, newCategoryInput]);
+
+  const catTotalPages = Math.ceil(filteredCategories.length / ITEMS_PER_PAGE) || 1;
+  const paginatedCategories = useMemo(() => {
+    const start = (catPage - 1) * ITEMS_PER_PAGE;
+    return filteredCategories.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredCategories, catPage]);
+
+  // Skills of selected category
+  const skillsForSelectedCategory = useMemo(() => {
+    return selectedCategory ? selectedCategory.keys : [];
+  }, [selectedCategory]);
+
+  // Filtered Skills based on single input
+  const filteredSkills = useMemo(() => {
+    if (!newSkillInput.trim()) return skillsForSelectedCategory;
+    const q = newSkillInput.trim().toLowerCase();
+    return skillsForSelectedCategory.filter((s) => s.name.toLowerCase().includes(q));
+  }, [skillsForSelectedCategory, newSkillInput]);
+
+  const skillTotalPages = Math.ceil(filteredSkills.length / ITEMS_PER_PAGE) || 1;
+  const paginatedSkills = useMemo(() => {
+    const start = (skillPage - 1) * ITEMS_PER_PAGE;
+    return filteredSkills.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredSkills, skillPage]);
+
+  // Handle Add Category
+  const handleAddCategory = async () => {
+    setCategoryError(null);
+    const trimmed = newCategoryInput.trim();
+    if (!trimmed) {
+      setCategoryError("Please enter a category name.");
+      return;
+    }
+    const titleCased = toTitleCase(trimmed);
+    const exists = categories.some(
+      (c) => c.name.trim().toLowerCase() === titleCased.toLowerCase()
+    );
+    if (exists) {
+      setCategoryError("Category name already exists.");
+      return;
+    }
+
+    try {
+      const created = await createCategory(titleCased);
+      setNewCategoryInput("");
+      setCatPage(1);
+      await loadData(true);
+      setSelectedCategoryId(created.id);
+    } catch (err: any) {
+      setCategoryError(err.message || "Failed to add category.");
+    }
+  };
+
+  // Handle Inline Edit Category
+  const startEditCategory = (cat: SkillCategoryItem) => {
+    setEditingCategoryId(cat.id);
+    setEditCategoryName(cat.name);
+    setCategoryError(null);
+  };
+
+  const cancelEditCategory = () => {
+    setEditingCategoryId(null);
+    setEditCategoryName("");
+    setCategoryError(null);
+  };
+
+  const handleSaveEditCategory = async () => {
+    if (editingCategoryId === null) return;
+    const trimmed = editCategoryName.trim();
+    if (!trimmed) {
+      setCategoryError("Category name cannot be empty.");
+      return;
+    }
+    const titleCased = toTitleCase(trimmed);
+    const exists = categories.some(
+      (c) => c.id !== editingCategoryId && c.name.trim().toLowerCase() === titleCased.toLowerCase()
+    );
+    if (exists) {
+      setCategoryError("Category name already exists.");
+      return;
+    }
+
+    try {
+      await updateCategory(editingCategoryId, titleCased);
+      setEditingCategoryId(null);
+      setEditCategoryName("");
+      await loadData(true);
+    } catch (err: any) {
+      setCategoryError(err.message || "Failed to update category.");
+    }
+  };
+
+  // Handle Delete Category
+  const confirmDeleteCategory = async () => {
+    if (!categoryToDelete) return;
+    try {
+      await deleteCategory(categoryToDelete.id);
+      setDeleteCatModalOpen(false);
+      setCategoryToDelete(null);
+      await loadData(false);
+      setCatPage(1);
+    } catch (err: any) {
+      console.error("Failed to delete category:", err);
+    }
+  };
+
+  // Handle Add Skill
+  const handleAddSkill = async () => {
+    setSkillError(null);
+    if (!selectedCategory) {
+      setSkillError("Please select a category first.");
+      return;
+    }
+    const trimmed = newSkillInput.trim();
+    if (!trimmed) {
+      setSkillError("Please enter a skill name.");
+      return;
+    }
+    const lowerCased = trimmed.toLowerCase();
+    const exists = skillsForSelectedCategory.some(
+      (s) => s.name.trim().toLowerCase() === lowerCased
+    );
+    if (exists) {
+      setSkillError("Skill name already exists in this category.");
+      return;
+    }
+
+    try {
+      await createSkill(selectedCategory.id, lowerCased);
+      setNewSkillInput("");
+      setSkillPage(1);
+      await loadData(true);
+    } catch (err: any) {
+      setSkillError(err.message || "Failed to add skill.");
+    }
+  };
+
+  // Handle Inline Edit Skill
+  const startEditSkill = (skill: SkillItem) => {
+    setEditingSkillId(skill.id);
+    setEditSkillName(skill.name);
+    setSkillError(null);
+  };
+
+  const cancelEditSkill = () => {
+    setEditingSkillId(null);
+    setEditSkillName("");
+    setSkillError(null);
+  };
+
+  const handleSaveEditSkill = async () => {
+    if (editingSkillId === null) return;
+    const trimmed = editSkillName.trim();
+    if (!trimmed) {
+      setSkillError("Skill name cannot be empty.");
+      return;
+    }
+    const lowerCased = trimmed.toLowerCase();
+    const exists = skillsForSelectedCategory.some(
+      (s) => s.id !== editingSkillId && s.name.trim().toLowerCase() === lowerCased
+    );
+    if (exists) {
+      setSkillError("Skill name already exists in this category.");
+      return;
+    }
+
+    try {
+      await updateSkill(editingSkillId, lowerCased);
+      setEditingSkillId(null);
+      setEditSkillName("");
+      await loadData(true);
+    } catch (err: any) {
+      setSkillError(err.message || "Failed to update skill.");
+    }
+  };
+
+  // Handle Delete Skill
+  const confirmDeleteSkill = async () => {
+    if (!skillToDelete) return;
+    try {
+      await deleteSkill(skillToDelete.id);
+      setDeleteSkillModalOpen(false);
+      setSkillToDelete(null);
+      await loadData(true);
+      if (paginatedSkills.length === 1 && skillPage > 1) {
+        setSkillPage((p) => p - 1);
+      }
+    } catch (err: any) {
+      console.error("Failed to delete skill:", err);
+    }
+  };
+
+  const catStart = filteredCategories.length === 0 ? 0 : (catPage - 1) * ITEMS_PER_PAGE + 1;
+  const catEnd = Math.min(catPage * ITEMS_PER_PAGE, filteredCategories.length);
+
+  const skillStart = filteredSkills.length === 0 ? 0 : (skillPage - 1) * ITEMS_PER_PAGE + 1;
+  const skillEnd = Math.min(skillPage * ITEMS_PER_PAGE, filteredSkills.length);
+
+  return (
+    <Box mt={20}>
+      {/* ── Top Info Banner (Orange) ────────────────── */}
+      <Paper
+        p="md"
+        radius="md"
+        mb={24}
+        style={{
+          backgroundColor: "#FFF7ED",
+          border: "1px solid #FDBA74",
+        }}
+      >
+        <Group align="flex-start" gap={12} wrap="nowrap">
+          <IconInfoCircle size={22} color="#EA580C" style={{ flexShrink: 0, marginTop: 2 }} />
+          <Text size="sm" c="#9A3412" lh={1.5}>
+            Select any <Text component="span" fw={700} c="#C2410C">Category</Text> on the left to filter and manage its corresponding <Text component="span" fw={700} c="#C2410C">Skills</Text> on the right. Add new entries directly using the inline inputs without opening modals.
+          </Text>
+        </Group>
+      </Paper>
+
+      {/* ── Two Columns (Categories & Skills) ───────── */}
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
+        {/* ── LEFT CARD: Categories ───────────────────── */}
+        <Paper withBorder radius="md" p="lg" bg="#FFFFFF" style={{ borderColor: "#E2E8F0" }}>
+          <Text fw={700} size="lg" c="#1E293B">
+            Categories
+          </Text>
+          <Text size="sm" c="#64748B" mt={2} mb={16}>
+            Total : {categories.length}
+          </Text>
+
+          {/* Add Category row (Single Input with X clear button) */}
+          <Group gap={8} mb={12} align="center" wrap="nowrap">
+            <TextInput
+              placeholder="Enter category name..."
+              value={newCategoryInput}
+              onChange={(e) => {
+                setNewCategoryInput(e.target.value);
+                setCatPage(1);
+                if (categoryError) setCategoryError(null);
+              }}
+              onKeyDown={(e) => e.key === "Enter" && handleAddCategory()}
+              rightSection={
+                newCategoryInput ? (
+                  <CloseButton
+                    size="sm"
+                    onClick={() => {
+                      setNewCategoryInput("");
+                      setCatPage(1);
+                      if (categoryError) setCategoryError(null);
+                    }}
+                    aria-label="Clear category input"
+                  />
+                ) : null
+              }
+              radius="md"
+              style={{ flex: 1 }}
+              styles={{
+                input: {
+                  borderColor: "#CBD5E1",
+                  fontSize: "0.875rem",
+                },
+              }}
+            />
+            <ActionIcon
+              variant="default"
+              color="gray"
+              size={36}
+              radius="md"
+              style={{ borderColor: "#CBD5E1", flexShrink: 0 }}
+              onClick={() => {
+                setCatPage(1);
+              }}
+              title="Search categories"
+            >
+              <IconSearch size={16} color="#64748B" />
+            </ActionIcon>
+            <Button
+              radius="md"
+              size="sm"
+              style={{
+                backgroundColor: "#4F46E5",
+                color: "#FFFFFF",
+                flexShrink: 0,
+                fontWeight: 600,
+              }}
+              onClick={handleAddCategory}
+            >
+              + Add
+            </Button>
+          </Group>
+
+          {categoryError && (
+            <Alert color="red" radius="md" p="xs" mb={12} variant="light">
+              <Text size="xs">{categoryError}</Text>
+            </Alert>
+          )}
+
+          {/* Category List */}
+          <Stack gap={8} mb={16} style={{ minHeight: 280 }}>
+            {paginatedCategories.length > 0 ? (
+              paginatedCategories.map((cat) => {
+                const isSelected = selectedCategoryId === cat.id;
+                const isEditing = editingCategoryId === cat.id;
+
+                if (isEditing) {
+                  return (
+                    <Box
+                      key={cat.id}
+                      p="xs"
+                      style={{
+                        borderRadius: 8,
+                        border: "1.5px solid #6366F1",
+                        backgroundColor: "#F8FAFC",
+                      }}
+                    >
+                      <Group gap={8} align="center" wrap="nowrap">
+                        <TextInput
+                          value={editCategoryName}
+                          onChange={(e) => setEditCategoryName(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && handleSaveEditCategory()}
+                          size="sm"
+                          radius="md"
+                          style={{ flex: 1 }}
+                          autoFocus
+                          styles={{
+                            input: {
+                              borderColor: "#6366F1",
+                              fontSize: "0.875rem",
+                            },
+                          }}
+                        />
+                        <Button
+                          size="xs"
+                          radius="md"
+                          style={{ backgroundColor: "#4F46E5", color: "#FFFFFF", fontWeight: 600 }}
+                          onClick={handleSaveEditCategory}
+                        >
+                          Save
+                        </Button>
+                        <Button
+                          size="xs"
+                          radius="md"
+                          variant="default"
+                          style={{ color: "#475569", fontWeight: 600 }}
+                          onClick={cancelEditCategory}
+                        >
+                          Cancel
+                        </Button>
+                      </Group>
+                    </Box>
+                  );
+                }
+
+                return (
+                  <Box
+                    key={cat.id}
+                    onClick={() => {
+                      setSelectedCategoryId(cat.id);
+                      setSkillPage(1);
+                      setNewSkillInput("");
+                    }}
+                    style={{
+                      padding: "12px 14px",
+                      borderRadius: 8,
+                      border: isSelected ? "1.5px solid #6366F1" : "1px solid #E2E8F0",
+                      backgroundColor: isSelected ? "#EEF2FF" : "#FFFFFF",
+                      cursor: "pointer",
+                      transition: "all 0.15s ease",
+                    }}
+                  >
+                    <Group justify="space-between" align="center" wrap="nowrap">
+                      <Text
+                        fw={isSelected ? 700 : 500}
+                        size="sm"
+                        c={isSelected ? "#312E81" : "#1E293B"}
+                        style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                      >
+                        {toTitleCase(cat.name)}
+                      </Text>
+
+                      <Group gap={6} wrap="nowrap">
+                        <ActionIcon
+                          variant="subtle"
+                          color="gray"
+                          size={28}
+                          radius="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            startEditCategory(cat);
+                          }}
+                          title="Edit Category"
+                        >
+                          <IconPencil size={15} color="#94A3B8" />
+                        </ActionIcon>
+                        <ActionIcon
+                          variant="subtle"
+                          color="gray"
+                          size={28}
+                          radius="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCategoryToDelete(cat);
+                            setDeleteCatModalOpen(true);
+                          }}
+                          title="Delete Category"
+                        >
+                          <IconTrash size={15} color="#94A3B8" />
+                        </ActionIcon>
+                      </Group>
+                    </Group>
+                  </Box>
+                );
+              })
+            ) : (
+              <Box p="lg" style={{ textAlign: "center", color: "#94A3B8" }}>
+                <Text size="sm">No categories found.</Text>
+              </Box>
+            )}
+          </Stack>
+
+          {/* Categories Pagination */}
+          <Group justify="space-between" align="center" pt={8} style={{ borderTop: "1px solid #F1F5F9" }}>
+            <Text size="xs" c="#64748B">
+              Showing {catStart}–{catEnd} of {filteredCategories.length}
+            </Text>
+            <Group gap={6} align="center">
+              <Button
+                variant="subtle"
+                size="compact-xs"
+                color="gray"
+                disabled={catPage <= 1}
+                onClick={() => setCatPage((p) => Math.max(1, p - 1))}
+                style={{ fontWeight: 500 }}
+              >
+                Prev
+              </Button>
+              <Badge
+                variant="outline"
+                color="gray"
+                radius="sm"
+                size="sm"
+                styles={{
+                  root: {
+                    borderColor: "#CBD5E1",
+                    color: "#1E293B",
+                    fontWeight: 600,
+                    textTransform: "none",
+                  },
+                }}
+              >
+                {catPage} / {catTotalPages}
+              </Badge>
+              <Button
+                variant="subtle"
+                size="compact-xs"
+                color="gray"
+                disabled={catPage >= catTotalPages}
+                onClick={() => setCatPage((p) => Math.min(catTotalPages, p + 1))}
+                style={{ fontWeight: 500 }}
+              >
+                Next
+              </Button>
+            </Group>
+          </Group>
+        </Paper>
+
+        {/* ── RIGHT CARD: Skills ──────────────────────── */}
+        <Paper withBorder radius="md" p="lg" bg="#FFFFFF" style={{ borderColor: "#E2E8F0" }}>
+          <Text fw={700} size="lg" c="#1E293B">
+            Skills
+          </Text>
+          <Group gap={6} mt={2} mb={16} align="center">
+            <Text size="sm" c="#64748B">
+              Total : {skillsForSelectedCategory.length}
+            </Text>
+            <Text size="sm" c="#CBD5E1">
+              |
+            </Text>
+            <Text size="sm" c="#64748B">
+              Category :{" "}
+              <Text component="span" fw={700} c="#4F46E5">
+                {selectedCategory ? toTitleCase(selectedCategory.name) : "None selected"}
+              </Text>
+            </Text>
+          </Group>
+
+          {/* Add Skill row (Single Input with X clear button) */}
+          <Group gap={8} mb={12} align="center" wrap="nowrap">
+            <TextInput
+              placeholder={
+                selectedCategory
+                  ? `Add skill to "${toTitleCase(selectedCategory.name)}"...`
+                  : "Select a category first..."
+              }
+              value={newSkillInput}
+              disabled={!selectedCategory}
+              onChange={(e) => {
+                setNewSkillInput(e.target.value);
+                setSkillPage(1);
+                if (skillError) setSkillError(null);
+              }}
+              onKeyDown={(e) => e.key === "Enter" && handleAddSkill()}
+              rightSection={
+                newSkillInput ? (
+                  <CloseButton
+                    size="sm"
+                    onClick={() => {
+                      setNewSkillInput("");
+                      setSkillPage(1);
+                      if (skillError) setSkillError(null);
+                    }}
+                    aria-label="Clear skill input"
+                  />
+                ) : null
+              }
+              radius="md"
+              style={{ flex: 1 }}
+              styles={{
+                input: {
+                  borderColor: "#CBD5E1",
+                  fontSize: "0.875rem",
+                },
+              }}
+            />
+            <ActionIcon
+              variant="default"
+              color="gray"
+              size={36}
+              radius="md"
+              disabled={!selectedCategory}
+              style={{ borderColor: "#CBD5E1", flexShrink: 0 }}
+              onClick={() => {
+                setSkillPage(1);
+              }}
+              title="Search skills"
+            >
+              <IconSearch size={16} color="#64748B" />
+            </ActionIcon>
+            <Button
+              radius="md"
+              size="sm"
+              disabled={!selectedCategory}
+              style={{
+                backgroundColor: !selectedCategory ? "#94A3B8" : "#059669",
+                color: "#FFFFFF",
+                flexShrink: 0,
+                fontWeight: 600,
+              }}
+              onClick={handleAddSkill}
+            >
+              + Add
+            </Button>
+          </Group>
+
+          {skillError && (
+            <Alert color="red" radius="md" p="xs" mb={12} variant="light">
+              <Text size="xs">{skillError}</Text>
+            </Alert>
+          )}
+
+          {/* Skills List */}
+          <Stack gap={8} mb={16} style={{ minHeight: 280 }}>
+            {!selectedCategory ? (
+              <Box p="lg" style={{ textAlign: "center", color: "#94A3B8" }}>
+                <Text size="sm">Please select a category on the left to view skills.</Text>
+              </Box>
+            ) : paginatedSkills.length > 0 ? (
+              paginatedSkills.map((skill) => {
+                const isEditing = editingSkillId === skill.id;
+
+                if (isEditing) {
+                  return (
+                    <Box
+                      key={skill.id}
+                      p="xs"
+                      style={{
+                        borderRadius: 8,
+                        border: "1.5px solid #6366F1",
+                        backgroundColor: "#F8FAFC",
+                      }}
+                    >
+                      <Group gap={8} align="center" wrap="nowrap">
+                        <TextInput
+                          value={editSkillName}
+                          onChange={(e) => setEditSkillName(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && handleSaveEditSkill()}
+                          size="sm"
+                          radius="md"
+                          style={{ flex: 1 }}
+                          autoFocus
+                          styles={{
+                            input: {
+                              borderColor: "#6366F1",
+                              fontSize: "0.875rem",
+                            },
+                          }}
+                        />
+                        <Button
+                          size="xs"
+                          radius="md"
+                          style={{ backgroundColor: "#4F46E5", color: "#FFFFFF", fontWeight: 600 }}
+                          onClick={handleSaveEditSkill}
+                        >
+                          Save
+                        </Button>
+                        <Button
+                          size="xs"
+                          radius="md"
+                          variant="default"
+                          style={{ color: "#475569", fontWeight: 600 }}
+                          onClick={cancelEditSkill}
+                        >
+                          Cancel
+                        </Button>
+                      </Group>
+                    </Box>
+                  );
+                }
+
+                return (
+                  <Box
+                    key={skill.id}
+                    style={{
+                      padding: "12px 14px",
+                      borderRadius: 8,
+                      border: "1px solid #E2E8F0",
+                      backgroundColor: "#FFFFFF",
+                      transition: "all 0.15s ease",
+                    }}
+                  >
+                    <Group justify="space-between" align="center" wrap="nowrap">
+                      {/* Skill text case is lower case as requested */}
+                      <Text
+                        fw={500}
+                        size="sm"
+                        c="#1E293B"
+                        style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                      >
+                        {skill.name.toLowerCase()}
+                      </Text>
+
+                      <Group gap={6} wrap="nowrap">
+                        <ActionIcon
+                          variant="subtle"
+                          color="gray"
+                          size={28}
+                          radius="sm"
+                          onClick={() => startEditSkill(skill)}
+                          title="Edit Skill"
+                        >
+                          <IconPencil size={15} color="#94A3B8" />
+                        </ActionIcon>
+                        <ActionIcon
+                          variant="subtle"
+                          color="gray"
+                          size={28}
+                          radius="sm"
+                          onClick={() => {
+                            setSkillToDelete(skill);
+                            setDeleteSkillModalOpen(true);
+                          }}
+                          title="Delete Skill"
+                        >
+                          <IconTrash size={15} color="#94A3B8" />
+                        </ActionIcon>
+                      </Group>
+                    </Group>
+                  </Box>
+                );
+              })
+            ) : (
+              <Box p="lg" style={{ textAlign: "center", color: "#94A3B8" }}>
+                <Text size="sm">No skills found in this category.</Text>
+              </Box>
+            )}
+          </Stack>
+
+          {/* Skills Pagination */}
+          <Group justify="space-between" align="center" pt={8} style={{ borderTop: "1px solid #F1F5F9" }}>
+            <Text size="xs" c="#64748B">
+              Showing {skillStart}–{skillEnd} of {filteredSkills.length}
+            </Text>
+            <Group gap={6} align="center">
+              <Button
+                variant="subtle"
+                size="compact-xs"
+                color="gray"
+                disabled={skillPage <= 1}
+                onClick={() => setSkillPage((p) => Math.max(1, p - 1))}
+                style={{ fontWeight: 500 }}
+              >
+                Prev
+              </Button>
+              <Badge
+                variant="outline"
+                color="gray"
+                radius="sm"
+                size="sm"
+                styles={{
+                  root: {
+                    borderColor: "#CBD5E1",
+                    color: "#1E293B",
+                    fontWeight: 600,
+                    textTransform: "none",
+                  },
+                }}
+              >
+                {skillPage} / {skillTotalPages}
+              </Badge>
+              <Button
+                variant="subtle"
+                size="compact-xs"
+                color="gray"
+                disabled={skillPage >= skillTotalPages}
+                onClick={() => setSkillPage((p) => Math.min(skillTotalPages, p + 1))}
+                style={{ fontWeight: 500 }}
+              >
+                Next
+              </Button>
+            </Group>
+          </Group>
+        </Paper>
+      </SimpleGrid>
+
+      {/* ── DELETE CATEGORY MODAL (Red Warning) ─────────────── */}
+      <Modal
+        opened={deleteCatModalOpen}
+        onClose={() => setDeleteCatModalOpen(false)}
+        title={
+          <Group gap={8}>
+            <IconAlertTriangle size={22} color="#DC2626" />
+            <Text fw={700} c="#DC2626">
+              Delete Category
+            </Text>
+          </Group>
+        }
+        centered
+        radius="md"
+      >
+        <Stack gap="md">
+          <Text size="sm" c="#334155">
+            Are you sure you want to delete the category{" "}
+            <Text component="span" fw={700} c="#1E293B">
+              "{categoryToDelete ? toTitleCase(categoryToDelete.name) : ""}"
+            </Text>
+            ?
+          </Text>
+
+          <Paper
+            p="sm"
+            radius="md"
+            style={{
+              backgroundColor: "#FEF2F2",
+              border: "1px solid #FECACA",
+            }}
+          >
+            <Text size="xs" c="#B91C1C" fw={600}>
+              ⚠️ Warning: All related skills ({categoryToDelete?.keys.length || 0} skill
+              {categoryToDelete?.keys.length === 1 ? "" : "s"}) will also be permanently deleted.
+              This action cannot be undone.
+            </Text>
+          </Paper>
+
+          <Group justify="flex-end" gap="sm" mt="xs">
+            <Button
+              variant="default"
+              radius="md"
+              onClick={() => setDeleteCatModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              color="red"
+              radius="md"
+              style={{ backgroundColor: "#DC2626", color: "#FFFFFF" }}
+              onClick={confirmDeleteCategory}
+            >
+              Delete
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      {/* ── DELETE SKILL MODAL (Red Warning) ───────────────── */}
+      <Modal
+        opened={deleteSkillModalOpen}
+        onClose={() => setDeleteSkillModalOpen(false)}
+        title={
+          <Group gap={8}>
+            <IconAlertTriangle size={22} color="#DC2626" />
+            <Text fw={700} c="#DC2626">
+              Delete Skill
+            </Text>
+          </Group>
+        }
+        centered
+        radius="md"
+      >
+        <Stack gap="md">
+          <Text size="sm" c="#334155">
+            Are you sure you want to delete the skill{" "}
+            <Text component="span" fw={700} c="#1E293B">
+              "{skillToDelete?.name.toLowerCase()}"
+            </Text>
+            ?
+          </Text>
+
+          <Paper
+            p="sm"
+            radius="md"
+            style={{
+              backgroundColor: "#FEF2F2",
+              border: "1px solid #FECACA",
+            }}
+          >
+            <Text size="xs" c="#B91C1C" fw={600}>
+              ⚠️ Warning: This action cannot be undone.
+            </Text>
+          </Paper>
+
+          <Group justify="flex-end" gap="sm" mt="xs">
+            <Button
+              variant="default"
+              radius="md"
+              onClick={() => setDeleteSkillModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              color="red"
+              radius="md"
+              style={{ backgroundColor: "#DC2626", color: "#FFFFFF" }}
+              onClick={confirmDeleteSkill}
+            >
+              Delete
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    </Box>
+  );
+}

@@ -92,18 +92,20 @@ function validateJobForm(values: JobFormValues): JobFormErrors {
   if (!values.jobGroup.trim()) errors.jobGroup = "Job group is required.";
   if (!values.salaryType) errors.salaryType = "Salary type is required.";
 
-  if (values.salaryMin === undefined) {
-    errors.salaryMin = "Minimum salary is required.";
-  }
-  if (values.salaryMax === undefined) {
-    errors.salaryMax = "Maximum salary is required.";
-  }
-  if (
-    values.salaryMin !== undefined &&
-    values.salaryMax !== undefined &&
-    values.salaryMin > values.salaryMax
-  ) {
-    errors.salaryMax = "Maximum salary must be greater than or equal to minimum.";
+  if (values.salaryType !== "Negotiable") {
+    if (values.salaryMin === undefined) {
+      errors.salaryMin = "Minimum salary is required.";
+    }
+    if (values.salaryMax === undefined) {
+      errors.salaryMax = "Maximum salary is required.";
+    }
+    if (
+      values.salaryMin !== undefined &&
+      values.salaryMax !== undefined &&
+      values.salaryMin > values.salaryMax
+    ) {
+      errors.salaryMax = "Maximum salary must be greater than or equal to minimum.";
+    }
   }
 
   if (!values.description.trim()) errors.description = "Description is required.";
@@ -143,7 +145,6 @@ function AdminJobCreate() {
   const [location, setLocation] = useState("");
   const [type, setType] = useState("");
   const [jobGroup, setJobGroup] = useState("");
-  const [jobGroupMode, setJobGroupMode] = useState<"existing" | "new">("existing");
   const [allJobs, setAllJobs] = useState<{ company: string | null; jobGroup: string | null }[]>([]);
   const [salaryMin, setSalaryMin] = useState<number | undefined>();
   const [salaryMax, setSalaryMax] = useState<number | undefined>();
@@ -290,22 +291,12 @@ function AdminJobCreate() {
   const companyJobGroups = useMemo(() => {
     const set = new Set<string>();
     dbJobGroups.forEach((g) => set.add(g));
-    allJobs.forEach((j) => {
-      if (
-        j.jobGroup &&
-        j.company &&
-        j.company.trim().toLowerCase() === companyName.trim().toLowerCase()
-      ) {
-        set.add(j.jobGroup);
-      }
-    });
-
-    const all = Array.from(set).sort();
+    const all = Array.from(set).sort((a, b) => a.localeCompare(b));
     if (!isChief && currentAdmin?.assignedJobGroups && currentAdmin.assignedJobGroups.length > 0) {
       return all.filter((g) => currentAdmin.assignedJobGroups!.includes(g));
     }
     return all;
-  }, [dbJobGroups, allJobs, companyName, currentAdmin, isChief]);
+  }, [dbJobGroups, currentAdmin, isChief]);
 
   const handleSave = async () => {
     const clientErrors = validateJobForm({
@@ -350,8 +341,8 @@ function AdminJobCreate() {
         jobGroup,
         startDate,
         endDate,
-        salaryMin: salaryMin ?? null,
-        salaryMax: salaryMax ?? null,
+        salaryMin: salaryType === "Negotiable" ? null : (salaryMin ?? null),
+        salaryMax: salaryType === "Negotiable" ? null : (salaryMax ?? null),
         salaryType,
         description,
         images: selectedImages,
@@ -445,72 +436,36 @@ function AdminJobCreate() {
                 required
               />
 
-              {isChief ? (
-                <Stack gap={4}>
-                  <Group justify="space-between">
-                    <Text size="sm" fw={500}>Job Group</Text>
-                    <SegmentedControl
-                      size="xs"
-                      value={jobGroupMode}
-                      onChange={(val) => {
-                        setJobGroupMode(val as "existing" | "new");
-                        setJobGroup("");
-                        if (errors.jobGroup) setErrors({ ...errors, jobGroup: null });
-                      }}
-                      data={[
-                        { label: "Existing", value: "existing" },
-                        { label: "New", value: "new" },
-                      ]}
-                    />
-                  </Group>
-                  {jobGroupMode === "existing" ? (
-                    <Select
-                      placeholder={companyJobGroups.length ? "Select group" : "No groups yet for this company"}
-                      data={companyJobGroups}
-                      value={jobGroup || null}
-                      onChange={(val) => {
-                        setJobGroup(val ?? "");
-                        if (errors.jobGroup) setErrors({ ...errors, jobGroup: null });
-                      }}
-                      disabled={companyJobGroups.length === 0}
-                      error={errors.jobGroup}
-                    />
-                  ) : (
-                    <TextInput
-                      placeholder="e.g. IT, Driver, Office"
-                      value={jobGroup}
-                      onChange={(e) => {
-                        setJobGroup(e.currentTarget.value);
-                        if (errors.jobGroup) setErrors({ ...errors, jobGroup: null });
-                      }}
-                      error={errors.jobGroup}
-                    />
-                  )}
-                </Stack>
-              ) : (
-                <Select
-                  label="Job Group"
-                  placeholder={companyJobGroups.length ? "Select group" : "No assigned groups for your account"}
-                  data={companyJobGroups}
-                  value={jobGroup || null}
-                  onChange={(val) => {
-                    setJobGroup(val ?? "");
-                    if (errors.jobGroup) setErrors({ ...errors, jobGroup: null });
-                  }}
-                  disabled={companyJobGroups.length === 0}
-                  error={errors.jobGroup}
-                  required
-                />
-              )}
+              <Select
+                label="Job Group"
+                placeholder={companyJobGroups.length ? "Select group" : "No job groups available"}
+                data={companyJobGroups}
+                value={jobGroup || null}
+                onChange={(val) => {
+                  setJobGroup(val ?? "");
+                  if (errors.jobGroup) setErrors({ ...errors, jobGroup: null });
+                }}
+                searchable
+                disabled={companyJobGroups.length === 0}
+                error={errors.jobGroup}
+                required
+              />
 
               <Select
                 label="Salary Type"
                 placeholder="Select salary type"
-                data={["Hourly", "Monthly", "Yearly"]}
+                data={["Hourly", "Monthly", "Yearly", "Negotiable"]}
                 value={salaryType || null}
                 onChange={(val) => {
-                  setSalaryType(val ?? "");
-                  if (errors.salaryType) setErrors({ ...errors, salaryType: null });
+                  const newType = val ?? "";
+                  setSalaryType(newType);
+                  if (newType === "Negotiable") {
+                    setSalaryMin(undefined);
+                    setSalaryMax(undefined);
+                    setErrors((prev) => ({ ...prev, salaryType: null, salaryMin: null, salaryMax: null }));
+                  } else {
+                    if (errors.salaryType) setErrors({ ...errors, salaryType: null });
+                  }
                 }}
                 error={errors.salaryType}
                 required
@@ -554,7 +509,9 @@ function AdminJobCreate() {
                     if (errors.salaryMin) setErrors({ ...errors, salaryMin: null });
                   }}
                   error={errors.salaryMin}
-                  required
+                  disabled={salaryType === "Negotiable"}
+                  placeholder={salaryType === "Negotiable" ? "Negotiable" : undefined}
+                  required={salaryType !== "Negotiable"}
                 />
                 <NumberInput
                   label="Salary Max"
@@ -564,7 +521,9 @@ function AdminJobCreate() {
                     if (errors.salaryMax) setErrors({ ...errors, salaryMax: null });
                   }}
                   error={errors.salaryMax}
-                  required
+                  disabled={salaryType === "Negotiable"}
+                  placeholder={salaryType === "Negotiable" ? "Negotiable" : undefined}
+                  required={salaryType !== "Negotiable"}
                 />
               </Group>
 

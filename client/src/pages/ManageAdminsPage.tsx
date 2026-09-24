@@ -24,8 +24,9 @@ import {
 import {
   IconAlertCircle,
   IconAlertTriangle,
-  IconSearch,
   IconChevronDown,
+  IconChevronLeft,
+  IconChevronRight,
   IconSitemap,
   IconKey,
   IconTrash,
@@ -40,13 +41,27 @@ import AdminTabs from "../components/AdminTabs";
 import {
   getAdmins,
   getJobGroups,
-  createJobGroup,
   createAdminUser,
   updateAdminJobGroups,
   resetAdminPassword,
   deleteAdminUser,
   type AdminUser,
 } from "../services/authService";
+
+const PAGE_SIZE_OPTIONS = ["5", "10", "20", "50", "100"];
+
+function getPaginationRange(current: number, total: number): (number | "ellipsis")[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  if (current <= 4) {
+    return [1, 2, 3, 4, 5, "ellipsis", total];
+  }
+  if (current >= total - 3) {
+    return [1, "ellipsis", total - 4, total - 3, total - 2, total - 1, total];
+  }
+  return [1, "ellipsis", current - 1, current, current + 1, "ellipsis", total];
+}
 
 export default function ManageAdminsPage() {
   const navigate = useNavigate();
@@ -56,10 +71,14 @@ export default function ManageAdminsPage() {
   const [adminsList, setAdminsList] = useState<AdminUser[]>([]);
   const [allJobGroups, setAllJobGroups] = useState<string[]>([]);
   const [totalJobs, setTotalJobs] = useState<number>(0);
-  const [adminSearch, setAdminSearch] = useState("");
   const [adminFilterJobGroups, setAdminFilterJobGroups] = useState<string[]>([]);
   const [selectedAdminFilterGroup, setSelectedAdminFilterGroup] = useState<string | null>(null);
-  const [companyPrefix, setCompanyPrefix ] = useState<string>("");
+  const [companyPrefix, setCompanyPrefix] = useState<string>("");
+
+  // ── Pagination state ──────────────────────────────────
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState("10");
+  const [goToInput, setGoToInput] = useState("");
 
   // Modals state
   const [createAdminOpened, setCreateAdminOpened] = useState(false);
@@ -69,11 +88,6 @@ export default function ManageAdminsPage() {
   const [newAdminGroups, setNewAdminGroups] = useState<string[]>([]);
   const [createAdminError, setCreateAdminError] = useState<string | null>(null);
   const [savingAdmin, setSavingAdmin] = useState(false);
-
-  const [createGroupOpened, setCreateGroupOpened] = useState(false);
-  const [newJobGroupName, setNewJobGroupName] = useState("");
-  const [createGroupError, setCreateGroupError] = useState<string | null>(null);
-  const [savingGroup, setSavingGroup] = useState(false);
 
   const [assignedGroupsOpened, setAssignedGroupsOpened] = useState(false);
   const [selectedAdminForGroups, setSelectedAdminForGroups] = useState<AdminUser | null>(null);
@@ -145,17 +159,22 @@ export default function ManageAdminsPage() {
       });
   }, [navigate]);
 
+  // ── Sorted Job Groups (Alphabetically A to Z) ────────
+  const sortedJobGroups = useMemo(() => {
+    return [...allJobGroups].sort((a, b) => a.localeCompare(b));
+  }, [allJobGroups]);
+
   // ── Available Job Groups for Dropdown ─────────────────
   const availableJobGroupOptions = useMemo(() => {
-    return allJobGroups.map((g) => ({ value: g, label: g }));
-  }, [allJobGroups]);
+    return sortedJobGroups.map((g) => ({ value: g, label: g }));
+  }, [sortedJobGroups]);
 
   // ── Job Group Options for Admin Management Filter ─────
   const adminFilterGroupOptions = useMemo(() => {
-    return allJobGroups
+    return sortedJobGroups
       .filter((g) => !adminFilterJobGroups.includes(g))
       .map((g) => ({ value: g, label: g }));
-  }, [allJobGroups, adminFilterJobGroups]);
+  }, [sortedJobGroups, adminFilterJobGroups]);
 
   // ── Filtered Admins rows (for Chief Admin) ────────────
   const filteredAdmins = useMemo(() => {
@@ -170,17 +189,26 @@ export default function ManageAdminsPage() {
         if (!hasMatchingGroup) return false;
       }
 
-      if (!adminSearch.trim()) return true;
-      const query = adminSearch.toLowerCase().trim();
-      const matchUsername =
-        (a.username || "").toLowerCase().startsWith(query) ||
-        (a.username || "").toLowerCase().split(/\s+/).some((w) => w.startsWith(query));
-      const matchName =
-        (a.name || "").toLowerCase().startsWith(query) ||
-        (a.name || "").toLowerCase().split(/\s+/).some((w) => w.startsWith(query));
-      return matchUsername || matchName;
+      return true;
     });
-  }, [adminsList, adminSearch, adminFilterJobGroups]);
+  }, [adminsList, adminFilterJobGroups]);
+
+  const pageSizeNum = parseInt(pageSize, 10) || 10;
+  const totalPages = Math.max(1, Math.ceil(filteredAdmins.length / pageSizeNum));
+  const pageNumbers = getPaginationRange(page, totalPages);
+
+  const paginatedAdmins = useMemo(() => {
+    const start = (page - 1) * pageSizeNum;
+    return filteredAdmins.slice(start, start + pageSizeNum);
+  }, [filteredAdmins, page, pageSizeNum]);
+
+  const handleGoToPage = () => {
+    const target = parseInt(goToInput, 10);
+    if (!isNaN(target) && target >= 1 && target <= totalPages) {
+      setPage(target);
+      setGoToInput("");
+    }
+  };
 
   // ── Modal Handlers for Admin Management ───────────────
 
@@ -188,16 +216,19 @@ export default function ManageAdminsPage() {
     if (selectedAdminFilterGroup && !adminFilterJobGroups.includes(selectedAdminFilterGroup)) {
       setAdminFilterJobGroups([...adminFilterJobGroups, selectedAdminFilterGroup]);
       setSelectedAdminFilterGroup(null);
+      setPage(1);
     }
   };
 
   const handleRemoveAdminFilterGroup = (groupToRemove: string) => {
     setAdminFilterJobGroups(adminFilterJobGroups.filter((g) => g !== groupToRemove));
+    setPage(1);
   };
 
   const handleClearAllAdminFilterGroups = () => {
     setAdminFilterJobGroups([]);
     setSelectedAdminFilterGroup(null);
+    setPage(1);
   };
 
   // 1. Create Admin
@@ -244,32 +275,7 @@ export default function ManageAdminsPage() {
     }
   };
 
-  // 2. Create Job Group
-  const handleOpenCreateGroup = () => {
-    setNewJobGroupName("");
-    setCreateGroupError(null);
-    setCreateGroupOpened(true);
-  };
-
-  const handleConfirmCreateJobGroup = async () => {
-    if (!newJobGroupName.trim()) {
-      setCreateGroupError("Please enter a job group name.");
-      return;
-    }
-    setSavingGroup(true);
-    setCreateGroupError(null);
-    try {
-      const res = await createJobGroup(newJobGroupName.trim(), admin?.companyId);
-      setAllJobGroups(res.groups || [...allJobGroups, newJobGroupName.trim()]);
-      setNewJobGroupName("");
-    } catch (err: any) {
-      setCreateGroupError(err.message || "Failed to create job group.");
-    } finally {
-      setSavingGroup(false);
-    }
-  };
-
-  // 3. Edit Assigned Job Groups
+  // 2. Edit Assigned Job Groups
   const handleOpenAssignedGroups = (targetAdmin: AdminUser) => {
     setSelectedAdminForGroups(targetAdmin);
     setEditingAssignedGroups(targetAdmin.assignedJobGroups || []);
@@ -406,20 +412,10 @@ export default function ManageAdminsPage() {
               >
                 Create New Admin
               </Button>
-              <Button
-                variant="outline"
-                color="dark"
-                size="sm"
-                radius="md"
-                onClick={handleOpenCreateGroup}
-                style={{ borderColor: "#000000", color: "#000000", fontWeight: 600 }}
-              >
-                Create New Job Group
-              </Button>
             </Group>
           </Group>
 
-          {/* Search and Job Group Filter Row */}
+          {/* Job Group Filter Row */}
           <Group justify="flex-end" align="center" mb={adminFilterJobGroups.length > 0 ? 10 : 16} gap={10} wrap="wrap">
             <Select
               placeholder="Select Job Group"
@@ -443,15 +439,6 @@ export default function ManageAdminsPage() {
             >
               Add
             </Button>
-            <TextInput
-              placeholder="Search Admins"
-              value={adminSearch}
-              onChange={(e) => setAdminSearch(e.target.value)}
-              size="sm"
-              radius="md"
-              leftSection={<IconSearch size={16} color="#94A3B8" />}
-              styles={{ input: { borderColor: "#CBD5E1", width: 220 } }}
-            />
           </Group>
 
           {/* Active Job Group Filter Badges */}
@@ -503,14 +490,15 @@ export default function ManageAdminsPage() {
           {/* Admins Table */}
           <Table.ScrollContainer minWidth={700}>
             <Table withTableBorder withColumnBorders style={{ backgroundColor: "#FFFFFF" }}>
-              <Table.Thead style={{ backgroundColor: "#D1D5DB" }}>
+              <Table.Thead style={{ backgroundColor: "#16A34A" }}>
                 <Table.Tr>
                   <Table.Th
                     style={{
                       padding: "12px 14px",
                       fontWeight: 700,
                       fontSize: "0.875rem",
-                      color: "#1E293B",
+                      color: "#FFFFFF",
+                      borderRight: "1px solid rgba(255,255,255,0.2)",
                       width: 60,
                       textAlign: "center",
                     }}
@@ -522,7 +510,8 @@ export default function ManageAdminsPage() {
                       padding: "12px 14px",
                       fontWeight: 700,
                       fontSize: "0.875rem",
-                      color: "#1E293B",
+                      color: "#FFFFFF",
+                      borderRight: "1px solid rgba(255,255,255,0.2)",
                       width: 160,
                     }}
                   >
@@ -533,7 +522,8 @@ export default function ManageAdminsPage() {
                       padding: "12px 14px",
                       fontWeight: 700,
                       fontSize: "0.875rem",
-                      color: "#1E293B",
+                      color: "#FFFFFF",
+                      borderRight: "1px solid rgba(255,255,255,0.2)",
                     }}
                   >
                     Assigned Job Groups
@@ -543,7 +533,8 @@ export default function ManageAdminsPage() {
                       padding: "12px 14px",
                       fontWeight: 700,
                       fontSize: "0.875rem",
-                      color: "#1E293B",
+                      color: "#FFFFFF",
+                      borderRight: "1px solid rgba(255,255,255,0.2)",
                       width: 150,
                       textAlign: "center",
                     }}
@@ -554,11 +545,16 @@ export default function ManageAdminsPage() {
               </Table.Thead>
 
               <Table.Tbody>
-                {filteredAdmins.length > 0 ? (
-                  filteredAdmins.map((ad, idx) => (
-                    <Table.Tr key={ad.id}>
+                {paginatedAdmins.length > 0 ? (
+                  paginatedAdmins.map((ad, idx) => (
+                    <Table.Tr
+                      key={ad.id}
+                      style={{
+                        backgroundColor: idx % 2 === 0 ? "#FFFFFF" : "#F8FAFC",
+                      }}
+                    >
                       <Table.Td style={{ padding: "12px 14px", textAlign: "center", fontWeight: 500, color: "#374151" }}>
-                        {idx + 1}
+                        {(page - 1) * pageSizeNum + idx + 1}
                       </Table.Td>
                       <Table.Td style={{ padding: "12px 14px", fontWeight: 600, color: "#1E293B" }}>
                         {ad.username}
@@ -682,6 +678,127 @@ export default function ManageAdminsPage() {
               </Table.Tbody>
             </Table>
           </Table.ScrollContainer>
+
+          {/* ── Pagination ─────────────────────────────── */}
+          {filteredAdmins.length > 0 && (
+            <Group justify="center" align="center" gap={32} mt={20} wrap="wrap">
+              <Group gap={4} align="center">
+                <ActionIcon
+                  variant="outline"
+                  color="green"
+                  size={36}
+                  radius="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  aria-label="Previous page"
+                  style={{ borderColor: "#16A34A", color: "#16A34A", borderRadius: 4 }}
+                >
+                  <IconChevronLeft size={18} />
+                </ActionIcon>
+
+                {pageNumbers.map((item, i) =>
+                  item === "ellipsis" ? (
+                    <Text key={`ellipsis-${i}`} size="sm" c="#1E293B" px={4}>
+                      ...
+                    </Text>
+                  ) : (
+                    <ActionIcon
+                      key={item}
+                      variant={page === item ? "filled" : "outline"}
+                      color="green"
+                      size={36}
+                      radius="sm"
+                      onClick={() => setPage(item)}
+                      aria-label={`Page ${item}`}
+                      style={
+                        page === item
+                          ? { backgroundColor: "#16A34A", color: "#FFFFFF", borderRadius: 4 }
+                          : { color: "#1E293B", fontWeight: 600, borderColor: "#CBD5E1", borderRadius: 4 }
+                      }
+                    >
+                      {item}
+                    </ActionIcon>
+                  )
+                )}
+
+                <ActionIcon
+                  variant="outline"
+                  color="green"
+                  size={36}
+                  radius="sm"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  aria-label="Next page"
+                  style={{ borderColor: "#16A34A", color: "#16A34A", borderRadius: 4 }}
+                >
+                  <IconChevronRight size={18} />
+                </ActionIcon>
+              </Group>
+
+              <Group gap={8} align="center">
+                <Text size="sm" c="#1E293B" fw={500}>
+                  Page Items :
+                </Text>
+                <Select
+                  data={PAGE_SIZE_OPTIONS}
+                  value={pageSize}
+                  onChange={(val) => {
+                    if (val) {
+                      setPageSize(val);
+                      setPage(1);
+                    }
+                  }}
+                  size="sm"
+                  radius="sm"
+                  w={72}
+                  rightSection={<IconChevronDown size={14} />}
+                  styles={{
+                    input: {
+                      borderColor: "#CBD5E1",
+                      backgroundColor: "#FFFFFF",
+                      color: "#1E293B",
+                      fontWeight: 600,
+                      borderRadius: 4,
+                    },
+                  }}
+                />
+              </Group>
+
+              <Group gap={8} align="center">
+                <Text size="sm" c="#1E293B" fw={500}>
+                  Go to :
+                </Text>
+                <TextInput
+                  placeholder="e.g. 1"
+                  value={goToInput}
+                  onChange={(e) => setGoToInput(e.target.value.replace(/\D/g, ""))}
+                  onKeyDown={(e) => e.key === "Enter" && handleGoToPage()}
+                  size="sm"
+                  radius="sm"
+                  w={90}
+                  styles={{
+                    input: {
+                      borderColor: "#CBD5E1",
+                      backgroundColor: "#FFFFFF",
+                      color: "#1E293B",
+                      borderRadius: 4,
+                    },
+                  }}
+                />
+                <Button
+                  size="sm"
+                  radius="sm"
+                  color="green"
+                  variant="filled"
+                  onClick={handleGoToPage}
+                  disabled={!goToInput || Number(goToInput) < 1 || Number(goToInput) > totalPages}
+                  style={{ borderRadius: 4 }}
+                >
+                  Go
+                </Button>
+              </Group>
+            </Group>
+          )}
         </Paper>
       </Container>
 
@@ -811,99 +928,7 @@ export default function ManageAdminsPage() {
       </Modal>
 
       {/* ─────────────────────────────────────────────────── */}
-      {/* MODAL 2: CREATE JOB GROUP                           */}
-      {/* ─────────────────────────────────────────────────── */}
-      <Modal
-        opened={createGroupOpened}
-        onClose={() => setCreateGroupOpened(false)}
-        title={<Text fw={700} size="md">Create Job Group</Text>}
-        centered
-        radius="md"
-        size="md"
-      >
-        <Stack gap="md">
-          {createGroupError && (
-            <Alert icon={<IconAlertCircle size={16} />} color="red" radius="md">
-              {createGroupError}
-            </Alert>
-          )}
-
-          <TextInput
-            label="Job Group Name :"
-            placeholder="Enter job group name"
-            value={newJobGroupName}
-            onChange={(e) => setNewJobGroupName(e.target.value)}
-            required
-            styles={{ label: { fontWeight: 600, color: "#1E293B" } }}
-          />
-
-          <Group justify="center" mt="md" gap={16}>
-            <Button
-              variant="outline"
-              color="dark"
-              radius="sm"
-              w={100}
-              loading={savingGroup}
-              onClick={handleConfirmCreateJobGroup}
-              style={{ borderColor: "#000000", color: "#000000" }}
-            >
-              Confirm
-            </Button>
-            <Button
-              variant="outline"
-              color="dark"
-              radius="sm"
-              w={100}
-              onClick={() => setCreateGroupOpened(false)}
-              style={{ borderColor: "#000000", color: "#000000" }}
-            >
-              Cancel
-            </Button>
-          </Group>
-
-          {/* ── Existing Job Groups List ── */}
-          <Divider label={<Text size="xs" fw={600} c="dimmed">Existing Job Groups</Text>} labelPosition="center" />
-
-          <ScrollArea h={180} offsetScrollbars scrollbarSize={6}>
-            {allJobGroups.length === 0 ? (
-              <Text size="sm" c="dimmed" ta="center" py="md">
-                No job groups created yet.
-              </Text>
-            ) : (
-              <Stack gap={6}>
-                {allJobGroups.map((grp, idx) => (
-                  <Group
-                    key={idx}
-                    px={12}
-                    py={8}
-                    style={{
-                      borderRadius: 8,
-                      background: "#F8FAFC",
-                      border: "1px solid #E2E8F0",
-                    }}
-                    justify="space-between"
-                  >
-                    <Group gap={8}>
-                      <Box
-                        w={8}
-                        h={8}
-                        style={{ borderRadius: "50%", background: "#4F7EF7", flexShrink: 0 }}
-                      />
-                      <Text size="sm" fw={500}>{grp}</Text>
-                    </Group>
-                    <Badge size="xs" variant="light" color="blue" radius="sm">
-                      Group {idx + 1}
-                    </Badge>
-                  </Group>
-                ))}
-              </Stack>
-            )}
-          </ScrollArea>
-        </Stack>
-      </Modal>
-
-      {/* ─────────────────────────────────────────────────── */}
-      {/* MODAL 3: ASSIGNED JOB GROUPS                        */}
+      {/* MODAL 2: ASSIGNED JOB GROUPS                        */}
       {/* ─────────────────────────────────────────────────── */}
       <Modal
         opened={assignedGroupsOpened}

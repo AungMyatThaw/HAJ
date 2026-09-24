@@ -8,10 +8,6 @@
     "locationId": 1
   },
   {
-    "jobPostId": 1,
-    "locationId": 1
-  },
-  {
     "jobPostId": 2,
     "locationId": 12
   },
@@ -161,30 +157,18 @@
   },
   {
     "jobPostId": 41,
-    "locationId": 31
+    "locationId": 12
   },
   {
     "jobPostId": 42,
-    "locationId": 1
+    "locationId": 12
   },
   {
     "jobPostId": 43,
-    "locationId": 52
+    "locationId": 2
   },
   {
     "jobPostId": 44,
-    "locationId": 52
-  },
-  {
-    "jobPostId": 45,
-    "locationId": 53
-  },
-  {
-    "jobPostId": 46,
-    "locationId": 53
-  },
-  {
-    "jobPostId": 47,
-    "locationId": 52
+    "locationId": 12
   }
 ]

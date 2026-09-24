@@ -43,5 +43,15 @@
     "id": 9,
     "skillCategoryId": 3,
     "name": "AWS"
+  },
+  {
+    "id": 10,
+    "skillCategoryId": 4,
+    "name": "digital"
+  },
+  {
+    "id": 11,
+    "skillCategoryId": 1,
+    "name": "php"
   }
 ]
