@@ -412,13 +412,6 @@ function Jobs() {
                     variant={activeGroup ? "filled" : "light"}
                     color="green"
                     leftSection={<IconFilter size={16} />}
-                    rightSection={
-                      activeGroup ? (
-                        <Badge size="xs" circle color="white" c="green" variant="filled">
-                          1
-                        </Badge>
-                      ) : null
-                    }
                     onClick={() => {
                       if (filterCloseTimeoutRef.current) {
                         clearTimeout(filterCloseTimeoutRef.current);
@@ -510,13 +503,6 @@ function Jobs() {
                     variant={activeCompany ? "filled" : "light"}
                     color="blue"
                     leftSection={<IconBuilding size={16} />}
-                    rightSection={
-                      activeCompany ? (
-                        <Badge size="xs" circle color="white" c="blue" variant="filled">
-                          1
-                        </Badge>
-                      ) : null
-                    }
                     onClick={() => {
                       if (companyCloseTimeoutRef.current) {
                         clearTimeout(companyCloseTimeoutRef.current);
