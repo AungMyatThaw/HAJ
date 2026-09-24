@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   Card,
   Text,
@@ -27,6 +27,26 @@ import type { JobDetail, JobPropertyRow } from "../types/job";
 import { useRequireAdmin } from "../utils/adminCheck";
 import CompanyImagePicker from "../components/CompanyImagePicker";
 
+interface SkillCategoryWithKeys {
+  id: number;
+  name: string;
+  keys: { id: number; name: string }[];
+}
+
+// One skill row inside a category section
+interface SkillRow {
+  tempId: string;
+  skillKeyId: number | null;
+  importanceLevel: string;
+}
+
+// One category section, containing multiple skill rows
+interface CategorySection {
+  tempId: string;
+  skillCategoryId: number | null;
+  skills: SkillRow[];
+}
+
 function AdminJobDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -40,6 +60,12 @@ function AdminJobDetails() {
   const [companyImages, setCompanyImages] = useState<string[]>([]);
   const [companyLocations, setCompanyLocations] = useState<{ title?: string; displayAddress?: string; address?: string }[]>([]);
   const [pickerOpened, setPickerOpened] = useState(false);
+
+  // Grouped skill sections, same shape as AdminJobCreate
+  const [sections, setSections] = useState<CategorySection[]>([]);
+  const [skillCategories, setSkillCategories] = useState<SkillCategoryWithKeys[]>([]);
+  const [loadingSkills, setLoadingSkills] = useState(true);
+  const [skillsHydrated, setSkillsHydrated] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -63,6 +89,43 @@ function AdminJobDetails() {
       })
       .catch((err) => console.log(err));
   }, [admin]);
+
+  useEffect(() => {
+    fetch("http://localhost:5000/api/skills")
+      .then((res) => res.json())
+      .then((data: SkillCategoryWithKeys[]) => setSkillCategories(data))
+      .catch((err) => console.log(err))
+      .finally(() => setLoadingSkills(false));
+  }, []);
+
+  // Rehydrate the grouped sections editor from job.skillSets once both the job
+  // and the skill categories have loaded. Only runs once per page load.
+  useEffect(() => {
+    if (!job || skillsHydrated || loadingSkills) return;
+
+    const byCategory = new Map<number, SkillRow[]>();
+    (job.skillSets ?? []).forEach((ss, i) => {
+      const row: SkillRow = {
+        tempId: `sk-${ss.skillKeyId}-${i}`,
+        skillKeyId: ss.skillKeyId,
+        importanceLevel: ss.importanceLevel,
+      };
+      const list = byCategory.get(ss.skillCategoryId) ?? [];
+      list.push(row);
+      byCategory.set(ss.skillCategoryId, list);
+    });
+
+    const hydrated: CategorySection[] = Array.from(byCategory.entries()).map(
+      ([skillCategoryId, skills], i) => ({
+        tempId: `sec-${skillCategoryId}-${i}`,
+        skillCategoryId,
+        skills,
+      })
+    );
+
+    setSections(hydrated);
+    setSkillsHydrated(true);
+  }, [job, loadingSkills, skillsHydrated]);
 
   const updateField = <K extends keyof JobDetail>(
     field: K,
@@ -111,14 +174,86 @@ function AdminJobDetails() {
     );
   };
 
+  // --- Grouped skill section helpers (mirrors AdminJobCreate) ---
+
+  const addCategorySection = (skillCategoryId: number) => {
+    setSections((prev) => [
+      ...prev,
+      { tempId: `sec-${Date.now()}`, skillCategoryId, skills: [] },
+    ]);
+  };
+
+  const removeCategorySection = (sectionTempId: string) => {
+    setSections((prev) => prev.filter((s) => s.tempId !== sectionTempId));
+  };
+
+  const addSkillRow = (sectionTempId: string) => {
+    setSections((prev) =>
+      prev.map((s) =>
+        s.tempId === sectionTempId
+          ? {
+              ...s,
+              skills: [
+                ...s.skills,
+                { tempId: `sk-${Date.now()}`, skillKeyId: null, importanceLevel: "" },
+              ],
+            }
+          : s
+      )
+    );
+  };
+
+  const updateSkillRow = (sectionTempId: string, skillTempId: string, patch: Partial<SkillRow>) => {
+    setSections((prev) =>
+      prev.map((s) =>
+        s.tempId === sectionTempId
+          ? {
+              ...s,
+              skills: s.skills.map((sk) =>
+                sk.tempId === skillTempId ? { ...sk, ...patch } : sk
+              ),
+            }
+          : s
+      )
+    );
+  };
+
+  const removeSkillRow = (sectionTempId: string, skillTempId: string) => {
+    setSections((prev) =>
+      prev.map((s) =>
+        s.tempId === sectionTempId
+          ? { ...s, skills: s.skills.filter((sk) => sk.tempId !== skillTempId) }
+          : s
+      )
+    );
+  };
+
+  // Categories not yet added as a section, available in the "+ Add Category" dropdown
+  const availableCategories = useMemo(() => {
+    const usedIds = sections.map((s) => s.skillCategoryId);
+    return skillCategories.filter((c) => !usedIds.includes(c.id));
+  }, [skillCategories, sections]);
+
   const handleSave = async () => {
     if (!job || !id) return;
     setSaving(true);
     try {
+      // Flatten grouped sections back into individual rows for the API,
+      // dropping any incomplete rows (no skill or importance chosen yet).
+      const flattenedSkills = sections.flatMap((section) =>
+        section.skills
+          .filter((sk) => sk.skillKeyId !== null && sk.importanceLevel)
+          .map((sk) => ({
+            skillCategoryId: section.skillCategoryId,
+            skillKeyId: sk.skillKeyId,
+            importanceLevel: sk.importanceLevel,
+          }))
+      );
+
       const res = await fetch(`http://localhost:5000/api/jobs/${id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(job),
+        body: JSON.stringify({ ...job, skillSets: flattenedSkills }),
       });
       if (!res.ok) throw new Error("Save failed");
       navigate("/dashboard", { state: { highlightId: job.id } });
@@ -493,6 +628,109 @@ function AdminJobDetails() {
               </Text>
             </Box>
           )}
+
+          {/* Skills — grouped by category, one section per category (same editor as AdminJobCreate) */}
+          <Paper p="xl" radius="md" withBorder bg="white" mt="xl">
+            <Title order={3} mb="md">Required Skills</Title>
+
+            {loadingSkills ? (
+              <Loader size="sm" />
+            ) : (
+              <Stack gap="md">
+                {sections.map((section) => {
+                  const category = skillCategories.find((c) => c.id === section.skillCategoryId);
+                  const categoryKeys = category?.keys ?? [];
+                  const usedKeyIds = section.skills.map((sk) => sk.skillKeyId);
+
+                  return (
+                    <Card key={section.tempId} shadow="xs" padding="md" radius="md" withBorder>
+                      <Group justify="space-between" align="center" mb="sm">
+                        <Text fw={600}>{category?.name ?? "Unknown category"}</Text>
+                        <ActionIcon
+                          color="red"
+                          variant="subtle"
+                          size="sm"
+                          onClick={() => removeCategorySection(section.tempId)}
+                        >
+                          <IconTrash size={16} />
+                        </ActionIcon>
+                      </Group>
+
+                      <Stack gap="xs">
+                        {section.skills.map((skillRow) => (
+                          <Group key={skillRow.tempId} grow align="flex-end">
+                            <Select
+                              label="Skill"
+                              placeholder="Select skill"
+                              data={categoryKeys
+                                .filter(
+                                  (k) => k.id === skillRow.skillKeyId || !usedKeyIds.includes(k.id)
+                                )
+                                .map((k) => ({ value: String(k.id), label: k.name }))}
+                              value={skillRow.skillKeyId ? String(skillRow.skillKeyId) : null}
+                              onChange={(val) =>
+                                updateSkillRow(section.tempId, skillRow.tempId, {
+                                  skillKeyId: val ? Number(val) : null,
+                                })
+                              }
+                            />
+                            <Select
+                              label="Importance"
+                              placeholder="Select importance"
+                              data={[
+                                { value: "Required", label: "Required" },
+                                { value: "Preferred", label: "Preferred" },
+                             
+                              ]}
+                              value={skillRow.importanceLevel || null}
+                              onChange={(val) =>
+                                updateSkillRow(section.tempId, skillRow.tempId, {
+                                  importanceLevel: val ?? "",
+                                })
+                              }
+                            />
+                            <ActionIcon
+                              color="red"
+                              variant="subtle"
+                              onClick={() => removeSkillRow(section.tempId, skillRow.tempId)}
+                            >
+                              <IconTrash size={16} />
+                            </ActionIcon>
+                          </Group>
+                        ))}
+                      </Stack>
+
+                      <Button
+                        variant="light"
+                        size="xs"
+                        mt="sm"
+                        leftSection={<IconPlus size={14} />}
+                        onClick={() => addSkillRow(section.tempId)}
+                        disabled={
+                          categoryKeys.length === 0 ||
+                          categoryKeys.every((k) => usedKeyIds.includes(k.id))
+                        }
+                      >
+                        Add Skill
+                      </Button>
+                    </Card>
+                  );
+                })}
+
+                {sections.length === 0 && (
+                  <Text size="sm" c="dimmed">No skill categories added yet.</Text>
+                )}
+
+                <Select
+                  placeholder="+ Add Category"
+                  data={availableCategories.map((c) => ({ value: String(c.id), label: c.name }))}
+                  value={null}
+                  onChange={(val) => val && addCategorySection(Number(val))}
+                  disabled={availableCategories.length === 0}
+                />
+              </Stack>
+            )}
+          </Paper>
 
           <Grid mt="xl">
             {/* Job Properties */}

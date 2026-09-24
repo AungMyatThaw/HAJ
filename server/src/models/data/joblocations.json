@@ -166,5 +166,25 @@
   {
     "jobPostId": 42,
     "locationId": 1
+  },
+  {
+    "jobPostId": 43,
+    "locationId": 52
+  },
+  {
+    "jobPostId": 44,
+    "locationId": 52
+  },
+  {
+    "jobPostId": 45,
+    "locationId": 53
+  },
+  {
+    "jobPostId": 46,
+    "locationId": 53
+  },
+  {
+    "jobPostId": 47,
+    "locationId": 52
   }
 ]

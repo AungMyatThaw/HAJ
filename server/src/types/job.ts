@@ -85,6 +85,8 @@ export interface JobDetail extends Omit<JobListItem, "title"> {
   title: string;
   salaryType: string | null;
   images: string[];
+  skillsByCategory?: { category: string; required: string[]; preferred: string[] }[];
+  skillSets?: { skillCategoryId: number; skillKeyId: number; importanceLevel: string }[];
   properties: JobPropertyRow[];
   startDate?: string;
   endDate?: string;

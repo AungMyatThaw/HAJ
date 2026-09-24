@@ -493,5 +493,31 @@
     "longitude": 0,
     "createdAt": "2026-09-21T08:15:01.231Z",
     "updatedAt": "2026-09-21T08:15:01.231Z"
+  },
+  {
+    "id": 52,
+    "companyId": 16,
+    "title": "Branch 1, yangon",
+    "displayAddress": "Branch 1, yangon",
+    "address": "Branch 1, yangon",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-23T06:08:12.508Z",
+    "updatedAt": "2026-09-23T06:08:12.508Z"
+  },
+  {
+    "id": 53,
+    "companyId": 16,
+    "title": "Branch 2, Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jonishi, 6 Chome−20-1 ジョブキタ Bldg.",
+    "displayAddress": "Branch 2, Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jonishi, 6 Chome−20-1 ジョブキタ Bldg.",
+    "address": "Branch 2, Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jonishi, 6 Chome−20-1 ジョブキタ Bldg.",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-23T07:51:25.563Z",
+    "updatedAt": "2026-09-23T07:51:25.563Z"
   }
 ]

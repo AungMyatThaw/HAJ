@@ -22,22 +22,25 @@ import { IconTrash, IconPlus, IconPhoto } from "@tabler/icons-react";
 import { useRequireAdmin, isChiefAdminUser } from "../utils/adminCheck";
 import { getJobGroups } from "../services/authService";
 import CompanyImagePicker from "../components/CompanyImagePicker";
-
+ 
 interface SkillCategoryWithKeys {
   id: number;
   name: string;
   keys: { id: number; name: string }[];
 }
 
-interface SkillEntry {
+// One skill row inside a category section
+interface SkillRow {
   tempId: string;
-  mode: "new" | "existing";
-  categoryMode: "new" | "existing";
-  categoryId: number | null;
-  newCategoryName: string;
-  newKeyName: string;
-  existingKeyId: number | null;
+  skillKeyId: number | null;
   importanceLevel: string;
+}
+
+// One category section, containing multiple skill rows
+interface CategorySection {
+  tempId: string;
+  skillCategoryId: number | null;
+  skills: SkillRow[];
 }
 
 interface PropertySection {
@@ -149,7 +152,9 @@ function AdminJobCreate() {
   const [startDate, setStartDate] = useState(todayStr);
   const [endDate, setEndDate] = useState("");
   const [properties, setProperties] = useState<PropertySection[]>([]);
-  const [skills, setSkills] = useState<SkillEntry[]>([]);
+
+  // Grouped skill sections: one entry per category, each holding its own skill rows
+  const [sections, setSections] = useState<CategorySection[]>([]);
 
   const [skillCategories, setSkillCategories] = useState<SkillCategoryWithKeys[]>([]);
   const [loadingSkills, setLoadingSkills] = useState(true);
@@ -222,31 +227,65 @@ function AdminJobCreate() {
     setProperties((prev) => prev.filter((p) => p.tempId !== tempId));
   };
 
-  const addSkill = () => {
-    setSkills((prev) => [
+  // --- Grouped skill section helpers ---
+
+  const addCategorySection = (skillCategoryId: number) => {
+    setSections((prev) => [
       ...prev,
-      {
-        tempId: `s-${Date.now()}`,
-        mode: "existing",
-        categoryMode: "existing",
-        categoryId: null,
-        newCategoryName: "",
-        newKeyName: "",
-        existingKeyId: null,
-        importanceLevel: "",
-      },
+      { tempId: `sec-${Date.now()}`, skillCategoryId, skills: [] },
     ]);
   };
 
-  const updateSkill = (tempId: string, patch: Partial<SkillEntry>) => {
-    setSkills((prev) =>
-      prev.map((s) => (s.tempId === tempId ? { ...s, ...patch } : s))
+  const removeCategorySection = (sectionTempId: string) => {
+    setSections((prev) => prev.filter((s) => s.tempId !== sectionTempId));
+  };
+
+  const addSkillRow = (sectionTempId: string) => {
+    setSections((prev) =>
+      prev.map((s) =>
+        s.tempId === sectionTempId
+          ? {
+              ...s,
+              skills: [
+                ...s.skills,
+                { tempId: `sk-${Date.now()}`, skillKeyId: null, importanceLevel: "" },
+              ],
+            }
+          : s
+      )
     );
   };
 
-  const removeSkill = (tempId: string) => {
-    setSkills((prev) => prev.filter((s) => s.tempId !== tempId));
+  const updateSkillRow = (sectionTempId: string, skillTempId: string, patch: Partial<SkillRow>) => {
+    setSections((prev) =>
+      prev.map((s) =>
+        s.tempId === sectionTempId
+          ? {
+              ...s,
+              skills: s.skills.map((sk) =>
+                sk.tempId === skillTempId ? { ...sk, ...patch } : sk
+              ),
+            }
+          : s
+      )
+    );
   };
+
+  const removeSkillRow = (sectionTempId: string, skillTempId: string) => {
+    setSections((prev) =>
+      prev.map((s) =>
+        s.tempId === sectionTempId
+          ? { ...s, skills: s.skills.filter((sk) => sk.tempId !== skillTempId) }
+          : s
+      )
+    );
+  };
+
+  // Categories not yet added as a section, available in the "+ Add Category" dropdown
+  const availableCategories = useMemo(() => {
+    const usedIds = sections.map((s) => s.skillCategoryId);
+    return skillCategories.filter((c) => !usedIds.includes(c.id));
+  }, [skillCategories, sections]);
 
   const companyJobGroups = useMemo(() => {
     const set = new Set<string>();
@@ -291,6 +330,18 @@ function AdminJobCreate() {
     setErrors({});
     setSaving(true);
     try {
+      // Flatten grouped sections back into individual rows for the API,
+      // dropping any incomplete rows (no skill or importance chosen yet).
+      const flattenedSkills = sections.flatMap((section) =>
+        section.skills
+          .filter((sk) => sk.skillKeyId !== null && sk.importanceLevel)
+          .map((sk) => ({
+            skillCategoryId: section.skillCategoryId,
+            skillKeyId: sk.skillKeyId,
+            importanceLevel: sk.importanceLevel,
+          }))
+      );
+
       const payload = {
         title,
         company: companyName,
@@ -308,15 +359,7 @@ function AdminJobCreate() {
           jobPropertyKey: p.jobPropertyKey,
           body: p.body,
         })),
-        skills: skills.map((s) => ({
-          mode: s.mode,
-          categoryMode: s.categoryMode,
-          categoryId: s.categoryId,
-          newCategoryName: s.newCategoryName.trim(),
-          newKeyName: s.newKeyName.trim().toLowerCase(),
-          existingKeyId: s.existingKeyId,
-          importanceLevel: s.importanceLevel,
-        })),
+        skills: flattenedSkills,
       };
 
       const res = await fetch("http://localhost:5000/api/jobs", {
@@ -639,143 +682,104 @@ function AdminJobCreate() {
             </Stack>
           </Paper>
 
-          {/* Skills */}
+          {/* Skills — grouped by category, one section per category */}
           <Paper p="xl" radius="md" withBorder bg="white" mt="xl">
-            <Group justify="space-between" mb="md">
-              <Title order={3}>Required Skills</Title>
-              <Button size="xs" variant="light" leftSection={<IconPlus size={14} />} onClick={addSkill}>
-                Add Skill
-              </Button>
-            </Group>
+            <Title order={3} mb="md">Required Skills</Title>
 
             {loadingSkills ? (
               <Loader size="sm" />
             ) : (
               <Stack gap="md">
-                {skills.map((skill) => {
-                  const categoryKeys =
-                    skillCategories.find((c) => c.id === skill.categoryId)?.keys ?? [];
+                {sections.map((section) => {
+                  const category = skillCategories.find((c) => c.id === section.skillCategoryId);
+                  const categoryKeys = category?.keys ?? [];
+                  const usedKeyIds = section.skills.map((sk) => sk.skillKeyId);
 
                   return (
-                    <Card key={skill.tempId} shadow="xs" padding="md" radius="md" withBorder>
-
-
-                      <Group justify="space-between" align="center" mb="xs">
-                        <Text size="sm" fw={500}>Category</Text>
-
-                        <Group gap={4}>
-                          <SegmentedControl
-                            size="xs"
-                            value={skill.categoryMode}
-                            onChange={(val) =>
-                              updateSkill(skill.tempId, {
-                                categoryMode: val as "new" | "existing",
-                                categoryId: null,
-                                newCategoryName: "",
-                                existingKeyId: null,
-                              })
-                            }
-                            data={[
-                              { label: "Exist", value: "existing" },
-                              { label: "New", value: "new" },
-                            ]}
-                          />
-
-                          <ActionIcon
-                            color="red"
-                            variant="subtle"
-                            size="sm"
-                            onClick={() => removeSkill(skill.tempId)}
-                          >
-                            <IconTrash size={16} />
-                          </ActionIcon>
-                        </Group>
-                      </Group>
-                      {skill.categoryMode === "existing" ? (
-                        <Select
-                          placeholder="Select category"
-                          data={skillCategories.map((c) => ({ value: String(c.id), label: c.name }))}
-                          value={skill.categoryId ? String(skill.categoryId) : null}
-                          onChange={(val) =>
-                            updateSkill(skill.tempId, {
-                              categoryId: val ? Number(val) : null,
-                              existingKeyId: null,
-                            })
-                          }
-                          mb="sm"
-                        />
-                      ) : (
-                        <TextInput
-                          placeholder="e.g. DevOps"
-                          value={skill.newCategoryName}
-                          onChange={(e) =>
-                            updateSkill(skill.tempId, { newCategoryName: e.currentTarget.value })
-                          }
-                          mb="sm"
-                        />
-                      )}
-
-                      <Group justify="space-between" align="center" mb={4}>
-                        <Text size="sm" fw={500}>Skill</Text>
-                        <SegmentedControl
-                          size="xs"
-                          value={skill.mode}
-                          onChange={(val) =>
-                            updateSkill(skill.tempId, {
-                              mode: val as "new" | "existing",
-                              existingKeyId: null,
-                              newKeyName: "",
-                            })
-                          }
-                          data={[
-                            { label: "Exist", value: "existing" },
-                            { label: "New", value: "new" },
-                          ]}
-                        />
+                    <Card key={section.tempId} shadow="xs" padding="md" radius="md" withBorder>
+                      <Group justify="space-between" align="center" mb="sm">
+                        <Text fw={600}>{category?.name ?? "Unknown category"}</Text>
+                        <ActionIcon
+                          color="red"
+                          variant="subtle"
+                          size="sm"
+                          onClick={() => removeCategorySection(section.tempId)}
+                        >
+                          <IconTrash size={16} />
+                        </ActionIcon>
                       </Group>
 
-                      <Group grow align="flex-end">
-                        {skill.mode === "existing" ? (
-                          <Select
-                            placeholder="Select skill"
-                            disabled={!skill.categoryId}
-                            data={categoryKeys.map((k) => ({ value: String(k.id), label: k.name }))}
-                            value={skill.existingKeyId ? String(skill.existingKeyId) : null}
-                            onChange={(val) =>
-                              updateSkill(skill.tempId, { existingKeyId: val ? Number(val) : null })
-                            }
-                            style={{ cursor: !skill.categoryId ? "not-allowed" : undefined }}
-                          />
-                        ) : (
-                          <TextInput
-                            placeholder="e.g. cooking"
-                            value={skill.newKeyName}
-                            onChange={(e) =>
-                              updateSkill(skill.tempId, {
-                                newKeyName: e.currentTarget.value.toLowerCase(),
-                              })
-                            }
-                          />
-                        )}
+                      <Stack gap="xs">
+                        {section.skills.map((skillRow) => (
+                          <Group key={skillRow.tempId} grow align="flex-end">
+                            <Select
+                              label="Skill"
+                              placeholder="Select skill"
+                              data={categoryKeys
+                                .filter(
+                                  (k) => k.id === skillRow.skillKeyId || !usedKeyIds.includes(k.id)
+                                )
+                                .map((k) => ({ value: String(k.id), label: k.name }))}
+                              value={skillRow.skillKeyId ? String(skillRow.skillKeyId) : null}
+                              onChange={(val) =>
+                                updateSkillRow(section.tempId, skillRow.tempId, {
+                                  skillKeyId: val ? Number(val) : null,
+                                })
+                              }
+                            />
+                            <Select
+                              label="Importance"
+                              placeholder="Select importance"
+                              data={[
+                                { value: "Required", label: "Required" },
+                                { value: "Preferred", label: "Preferred" },
 
-                        <Select
-                          label="Importance"
-                          placeholder="Select importance"
-                          data={[
-                            { value: "Required", label: "Required" },
-                            { value: "Preferred", label: "Preferred" },
-                            { value: "Nice-to-have", label: "Nice-to-have" },
-                          ]}
-                          value={skill.importanceLevel || null}
-                          onChange={(val) => updateSkill(skill.tempId, { importanceLevel: val ?? "" })}
-                        />
-                      </Group>
+                              ]}
+                              value={skillRow.importanceLevel || null}
+                              onChange={(val) =>
+                                updateSkillRow(section.tempId, skillRow.tempId, {
+                                  importanceLevel: val ?? "",
+                                })
+                              }
+                            />
+                            <ActionIcon
+                              color="red"
+                              variant="subtle"
+                              onClick={() => removeSkillRow(section.tempId, skillRow.tempId)}
+                            >
+                              <IconTrash size={16} />
+                            </ActionIcon>
+                          </Group>
+                        ))}
+                      </Stack>
+
+                      <Button
+                        variant="light"
+                        size="xs"
+                        mt="sm"
+                        leftSection={<IconPlus size={14} />}
+                        onClick={() => addSkillRow(section.tempId)}
+                        disabled={categoryKeys.length === 0 || 
+                        categoryKeys.every((k) => usedKeyIds.includes(k.id))
+                        }
+                      >
+                        Add Skill
+                      </Button>
                     </Card>
                   );
                 })}
-                {skills.length === 0 && (
-                  <Text size="sm" c="dimmed">No skills added yet.</Text>
+
+                {sections.length === 0 && (
+                  <Text size="sm" c="dimmed">No skill categories added yet.</Text>
                 )}
+
+                <Select
+                  placeholder="+ Add Category"
+                  data={availableCategories.map((c) => ({ value: String(c.id), label: c.name }))}
+                  value={null}
+                  onChange={(val) => val && addCategorySection(Number(val))}
+                  disabled={availableCategories.length === 0}
+                />
               </Stack>
             )}
           </Paper>

@@ -18,6 +18,7 @@ import {
   SimpleGrid,
   Modal,
   ActionIcon,
+  Table,
 } from "@mantine/core";
 
 import { useEffect, useState } from "react";
@@ -360,7 +361,37 @@ function JobDetails() {
                 }
 
                 </Paper>
-                {/* 2. Job Properties */}
+
+                {/* 2. Required Skills — grouped by category, Required / Preferred columns */}
+                {job.skillsByCategory && job.skillsByCategory.length > 0 && (
+                  <Paper p="xl" radius="md" withBorder bg="white">
+                    <Title order={2} mb="sm">Required Skills</Title>
+                    <Table striped>
+                      <Table.Thead>
+                        <Table.Tr>
+                          <Table.Th>Category</Table.Th>
+                          <Table.Th>Required</Table.Th>
+                          <Table.Th>Preferred</Table.Th>
+                        </Table.Tr>
+                      </Table.Thead>
+                      <Table.Tbody>
+                        {job.skillsByCategory.map((row) => (
+                          <Table.Tr key={row.category}>
+                            <Table.Td fw={600}>{row.category}</Table.Td>
+                            <Table.Td>
+                              {row.required.length > 0 ? row.required.join(", ") : "—"}
+                            </Table.Td>
+                            <Table.Td>
+                              {row.preferred.length > 0 ? row.preferred.join(", ") : "—"}
+                            </Table.Td>
+                          </Table.Tr>
+                        ))}
+                      </Table.Tbody>
+                    </Table>
+                  </Paper>
+                )}
+
+                {/* 3. Job Properties */}
                 {job.properties && job.properties.length > 0 && (
                   <Stack gap="md">
                     {job.properties.map((prop) => (
@@ -375,7 +406,8 @@ function JobDetails() {
                 )}
               </Stack>
             </Grid.Col>
-
+            
+            
             {/* Sidebar */}
             <Grid.Col span={{ base: 12, md: 4 }}>
               <Card shadow="sm" radius="md" withBorder bg="white">

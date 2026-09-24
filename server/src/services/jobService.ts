@@ -75,6 +75,60 @@ function getSkillsForJob(
   return Array.from(skillNames);
 }
 
+// Shared helper: build the raw (skillCategoryId, skillKeyId, importanceLevel) rows
+// for a given job, so the admin edit UI can rehydrate its grouped-by-category
+// editor state without guessing IDs back from display names.
+
+function getRawSkillSetsForJob(
+  jobPostId: number,
+  skillsets: SkillSetRow[],
+  skillkeys: SkillKeyRow[]
+): { skillCategoryId: number; skillKeyId: number; importanceLevel: string }[] {
+  const jobSkillSets = skillsets.filter((ss) => ss.jobPostId === jobPostId);
+  const rows: { skillCategoryId: number; skillKeyId: number; importanceLevel: string }[] = [];
+  for (const ss of jobSkillSets) {
+    const key = skillkeys.find((k) => k.id === ss.skillKeyId);
+    if (!key) continue;
+    rows.push({
+      skillCategoryId: key.skillCategoryId,
+      skillKeyId: ss.skillKeyId,
+      importanceLevel: ss.importanceLevel,
+    });
+  }
+  return rows;
+}
+
+// Shared helper: group a job's skills by category name into Required / Preferred
+// name lists, for the public job-details page's skills table. "Nice-to-have"
+// entries are folded into "preferred" since that table only has two value columns.
+
+function getSkillsByCategoryForJob(
+  jobPostId: number,
+  skillsets: SkillSetRow[],
+  skillkeys: SkillKeyRow[],
+  skillcategories: SkillCategoryRow[]
+): { category: string; required: string[]; preferred: string[] }[] {
+  const jobSkillSets = skillsets.filter((ss) => ss.jobPostId === jobPostId);
+  const map = new Map<string, { required: string[]; preferred: string[] }>();
+
+  for (const ss of jobSkillSets) {
+    const key = skillkeys.find((k) => k.id === ss.skillKeyId);
+    if (!key) continue;
+    const category = skillcategories.find((c) => c.id === key.skillCategoryId);
+    if (!category) continue;
+
+    const bucket = map.get(category.name) ?? { required: [], preferred: [] };
+    if (ss.importanceLevel === "Required") {
+      bucket.required.push(key.name);
+    } else {
+      bucket.preferred.push(key.name);
+    }
+    map.set(category.name, bucket);
+  }
+
+  return Array.from(map.entries()).map(([category, v]) => ({ category, ...v }));
+}
+
 export async function updateJob(
   id: string | number,
   data: Partial<JobDetail>
@@ -89,6 +143,7 @@ export async function updateJob(
     jobsalaries,
     jobproperties,
     jobemploymenttypes,
+    skillsets,
   ] = await Promise.all([
     readTable<JobPostRow>("jobposts"),
     readTable<CompanyRow>("companies"),
@@ -97,6 +152,7 @@ export async function updateJob(
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
+    readTable<SkillSetRow>("skillSets"),
   ]);
 
   const jp = jobposts.find((j) => j.id === jobId);
@@ -195,6 +251,22 @@ export async function updateJob(
     }
   }
 
+  // 7. Skills — replace this job's skillSets rows wholesale when the client sends
+  // a skillSets array. Edit UI only ever selects existing skillKeys (no "create new
+  // key" path here, unlike createJob), so we just persist (skillKeyId, importanceLevel).
+  if (data.skillSets !== undefined) {
+    let nextId = skillsets.length > 0 ? Math.max(...skillsets.map((s) => s.id)) + 1 : 1;
+    const kept = skillsets.filter((s) => s.jobPostId !== jobId);
+    const incoming = data.skillSets.map((s) => ({
+      id: nextId++,
+      jobPostId: jobId,
+      skillKeyId: s.skillKeyId,
+      importanceLevel: s.importanceLevel,
+    }));
+    skillsets.length = 0;
+    skillsets.push(...kept, ...incoming);
+  }
+
   await Promise.all([
     writeTable("jobposts", jobposts),
     writeTable("jobproperties", jobproperties),
@@ -202,6 +274,7 @@ export async function updateJob(
     writeTable("jobemploymenttypes", jobemploymenttypes),
     writeTable("locations", locations),
     writeTable("companies", companies),
+    writeTable("skillSets", skillsets),
   ]);
 
   return getJobById(jobId, true); // admin context: bypass status/expiry gate
@@ -373,6 +446,8 @@ export async function getJobById(id: string | number, includeInactive = false): 
     skillcategories
   );
   const skills = getSkillsForJob(jp.id, skillsets, skillkeys);
+  const rawSkillSets = getRawSkillSetsForJob(jp.id, skillsets, skillkeys);
+  const skillsByCategory = getSkillsByCategoryForJob(jp.id, skillsets, skillkeys, skillcategories);
 
   const propertyRows = jobproperties
     .filter((p) => p.jobPostId === jobId)
@@ -396,6 +471,8 @@ export async function getJobById(id: string | number, includeInactive = false): 
     jobGroup: jp.jobGroup ?? null,
     skillCategories,
     skills,
+    skillSets: rawSkillSets,
+    skillsByCategory,
     salaryMin: salary?.salaryMin ?? null,
     salaryMax: salary?.salaryMax ?? null,
     salaryType: salary?.salaryType ?? null,
@@ -498,35 +575,11 @@ export interface CreateJobPayload {
   description: string;
   startDate: string;
   endDate: string;
-  properties: { jobPropertyKey: string; body: string }[];
-  skills: {
-    mode: "new" | "existing";
-    categoryId: number | null;
-    newKeyName: string;
-    existingKeyId: number | null;
-    importanceLevel: string;
-  }[];
-}
-
-export interface CreateJobPayload {
-  title: string;
-  company: string;
-  location: string;
-  type: string;
-  jobGroup: string;
-  salaryMin: number | null;
-  salaryMax: number | null;
-  salaryType: string;
-  description: string;
-  startDate: string;
-  endDate: string;
   images: string[];
   properties: { jobPropertyKey: string; body: string }[];
   skills: {
-    mode: "new" | "existing";
-    categoryId: number | null;
-    newKeyName: string;
-    existingKeyId: number | null;
+    skillCategoryId: number | null;
+    skillKeyId: number | null;
     importanceLevel: string;
   }[];
 }
@@ -692,44 +745,19 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     });
   }
 
-  // 8. Skills
-  const nextSkillKeyId = () =>
-    skillkeys.length > 0 ? Math.max(...skillkeys.map((k) => k.id)) + 1 : 1;
-  const nextSkillSetId = () =>
+  // 8. Skills — AdminJobCreate sends { skillCategoryId, skillKeyId, importanceLevel }
+  // rows picked from existing skill keys only (no "create new key" path from that UI).
+  let nextSkillSetId =
     skillsets.length > 0 ? Math.max(...skillsets.map((s) => s.id)) + 1 : 1;
 
   for (const skill of data.skills) {
-    let skillKeyId: number | null = null;
-
-    if (skill.mode === "new" && skill.newKeyName && skill.categoryId) {
-      const existing = skillkeys.find(
-        (k) =>
-          k.name.toLowerCase() === skill.newKeyName.toLowerCase() &&
-          k.skillCategoryId === skill.categoryId
-      );
-      if (existing) {
-        skillKeyId = existing.id;
-      } else {
-        const newKey: SkillKeyRow = {
-          id: nextSkillKeyId(),
-          skillCategoryId: skill.categoryId,
-          name: skill.newKeyName.toLowerCase(),
-        };
-        skillkeys.push(newKey);
-        skillKeyId = newKey.id;
-      }
-    } else if (skill.mode === "existing" && skill.existingKeyId) {
-      skillKeyId = skill.existingKeyId;
-    }
-
-    if (skillKeyId !== null) {
-      skillsets.push({
-        id: nextSkillSetId(),
-        jobPostId: newJobId,
-        skillKeyId,
-        importanceLevel: skill.importanceLevel,
-      });
-    }
+    if (skill.skillKeyId == null) continue;
+    skillsets.push({
+      id: nextSkillSetId++,
+      jobPostId: newJobId,
+      skillKeyId: skill.skillKeyId,
+      importanceLevel: skill.importanceLevel,
+    });
   }
 
   // Register jobGroup in jobgroups table if not already present for this company

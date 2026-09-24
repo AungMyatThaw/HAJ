@@ -83,6 +83,8 @@ export type JobDetail = Omit<JobListItem, "title"> & {
   properties: JobPropertyRow[];
   startDate?: string | null;
   endDate?: string | null;
+  skillsByCategory?: { category: string; required: string[]; preferred: string[] }[];
+  skillSets?: { skillCategoryId: number; skillKeyId: number; importanceLevel: string }[];
   // logo?: string | null;
   // companyPhone?: string | null;
   // createdAt: string;

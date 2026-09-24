@@ -358,7 +358,7 @@
     "companyId": 16,
     "jobGroup": "Gardening",
     "startDate": "2026-09-01",
-    "endDate": "2026-11-30",
+    "endDate": "2026-09-23",
     "createdAt": "2026-09-16T04:34:56.935Z",
     "images": [
       "/uploads/companies/16/company-image-1789975565291-307451139.jpg"
@@ -412,5 +412,53 @@
     "endDate": "2026-09-28",
     "createdAt": "2026-09-21T05:02:48.950Z",
     "location": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ"
+  },
+  {
+    "id": 43,
+    "images": [],
+    "companyId": 16,
+    "jobGroup": "Landscaping",
+    "startDate": "2026-09-23",
+    "endDate": "2026-09-25",
+    "createdAt": "2026-09-23T06:08:12.508Z"
+  },
+  {
+    "id": 44,
+    "images": [],
+    "companyId": 16,
+    "jobGroup": "Landscaping",
+    "startDate": "2026-09-23",
+    "endDate": "2026-09-28",
+    "createdAt": "2026-09-23T07:36:51.762Z",
+    "location": "Branch 1, yangon"
+  },
+  {
+    "id": 45,
+    "images": [],
+    "companyId": 16,
+    "jobGroup": "Horticulture",
+    "startDate": "2026-09-23",
+    "endDate": "2026-09-25",
+    "createdAt": "2026-09-23T07:51:25.563Z"
+  },
+  {
+    "id": 46,
+    "images": [],
+    "companyId": 16,
+    "jobGroup": "Horticulture",
+    "startDate": "2026-09-23",
+    "endDate": "2026-09-28",
+    "createdAt": "2026-09-23T07:58:01.410Z",
+    "location": "Branch 2, Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jonishi, 6 Chome−20-1 ジョブキタ Bldg."
+  },
+  {
+    "id": 47,
+    "images": [],
+    "companyId": 16,
+    "jobGroup": "Gardening",
+    "startDate": "2026-09-23",
+    "endDate": "2026-09-25",
+    "createdAt": "2026-09-23T08:05:20.476Z",
+    "location": "Branch 1, yangon"
   }
 ]
