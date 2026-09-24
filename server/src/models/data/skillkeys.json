@@ -58,5 +58,15 @@
     "id": 12,
     "skillCategoryId": 1,
     "name": "Git"
+  },
+  {
+    "id": 10,
+    "skillCategoryId": 4,
+    "name": "digital"
+  },
+  {
+    "id": 11,
+    "skillCategoryId": 1,
+    "name": "php"
   }
 ]

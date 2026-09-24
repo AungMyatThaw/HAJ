@@ -69,6 +69,7 @@ export interface JobListItem {
   skills?: string[];
   salaryMin: number | null;
   salaryMax: number | null;
+  salaryType: string | null;
   type: string | null;
   createdAt: string;
   startDate?: string | null;

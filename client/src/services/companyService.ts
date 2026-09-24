@@ -5,7 +5,7 @@ export interface LocationRow {
   companyId: number;
   title: string;
   address?: string;
-  displayAddress: string;
+  displayAddress?: string;
   postalCodes: string;
   country: string;
   latitude: number;
@@ -40,6 +40,6 @@ export function isCompanyProfileComplete(company: CompanyDetail | null | undefin
   const hasLocation =
     Array.isArray(company.locations) &&
     company.locations.length > 0 &&
-    company.locations.some((l) => l.displayAddress && l.displayAddress.trim());
+    company.locations.some((l) => (l.displayAddress && l.displayAddress.trim()) || (l.address && l.address.trim()));
   return hasName && hasPrefix && hasPhone && hasLocation;
 }

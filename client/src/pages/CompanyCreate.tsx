@@ -477,7 +477,7 @@ export default function CompanyCreate() {
           <TextInput
             label={
               <Text component="span" fw={600} size="sm">
-                Company Name <Text component="span" c="red" inherit>***</Text>
+                Company Name <Text component="span" c="red" inherit>*</Text>
               </Text>
             }
             placeholder="e.g. Apex Global Solutions"
@@ -498,7 +498,7 @@ export default function CompanyCreate() {
           <TextInput
             label={
               <Text component="span" fw={600} size="sm">
-                Company Prefix <Text component="span" c="red" inherit>***</Text>
+                Company Prefix <Text component="span" c="red" inherit>*</Text>
               </Text>
             }
             placeholder="e.g. APL"
@@ -518,7 +518,7 @@ export default function CompanyCreate() {
           <TextInput
             label={
               <Text component="span" fw={600} size="sm">
-                Company Phone Number <Text component="span" c="red" inherit>***</Text>
+                Company Phone Number <Text component="span" c="red" inherit>*</Text>
               </Text>
             }
             placeholder="e.g. 09-123456789 or +95 9 123 456 789"
@@ -535,7 +535,7 @@ export default function CompanyCreate() {
           {/* Locations */}
           <Box>
             <Text fw={600} size="sm" mb="xs">
-              Company Locations <Text component="span" c="red" inherit>***</Text>
+              Company Locations <Text component="span" c="red" inherit>*</Text>
             </Text>
             <Stack gap="md" mt="xs">
               {locations.map((loc, i) => {

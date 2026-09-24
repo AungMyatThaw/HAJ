@@ -18,8 +18,8 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Engineering",
-      "IT"
+      "Engineering (Technical)",
+      "Information Technology (IT)"
     ]
   },
   {
@@ -31,7 +31,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Web Developer"
+      "Software & Engineering"
     ]
   },
   {
@@ -42,7 +42,9 @@
     "email": "ti-admin003@company.com",
     "passwordHash": "12345678",
     "role": "admin",
-    "assignedJobGroups": []
+    "assignedJobGroups": [
+      "Marketing, PR & Communications"
+    ]
   },
   {
     "id": 5,
@@ -63,8 +65,8 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Restaurant",
-      "Customer Support"
+      "Food & Beverage",
+      "Customer Service & Support"
     ]
   },
   {
@@ -76,7 +78,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Marketing"
+      "Marketing, PR & Communications"
     ]
   },
   {
@@ -88,7 +90,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "IT"
+      "Information Technology (IT)"
     ]
   },
   {
@@ -111,7 +113,7 @@
     "role": "admin",
     "assignedJobGroups": [
       "Construction",
-      "Architecture"
+      "Architecture & Design"
     ]
   },
   {
@@ -123,7 +125,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Engineering"
+      "Engineering (Technical)"
     ]
   },
   {
@@ -135,7 +137,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Design"
+      "Architecture & Design"
     ]
   },
   {
@@ -157,8 +159,8 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "IT",
-      "Office"
+      "Information Technology (IT)",
+      "Administration & Office Support"
     ]
   },
   {
@@ -170,7 +172,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Kaigo"
+      "Healthcare, Medical, Nursing & Pharmacy"
     ]
   },
   {
@@ -182,7 +184,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Accounting"
+      "Accounting, Finance & Audit"
     ]
   },
   {
@@ -204,8 +206,8 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "IT",
-      "Manufacturing"
+      "Information Technology (IT)",
+      "Manufacturing, Factory & Production"
     ]
   },
   {
@@ -217,7 +219,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Engineering"
+      "Engineering (Technical)"
     ]
   },
   {
@@ -229,7 +231,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Logistics"
+      "Supply Chain, Logistics, Warehousing & Port"
     ]
   },
   {
@@ -251,8 +253,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Kaigo",
-      "Healthcare"
+      "Healthcare, Medical, Nursing & Pharmacy"
     ]
   },
   {
@@ -264,7 +265,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Nursing"
+      "Healthcare, Medical, Nursing & Pharmacy"
     ]
   },
   {
@@ -276,7 +277,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Support"
+      "Customer Service & Support"
     ]
   },
   {
@@ -298,8 +299,8 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Driver",
-      "Logistics"
+      "Transportation",
+      "Supply Chain, Logistics, Warehousing & Port"
     ]
   },
   {
@@ -323,7 +324,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Operations"
+      "Operations Management"
     ]
   },
   {
@@ -345,8 +346,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Hospitality",
-      "Hotel Management"
+      "Hospitality, Hotel & Tourism"
     ]
   },
   {
@@ -358,7 +358,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Restaurant"
+      "Food & Beverage"
     ]
   },
   {
@@ -370,7 +370,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Front Desk"
+      "Administration & Office Support"
     ]
   },
   {
@@ -392,8 +392,8 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Marketing",
-      "Sales"
+      "Marketing, PR & Communications",
+      "Sales & Business Development"
     ]
   },
   {
@@ -405,7 +405,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Office"
+      "Administration & Office Support"
     ]
   },
   {
@@ -417,7 +417,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Beverage Production"
+      "Manufacturing, Factory & Production"
     ]
   },
   {
@@ -439,8 +439,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Testing",
-      "Quality Assurance"
+      "Quality Assurance & Control (QA/QC)"
     ]
   },
   {
@@ -452,7 +451,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "IT"
+      "Information Technology (IT)"
     ]
   },
   {
@@ -464,7 +463,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Software"
+      "Software & Engineering"
     ]
   },
   {
@@ -486,8 +485,8 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Engineering",
-      "Shipping"
+      "Engineering (Technical)",
+      "Supply Chain, Logistics, Warehousing & Port"
     ]
   },
   {
@@ -499,7 +498,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Teaching"
+      "Education, Teaching, Childcare & Training"
     ]
   },
   {
@@ -511,7 +510,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Docker"
+      "Information Technology (IT)"
     ]
   },
   {
@@ -533,8 +532,8 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Development",
-      "Management"
+      "Software & Engineering",
+      "Executive & General Management"
     ]
   },
   {
@@ -546,7 +545,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "IT"
+      "Information Technology (IT)"
     ]
   },
   {
@@ -558,7 +557,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Support"
+      "Customer Service & Support"
     ]
   },
   {
@@ -580,8 +579,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Agriculture",
-      "Farming"
+      "Agriculture & Farming"
     ]
   },
   {
@@ -593,7 +591,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Distribution"
+      "Supply Chain, Logistics, Warehousing & Port"
     ]
   },
   {
@@ -605,7 +603,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Sales"
+      "Sales & Business Development"
     ]
   },
   {
@@ -627,8 +625,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Tourism",
-      "Winter Sports"
+      "Hospitality, Hotel & Tourism"
     ]
   },
   {
@@ -640,7 +637,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Hospitality"
+      "Hospitality, Hotel & Tourism"
     ]
   },
   {
@@ -652,7 +649,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Services"
+      "Customer Service & Support"
     ]
   },
   {
@@ -674,8 +671,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Retail",
-      "Cashier"
+      "Retail & Merchandising"
     ]
   },
   {
@@ -687,7 +683,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Inventory"
+      "Supply Chain, Logistics, Warehousing & Port"
     ]
   },
   {
@@ -699,7 +695,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Customer Service"
+      "Customer Service & Support"
     ]
   },
   {
@@ -721,8 +717,8 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Gardening",
-      "Landscaping"
+      "Agriculture & Farming",
+      "Architecture & Design"
     ]
   },
   {
@@ -734,7 +730,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Nursery"
+      "Agriculture & Farming"
     ]
   },
   {
@@ -746,7 +742,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Horticulture"
+      "Agriculture & Farming"
     ]
   }
 ]

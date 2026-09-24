@@ -21,7 +21,12 @@ export async function getCompanyById(id: string | number): Promise<CompanyDetail
   const company = companies.find((c) => Number(c.id) === companyId);
   if (!company) return null;
 
-  const companyLocations = locations.filter((l) => Number(l.companyId) === companyId);
+  const companyLocations = locations
+    .filter((l) => Number(l.companyId) === companyId)
+    .map((l) => ({
+      ...l,
+      displayAddress: l.displayAddress || l.address || "",
+    }));
 
   return {
     ...company,

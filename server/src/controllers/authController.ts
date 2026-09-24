@@ -1146,53 +1146,11 @@ export async function resetPassword(req: Request, res: Response): Promise<void |
 // ─── Job Groups Management & Admin Control Endpoints ──────────────────────────
 
 // GET /job-groups
-export async function getJobGroups(req: Request, res: Response): Promise<void | Response> {
+export async function getJobGroups(_req: Request, res: Response): Promise<void | Response> {
   try {
-    const { companyId } = req.query;
-    let groups = await readJobGroups();
-    if (companyId !== undefined && companyId !== "" && companyId !== "all") {
-      const parsedCompanyId = parseInt(String(companyId), 10);
-      if (!isNaN(parsedCompanyId)) {
-        groups = groups.filter((g) => g.companyId === parsedCompanyId);
-      }
-    }
-    // Return group name strings for frontend compatibility
-    res.json(groups.map((g) => g.name));
-  } catch (error) {
-    return handleError(res, error);
-  }
-}
-
-// POST /job-groups
-export async function createJobGroup(req: Request, res: Response): Promise<void | Response> {
-  try {
-    const { name, companyId, adminId } = req.body;
-    if (!name || !String(name).trim()) {
-      return res.status(400).json({ message: "Job group name is required." });
-    }
-
-    const trimmedName = String(name).trim();
     const groups = await readJobGroups();
-    const targetCompanyId = companyId ? parseInt(String(companyId), 10) : 1;
-
-    // Check if group already exists for this company (case-insensitive)
-    if (groups.some((g) => g.companyId === targetCompanyId && g.name.toLowerCase() === trimmedName.toLowerCase())) {
-      return res.status(400).json({ message: "Job group already exists for this company." });
-    }
-
-    const newId = groups.length > 0 ? Math.max(...groups.map((g) => g.id || 0)) + 1 : 1;
-    const newGroup: JobGroupData = {
-      id: newId,
-      name: trimmedName,
-      companyId: targetCompanyId,
-      adminId: adminId ? parseInt(String(adminId), 10) : null,
-    };
-
-    groups.push(newGroup);
-    await writeJobGroups(groups);
-
-    const groupNames = groups.filter((g) => g.companyId === targetCompanyId).map((g) => g.name);
-    res.status(201).json({ message: "Job group created successfully.", group: trimmedName, groups: groupNames });
+    // Return all predefined master job group name strings
+    res.json(groups.map((g) => g.name));
   } catch (error) {
     return handleError(res, error);
   }

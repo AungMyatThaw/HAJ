@@ -1,410 +1,154 @@
 [
   {
     "id": 1,
-    "name": "Engineering",
-    "companyId": 1,
-    "adminId": 2
+    "name": "Accounting, Finance & Audit"
   },
   {
     "id": 2,
-    "name": "IT",
-    "companyId": 1,
-    "adminId": 3
+    "name": "Banking & Insurance"
   },
   {
     "id": 3,
-    "name": "Web Developer",
-    "companyId": 1,
-    "adminId": 4
+    "name": "Administration & Office Support"
   },
   {
     "id": 4,
-    "name": "Marketing",
-    "companyId": 1,
-    "adminId": 2
+    "name": "Human Resources (HR), Training & Recruitment"
   },
   {
     "id": 5,
-    "name": "Restaurant",
-    "companyId": 2,
-    "adminId": 6
+    "name": "Information Technology (IT)"
   },
   {
     "id": 6,
-    "name": "Customer Support",
-    "companyId": 2,
-    "adminId": 7
+    "name": "Software & Engineering"
   },
   {
     "id": 7,
-    "name": "Marketing",
-    "companyId": 2,
-    "adminId": 8
+    "name": "Data & Analytics"
   },
   {
     "id": 8,
-    "name": "IT",
-    "companyId": 2,
-    "adminId": 6
+    "name": "Sales & Business Development"
   },
   {
     "id": 9,
-    "name": "Construction",
-    "companyId": 3,
-    "adminId": 10
+    "name": "Marketing, PR & Communications"
   },
   {
     "id": 10,
-    "name": "Architecture",
-    "companyId": 3,
-    "adminId": 11
+    "name": "Creative & Media"
   },
   {
     "id": 11,
-    "name": "Engineering",
-    "companyId": 3,
-    "adminId": 12
+    "name": "Customer Service & Support"
   },
   {
     "id": 12,
-    "name": "Design",
-    "companyId": 3,
-    "adminId": 10
+    "name": "Executive & General Management"
   },
   {
     "id": 13,
-    "name": "IT",
-    "companyId": 4,
-    "adminId": 14
+    "name": "Strategy & Planning"
   },
   {
     "id": 14,
-    "name": "Office",
-    "companyId": 4,
-    "adminId": 15
+    "name": "Project, Program & Product Management"
   },
   {
     "id": 15,
-    "name": "Kaigo",
-    "companyId": 4,
-    "adminId": 16
+    "name": "Operations Management"
   },
   {
     "id": 16,
-    "name": "Accounting",
-    "companyId": 4,
-    "adminId": 14
+    "name": "Procurement & Purchasing"
   },
   {
     "id": 17,
-    "name": "IT",
-    "companyId": 5,
-    "adminId": 18
+    "name": "Supply Chain, Logistics, Warehousing & Port"
   },
   {
     "id": 18,
-    "name": "Manufacturing",
-    "companyId": 5,
-    "adminId": 19
+    "name": "Transportation"
   },
   {
     "id": 19,
-    "name": "Engineering",
-    "companyId": 5,
-    "adminId": 20
+    "name": "Engineering (Technical)"
   },
   {
     "id": 20,
-    "name": "Logistics",
-    "companyId": 5,
-    "adminId": 18
+    "name": "Architecture & Design"
   },
   {
     "id": 21,
-    "name": "Kaigo",
-    "companyId": 6,
-    "adminId": 22
+    "name": "Construction"
   },
   {
     "id": 22,
-    "name": "Healthcare",
-    "companyId": 6,
-    "adminId": 23
+    "name": "Manufacturing, Factory & Production"
   },
   {
     "id": 23,
-    "name": "Nursing",
-    "companyId": 6,
-    "adminId": 24
+    "name": "Quality Assurance & Control (QA/QC)"
   },
   {
     "id": 24,
-    "name": "Support",
-    "companyId": 6,
-    "adminId": 22
+    "name": "Security, Safety & HSE"
   },
   {
     "id": 25,
-    "name": "Driver",
-    "companyId": 7,
-    "adminId": 26
+    "name": "Healthcare, Medical, Nursing & Pharmacy"
   },
   {
     "id": 26,
-    "name": "Logistics",
-    "companyId": 7,
-    "adminId": 27
+    "name": "Science & Laboratory"
   },
   {
     "id": 27,
-    "name": "Transportation",
-    "companyId": 7,
-    "adminId": 28
+    "name": "Research & Development (R&D)"
   },
   {
     "id": 28,
-    "name": "Operations",
-    "companyId": 7,
-    "adminId": 26
+    "name": "Education, Teaching, Childcare & Training"
   },
   {
     "id": 29,
-    "name": "Hospitality",
-    "companyId": 8,
-    "adminId": 30
+    "name": "Writing, Editing & Translation"
   },
   {
     "id": 30,
-    "name": "Hotel Management",
-    "companyId": 8,
-    "adminId": 31
+    "name": "Legal, Risk & Compliance"
   },
   {
     "id": 31,
-    "name": "Restaurant",
-    "companyId": 8,
-    "adminId": 32
+    "name": "Consulting"
   },
   {
     "id": 32,
-    "name": "Front Desk",
-    "companyId": 8,
-    "adminId": 30
+    "name": "Hospitality, Hotel & Tourism"
   },
   {
     "id": 33,
-    "name": "Marketing",
-    "companyId": 9,
-    "adminId": 34
+    "name": "Food & Beverage"
   },
   {
     "id": 34,
-    "name": "Sales",
-    "companyId": 9,
-    "adminId": 35
+    "name": "Retail & Merchandising"
   },
   {
     "id": 35,
-    "name": "Office",
-    "companyId": 9,
-    "adminId": 36
+    "name": "Real Estate & Property"
   },
   {
     "id": 36,
-    "name": "Beverage Production",
-    "companyId": 9,
-    "adminId": 34
+    "name": "Agriculture & Farming"
   },
   {
     "id": 37,
-    "name": "Testing",
-    "companyId": 10,
-    "adminId": 38
+    "name": "Government, Public Service & Voluntary Work"
   },
   {
     "id": 38,
-    "name": "Quality Assurance",
-    "companyId": 10,
-    "adminId": 39
-  },
-  {
-    "id": 39,
-    "name": "IT",
-    "companyId": 10,
-    "adminId": 40
-  },
-  {
-    "id": 40,
-    "name": "Software",
-    "companyId": 10,
-    "adminId": 38
-  },
-  {
-    "id": 41,
-    "name": "Engineering",
-    "companyId": 11,
-    "adminId": 42
-  },
-  {
-    "id": 42,
-    "name": "Shipping",
-    "companyId": 11,
-    "adminId": 43
-  },
-  {
-    "id": 43,
-    "name": "Teaching",
-    "companyId": 11,
-    "adminId": 44
-  },
-  {
-    "id": 44,
-    "name": "Docker",
-    "companyId": 11,
-    "adminId": 42
-  },
-  {
-    "id": 45,
-    "name": "Development",
-    "companyId": 12,
-    "adminId": 46
-  },
-  {
-    "id": 46,
-    "name": "Management",
-    "companyId": 12,
-    "adminId": 47
-  },
-  {
-    "id": 47,
-    "name": "IT",
-    "companyId": 12,
-    "adminId": 48
-  },
-  {
-    "id": 48,
-    "name": "Support",
-    "companyId": 12,
-    "adminId": 46
-  },
-  {
-    "id": 49,
-    "name": "Agriculture",
-    "companyId": 13,
-    "adminId": 50
-  },
-  {
-    "id": 50,
-    "name": "Farming",
-    "companyId": 13,
-    "adminId": 51
-  },
-  {
-    "id": 51,
-    "name": "Distribution",
-    "companyId": 13,
-    "adminId": 52
-  },
-  {
-    "id": 52,
-    "name": "Sales",
-    "companyId": 13,
-    "adminId": 50
-  },
-  {
-    "id": 53,
-    "name": "Tourism",
-    "companyId": 14,
-    "adminId": 54
-  },
-  {
-    "id": 54,
-    "name": "Winter Sports",
-    "companyId": 14,
-    "adminId": 55
-  },
-  {
-    "id": 55,
-    "name": "Hospitality",
-    "companyId": 14,
-    "adminId": 56
-  },
-  {
-    "id": 56,
-    "name": "Services",
-    "companyId": 14,
-    "adminId": 54
-  },
-  {
-    "id": 57,
-    "name": "Retail",
-    "companyId": 15,
-    "adminId": 58
-  },
-  {
-    "id": 58,
-    "name": "Cashier",
-    "companyId": 15,
-    "adminId": 59
-  },
-  {
-    "id": 59,
-    "name": "Inventory",
-    "companyId": 15,
-    "adminId": 60
-  },
-  {
-    "id": 60,
-    "name": "Customer Service",
-    "companyId": 15,
-    "adminId": 58
-  },
-  {
-    "id": 61,
-    "name": "Gardening",
-    "companyId": 16,
-    "adminId": 62
-  },
-  {
-    "id": 62,
-    "name": "Landscaping",
-    "companyId": 16,
-    "adminId": 63
-  },
-  {
-    "id": 63,
-    "name": "Nursery",
-    "companyId": 16,
-    "adminId": 64
-  },
-  {
-    "id": 64,
-    "name": "Horticulture",
-    "companyId": 16,
-    "adminId": 62
-  },
-  {
-    "id": 65,
-    "name": "IT",
-    "companyId": 19,
-    "adminId": null
-  },
-  {
-    "id": 66,
-    "name": "Explorer",
-    "companyId": 19,
-    "adminId": null
-  },
-  {
-    "id": 67,
-    "name": "u",
-    "companyId": 21,
-    "adminId": null
-  },
-  {
-    "id": 68,
-    "name": "ddd",
-    "companyId": 25,
-    "adminId": null
+    "name": "Nonprofit & Social Services"
   }
 ]

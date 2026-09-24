@@ -292,22 +292,6 @@ export async function getJobGroups(companyId?: number): Promise<string[]> {
   return await response.json();
 }
 
-export async function createJobGroup(
-  name: string,
-  companyId?: number
-): Promise<{ message: string; group: string; groups: string[] }> {
-  const response = await fetch(`${API_BASE_URL}/job-groups`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, companyId }),
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.message || "Failed to create job group.");
-  }
-  return data;
-}
-
 export async function createAdminUser(payload: {
   username: string;
   password: string;
