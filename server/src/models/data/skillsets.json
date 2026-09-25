@@ -202,5 +202,17 @@
     "jobPostId": 31,
     "skillKeyId": 5,
     "importanceLevel": "Required"
+  },
+  {
+    "id": 44,
+    "jobPostId": 37,
+    "skillKeyId": 13,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 45,
+    "jobPostId": 37,
+    "skillKeyId": 14,
+    "importanceLevel": "Required"
   }
 ]
