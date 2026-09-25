@@ -87,12 +87,13 @@ function getRawSkillSetsForJob(
   const jobSkillSets = skillsets.filter((ss) => ss.jobPostId === jobPostId);
   const rows: { skillCategoryId: number; skillKeyId: number; importanceLevel: string }[] = [];
   for (const ss of jobSkillSets) {
-    const key = skillkeys.find((k) => k.id === ss.skillKeyId);
+    const key = skillkeys.find((k) => k.id === Number(ss.skillKeyId));
     if (!key) continue;
     rows.push({
       skillCategoryId: key.skillCategoryId,
-      skillKeyId: ss.skillKeyId,
-      importanceLevel: ss.importanceLevel,
+      skillKeyId: Number(ss.skillKeyId),
+      importanceLevel:
+        ss.importanceLevel?.toLowerCase() === "preferred" ? "Preferred" : "Required",
     });
   }
   return rows;
@@ -118,7 +119,7 @@ function getSkillsByCategoryForJob(
     if (!category) continue;
 
     const bucket = map.get(category.name) ?? { required: [], preferred: [] };
-    if (ss.importanceLevel === "Required") {
+    if (ss.importanceLevel.toLowerCase() === "required") {
       bucket.required.push(key.name);
     } else {
       bucket.preferred.push(key.name);
@@ -152,7 +153,7 @@ export async function updateJob(
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
-    readTable<SkillSetRow>("skillSets"),
+    readTable<SkillSetRow>("skillsets"),
   ]);
 
   const jp = jobposts.find((j) => j.id === jobId);
@@ -256,13 +257,16 @@ export async function updateJob(
   // key" path here, unlike createJob), so we just persist (skillKeyId, importanceLevel).
   if (data.skillSets !== undefined) {
     let nextId = skillsets.length > 0 ? Math.max(...skillsets.map((s) => s.id)) + 1 : 1;
-    const kept = skillsets.filter((s) => s.jobPostId !== jobId);
-    const incoming = data.skillSets.map((s) => ({
-      id: nextId++,
-      jobPostId: jobId,
-      skillKeyId: s.skillKeyId,
-      importanceLevel: s.importanceLevel,
-    }));
+    const kept = skillsets.filter((s) => Number(s.jobPostId) !== jobId);
+    const incoming = data.skillSets
+      .filter((s) => s.skillKeyId != null)
+      .map((s) => ({
+        id: nextId++,
+        jobPostId: jobId,
+        skillKeyId: Number(s.skillKeyId),
+        importanceLevel:
+          String(s.importanceLevel).toLowerCase() === "preferred" ? "Preferred" : "Required",
+      }));
     skillsets.length = 0;
     skillsets.push(...kept, ...incoming);
   }
@@ -274,7 +278,7 @@ export async function updateJob(
     writeTable("jobemploymenttypes", jobemploymenttypes),
     writeTable("locations", locations),
     writeTable("companies", companies),
-    writeTable("skillSets", skillsets),
+    writeTable("skillsets", skillsets),
   ]);
 
   return getJobById(jobId, true); // admin context: bypass status/expiry gate
@@ -304,9 +308,9 @@ export async function getJobs(
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
-    readTable<SkillSetRow>("skillSets"),
-    readTable<SkillKeyRow>("skillKeys"),
-    readTable<SkillCategoryRow>("skillCategories"),
+    readTable<SkillSetRow>("skillsets"),
+    readTable<SkillKeyRow>("skillkeys"),
+    readTable<SkillCategoryRow>("skillcategories"),
   ]);
 
   // Load job statuses only when we need to filter (public view)
@@ -403,9 +407,9 @@ export async function getJobById(id: string | number, includeInactive = false): 
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
-    readTable<SkillSetRow>("skillSets"),
-    readTable<SkillKeyRow>("skillKeys"),
-    readTable<SkillCategoryRow>("skillCategories"),
+    readTable<SkillSetRow>("skillsets"),
+    readTable<SkillKeyRow>("skillkeys"),
+    readTable<SkillCategoryRow>("skillcategories"),
   ]);
 
   const jp = jobposts.find((j) => j.id === jobId);
@@ -648,8 +652,8 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
-    readTable<SkillKeyRow>("skillKeys"),
-    readTable<SkillSetRow>("skillSets"),
+    readTable<SkillKeyRow>("skillkeys"),
+    readTable<SkillSetRow>("skillsets"),
   ]);
 
   // 1. Resolve or create company
@@ -769,8 +773,8 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     writeTable("jobsalaries", jobsalaries),
     writeTable("jobemploymenttypes", jobemploymenttypes),
     writeTable("jobproperties", jobproperties),
-    writeTable("skillKeys", skillkeys),
-    writeTable("skillSets", skillsets),
+    writeTable("skillkeys", skillkeys),
+    writeTable("skillsets", skillsets),
   ]);
 
   const created = await getJobById(newJobId);
@@ -839,7 +843,7 @@ export async function deleteJob(id: string | number): Promise<{ success: boolean
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
     readTable<JobLocationRow>("joblocations"),
-    readTable<SkillSetRow>("skillSets"),
+    readTable<SkillSetRow>("skillsets"),
   ]);
 
   let jobStatuses: JobStatusRow[] = [];
@@ -875,7 +879,7 @@ export async function deleteJob(id: string | number): Promise<{ success: boolean
     writeTable("jobsalaries", newSalaries),
     writeTable("jobemploymenttypes", newEmpTypes),
     writeTable("joblocations", newLocations),
-    writeTable("skillSets", newSkillSets),
+    writeTable("skillsets", newSkillSets),
     writeTable("jobStatus", newJobStatuses),
     writeTable("applications", newApplications),
   ]);

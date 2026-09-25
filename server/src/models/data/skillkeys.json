@@ -44,6 +44,21 @@
     "skillCategoryId": 3,
     "name": "AWS"
   },
+    {
+    "id": 10,
+    "skillCategoryId": 1,
+    "name": "Java"
+  },
+    {
+    "id": 11,
+    "skillCategoryId": 1,
+    "name": "Database"
+  },
+  {
+    "id": 12,
+    "skillCategoryId": 1,
+    "name": "Git"
+  },
   {
     "id": 10,
     "skillCategoryId": 4,

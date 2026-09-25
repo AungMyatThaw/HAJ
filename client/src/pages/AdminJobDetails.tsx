@@ -114,7 +114,8 @@ function AdminJobDetails() {
       const row: SkillRow = {
         tempId: `sk-${ss.skillKeyId}-${i}`,
         skillKeyId: ss.skillKeyId,
-        importanceLevel: ss.importanceLevel,
+        importanceLevel:
+          ss.importanceLevel?.toLowerCase() === "preferred" ? "Preferred" : "Required",
       };
       const list = byCategory.get(ss.skillCategoryId) ?? [];
       list.push(row);
@@ -201,7 +202,7 @@ function AdminJobDetails() {
               ...s,
               skills: [
                 ...s.skills,
-                { tempId: `sk-${Date.now()}`, skillKeyId: null, importanceLevel: "" },
+                { tempId: `sk-${Date.now()}`, skillKeyId: null, importanceLevel: "Required" },
               ],
             }
           : s
@@ -245,14 +246,14 @@ function AdminJobDetails() {
     setSaving(true);
     try {
       // Flatten grouped sections back into individual rows for the API,
-      // dropping any incomplete rows (no skill or importance chosen yet).
+      // dropping incomplete rows that still have no skill selected.
       const flattenedSkills = sections.flatMap((section) =>
         section.skills
-          .filter((sk) => sk.skillKeyId !== null && sk.importanceLevel)
+          .filter((sk) => sk.skillKeyId !== null)
           .map((sk) => ({
             skillCategoryId: section.skillCategoryId,
             skillKeyId: sk.skillKeyId,
-            importanceLevel: sk.importanceLevel,
+            importanceLevel: sk.importanceLevel || "Required",
           }))
       );
 
