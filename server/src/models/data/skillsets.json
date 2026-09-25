@@ -156,12 +156,6 @@
     "importanceLevel": "preferred"
   },
   {
-    "id": 30,
-    "jobPostId": 31,
-    "skillKeyId": 6,
-    "importanceLevel": "Required"
-  },
-  {
     "id": 31,
     "jobPostId": 32,
     "skillKeyId": 3,
@@ -208,5 +202,23 @@
     "jobPostId": 46,
     "skillKeyId": 6,
     "importanceLevel": "Preferred"
+  },
+  {
+    "id": 41,
+    "jobPostId": 31,
+    "skillKeyId": 6,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 42,
+    "jobPostId": 31,
+    "skillKeyId": 4,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 43,
+    "jobPostId": 31,
+    "skillKeyId": 5,
+    "importanceLevel": "Required"
   }
 ]

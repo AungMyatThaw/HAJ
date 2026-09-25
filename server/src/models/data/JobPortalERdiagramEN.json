@@ -125,6 +125,7 @@
         "description": "High level skill categories (e.g. Frontend, Backend, Design)",
         "columns": [
           { "name": "id", "key": "PK", "type": "INTEGER" },
+          { "name": "companyId", "key": "FK", "type": "INTEGER" },
           { "name": "name", "type": "VARCHAR(100)" }
         ]
       },

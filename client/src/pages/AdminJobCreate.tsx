@@ -195,12 +195,18 @@ function AdminJobCreate() {
   }, []);
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/skills")
+    const targetCompanyId = currentAdmin?.companyId;
+    if (!targetCompanyId) {
+      setLoadingSkills(false);
+      return;
+    }
+    setLoadingSkills(true);
+    fetch(`http://localhost:5000/api/skills?companyId=${targetCompanyId}`)
       .then((res) => res.json())
       .then((data: SkillCategoryWithKeys[]) => setSkillCategories(data))
       .catch((err) => console.log(err))
       .finally(() => setLoadingSkills(false));
-  }, []);
+  }, [currentAdmin?.companyId]);
 
   const [companies, setCompanies] = useState<CompanyOption[]>([]);
 

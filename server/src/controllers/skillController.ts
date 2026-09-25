@@ -17,7 +17,8 @@ function parseParamId(param: string | string[] | undefined): number {
 
 export async function getSkills(req: Request, res: Response) {
   try {
-    const skills = await getSkillCategoriesWithKeys();
+    const companyId = req.query.companyId ? Number(req.query.companyId) : undefined;
+    const skills = await getSkillCategoriesWithKeys(companyId);
     res.json(skills);
   } catch (error) {
     handleError(res, error);
@@ -26,12 +27,17 @@ export async function getSkills(req: Request, res: Response) {
 
 export async function createCategory(req: Request, res: Response) {
   try {
-    const { name } = req.body;
+    const { name, companyId } = req.body;
     if (!name || typeof name !== "string") {
       res.status(400).json({ message: "Category name is required." });
       return;
     }
-    const category = await createCategoryService(name);
+    const cId = Number(companyId);
+    if (!cId || isNaN(cId) || cId <= 0) {
+      res.status(400).json({ message: "Valid companyId is required." });
+      return;
+    }
+    const category = await createCategoryService(cId, name);
     res.status(201).json(category);
   } catch (error) {
     handleError(res, error);

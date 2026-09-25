@@ -32,6 +32,7 @@ import {
   updateCategory,
   updateSkill,
 } from "../services/skillService";
+import { useRequireAdmin } from "../utils/adminCheck";
 
 const ITEMS_PER_PAGE = 5;
 
@@ -47,7 +48,14 @@ function toTitleCase(str: string): string {
     .join(" ");
 }
 
-export default function SkillCategoryManager() {
+interface SkillCategoryManagerProps {
+  companyId?: number;
+}
+
+export default function SkillCategoryManager({ companyId: propCompanyId }: SkillCategoryManagerProps = {}) {
+  const currentAdmin = useRequireAdmin();
+  const activeCompanyId = propCompanyId || currentAdmin?.companyId || 1;
+
   const [categories, setCategories] = useState<SkillCategoryItem[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
@@ -79,7 +87,7 @@ export default function SkillCategoryManager() {
   const loadData = async (keepSelection = true) => {
     try {
       setLoading(true);
-      const data = await fetchSkills();
+      const data = await fetchSkills(activeCompanyId);
       setCategories(data);
       if (data.length > 0) {
         if (!keepSelection || !selectedCategoryId || !data.some((c) => c.id === selectedCategoryId)) {
@@ -97,7 +105,7 @@ export default function SkillCategoryManager() {
 
   useEffect(() => {
     loadData(false);
-  }, []);
+  }, [activeCompanyId]);
 
   const selectedCategory = useMemo(() => {
     return categories.find((c) => c.id === selectedCategoryId) || null;
@@ -152,7 +160,7 @@ export default function SkillCategoryManager() {
     }
 
     try {
-      const created = await createCategory(titleCased);
+      const created = await createCategory(activeCompanyId, titleCased);
       setNewCategoryInput("");
       setCatPage(1);
       await loadData(true);

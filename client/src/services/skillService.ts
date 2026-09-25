@@ -7,23 +7,25 @@ export interface SkillItem {
 
 export interface SkillCategoryItem {
   id: number;
+  companyId?: number;
   name: string;
   keys: SkillItem[];
 }
 
-export async function fetchSkills(): Promise<SkillCategoryItem[]> {
-  const res = await fetch(`${API_BASE_URL}/skills`);
+export async function fetchSkills(companyId?: number): Promise<SkillCategoryItem[]> {
+  const url = companyId ? `${API_BASE_URL}/skills?companyId=${companyId}` : `${API_BASE_URL}/skills`;
+  const res = await fetch(url);
   if (!res.ok) {
     throw new Error("Failed to fetch skills");
   }
   return res.json();
 }
 
-export async function createCategory(name: string): Promise<{ id: number; name: string }> {
+export async function createCategory(companyId: number, name: string): Promise<{ id: number; companyId: number; name: string }> {
   const res = await fetch(`${API_BASE_URL}/skills/categories`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({ companyId, name }),
   });
   const data = await res.json();
   if (!res.ok) {

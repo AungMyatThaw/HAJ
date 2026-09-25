@@ -729,18 +729,6 @@
     "body": "This is it"
   },
   {
-    "id": 84,
-    "jobPostId": 31,
-    "jobPropertyKey": "Bonus",
-    "body": "Hi"
-  },
-  {
-    "id": 112,
-    "jobPostId": 31,
-    "jobPropertyKey": "Requirement",
-    "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
-  },
-  {
     "id": 137,
     "jobPostId": 41,
     "jobPropertyKey": "title",
@@ -787,5 +775,17 @@
     "jobPostId": 44,
     "jobPropertyKey": "description",
     "body": "dd"
+  },
+  {
+    "id": 84,
+    "jobPostId": 31,
+    "jobPropertyKey": "Bonus",
+    "body": "Hi"
+  },
+  {
+    "id": 112,
+    "jobPostId": 31,
+    "jobPropertyKey": "Requirement",
+    "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
   }
 ]

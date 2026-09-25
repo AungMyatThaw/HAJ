@@ -91,12 +91,18 @@ function AdminJobDetails() {
   }, [admin]);
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/skills")
+    const targetCompanyId = admin?.companyId;
+    if (!targetCompanyId) {
+      setLoadingSkills(false);
+      return;
+    }
+    setLoadingSkills(true);
+    fetch(`http://localhost:5000/api/skills?companyId=${targetCompanyId}`)
       .then((res) => res.json())
       .then((data: SkillCategoryWithKeys[]) => setSkillCategories(data))
       .catch((err) => console.log(err))
       .finally(() => setLoadingSkills(false));
-  }, []);
+  }, [admin?.companyId]);
 
   // Rehydrate the grouped sections editor from job.skillSets once both the job
   // and the skill categories have loaded. Only runs once per page load.

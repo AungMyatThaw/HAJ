@@ -99,6 +99,7 @@ export interface JobDetail extends Omit<JobListItem, "title"> {
 
 export interface SkillCategoryRow {
   id: number;
+  companyId: number;
   name: string;
 }
 

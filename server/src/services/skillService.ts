@@ -4,6 +4,7 @@ import type { SkillCategoryRow, SkillKeyRow, SkillSetRow } from "../types/job.js
 
 export interface SkillCategoryWithKeys {
   id: number;
+  companyId: number;
   name: string;
   keys: { id: number; name: string }[];
 }
@@ -21,14 +22,20 @@ export function toTitleCase(str: string): string {
     .join(" ");
 }
 
-export async function getSkillCategoriesWithKeys(): Promise<SkillCategoryWithKeys[]> {
+export async function getSkillCategoriesWithKeys(companyId?: number): Promise<SkillCategoryWithKeys[]> {
   const [categories, keys] = await Promise.all([
     readTable<SkillCategoryRow>("skillcategories"),
     readTable<SkillKeyRow>("skillkeys"),
   ]);
 
-  return categories.map((cat) => ({
+  const filteredCategories =
+    companyId !== undefined && companyId > 0
+      ? categories.filter((cat) => Number(cat.companyId) === Number(companyId))
+      : categories;
+
+  return filteredCategories.map((cat) => ({
     id: cat.id,
+    companyId: cat.companyId,
     name: cat.name,
     keys: keys
       .filter((k) => k.skillCategoryId === cat.id)
@@ -36,22 +43,25 @@ export async function getSkillCategoriesWithKeys(): Promise<SkillCategoryWithKey
   }));
 }
 
-export async function createCategory(rawName: string): Promise<SkillCategoryRow> {
+export async function createCategory(companyId: number, rawName: string): Promise<SkillCategoryRow> {
   const name = toTitleCase(rawName);
   if (!name) {
     throw new AppError("Category name cannot be empty.");
   }
+  if (!companyId || companyId <= 0) {
+    throw new AppError("Company ID is required.");
+  }
 
   const categories = await readTable<SkillCategoryRow>("skillcategories");
   const exists = categories.some(
-    (c) => c.name.trim().toLowerCase() === name.toLowerCase()
+    (c) => Number(c.companyId) === Number(companyId) && c.name.trim().toLowerCase() === name.toLowerCase()
   );
   if (exists) {
-    throw new AppError("Category with this name already exists.");
+    throw new AppError("Category with this name already exists for this company.");
   }
 
   const newId = categories.length > 0 ? Math.max(...categories.map((c) => c.id)) + 1 : 1;
-  const newCategory: SkillCategoryRow = { id: newId, name };
+  const newCategory: SkillCategoryRow = { id: newId, companyId, name };
   categories.push(newCategory);
   await writeTable("skillcategories", categories);
   return newCategory;
@@ -69,11 +79,15 @@ export async function updateCategory(id: number, rawName: string): Promise<Skill
     throw new AppError("Category not found.");
   }
 
+  const targetCategory = categories[catIndex];
   const duplicate = categories.some(
-    (c) => c.id !== id && c.name.trim().toLowerCase() === name.toLowerCase()
+    (c) =>
+      c.id !== id &&
+      Number(c.companyId) === Number(targetCategory.companyId) &&
+      c.name.trim().toLowerCase() === name.toLowerCase()
   );
   if (duplicate) {
-    throw new AppError("Category with this name already exists.");
+    throw new AppError("Category with this name already exists for this company.");
   }
 
   categories[catIndex].name = name;
@@ -110,7 +124,7 @@ export async function deleteCategory(id: number): Promise<{ deletedKeyCount: num
 }
 
 export async function createSkillKey(skillCategoryId: number, rawName: string): Promise<SkillKeyRow> {
-  const name = rawName.trim().toLowerCase();
+  const name = rawName.trim();
   if (!name) {
     throw new AppError("Skill name cannot be empty.");
   }
@@ -126,10 +140,10 @@ export async function createSkillKey(skillCategoryId: number, rawName: string): 
   }
 
   const exists = keys.some(
-    (k) => k.name.trim().toLowerCase() === name
+    (k) => k.skillCategoryId === skillCategoryId && k.name.trim().toLowerCase() === name.toLowerCase()
   );
   if (exists) {
-    throw new AppError("Skill with this name already exists.");
+    throw new AppError("Skill with this name already exists in this category.");
   }
 
   const newId = keys.length > 0 ? Math.max(...keys.map((k) => k.id)) + 1 : 1;
@@ -144,7 +158,7 @@ export async function createSkillKey(skillCategoryId: number, rawName: string): 
 }
 
 export async function updateSkillKey(id: number, rawName: string): Promise<SkillKeyRow> {
-  const name = rawName.trim().toLowerCase();
+  const name = rawName.trim();
   if (!name) {
     throw new AppError("Skill name cannot be empty.");
   }
@@ -155,11 +169,15 @@ export async function updateSkillKey(id: number, rawName: string): Promise<Skill
     throw new AppError("Skill not found.");
   }
 
+  const targetKey = keys[keyIndex];
   const duplicate = keys.some(
-    (k) => k.id !== id && k.name.trim().toLowerCase() === name
+    (k) =>
+      k.id !== id &&
+      k.skillCategoryId === targetKey.skillCategoryId &&
+      k.name.trim().toLowerCase() === name.toLowerCase()
   );
   if (duplicate) {
-    throw new AppError("Skill with this name already exists.");
+    throw new AppError("Skill with this name already exists in this category.");
   }
 
   keys[keyIndex].name = name;

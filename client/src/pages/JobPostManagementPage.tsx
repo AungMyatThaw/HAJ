@@ -375,7 +375,7 @@ export default function JobPostManagementPage() {
           </Group>
 
           {viewMode === "skills" ? (
-            <SkillCategoryManager />
+            <SkillCategoryManager companyId={admin?.companyId} />
           ) : (
             <>
               {/* ── Filter Bar ─────────────────────────────── */}
