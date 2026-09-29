@@ -27,7 +27,7 @@
   {
     "id": 6,
     "skillCategoryId": 2,
-    "name": "Express"
+    "name": "expre"
   },
   {
     "id": 7,
@@ -68,15 +68,5 @@
     "id": 11,
     "skillCategoryId": 1,
     "name": "php"
-  },
-  {
-    "id": 13,
-    "skillCategoryId": 5,
-    "name": "dd"
-  },
-  {
-    "id": 14,
-    "skillCategoryId": 6,
-    "name": "gg"
   }
 ]

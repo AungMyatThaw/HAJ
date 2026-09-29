@@ -204,15 +204,15 @@
     "importanceLevel": "Required"
   },
   {
-    "id": 44,
+    "id": 46,
     "jobPostId": 37,
     "skillKeyId": 13,
     "importanceLevel": "Required"
   },
   {
-    "id": 45,
+    "id": 47,
     "jobPostId": 37,
     "skillKeyId": 14,
-    "importanceLevel": "Required"
+    "importanceLevel": "Preferred"
   }
 ]

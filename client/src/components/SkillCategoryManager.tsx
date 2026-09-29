@@ -111,11 +111,12 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
     return categories.find((c) => c.id === selectedCategoryId) || null;
   }, [categories, selectedCategoryId]);
 
-  // Filtered Categories based on single input
+  // Filtered Categories based on single input (sorted A-Z)
   const filteredCategories = useMemo(() => {
-    if (!newCategoryInput.trim()) return categories;
-    const q = newCategoryInput.trim().toLowerCase();
-    return categories.filter((c) => c.name.toLowerCase().includes(q));
+    const list = !newCategoryInput.trim()
+      ? categories
+      : categories.filter((c) => c.name.toLowerCase().includes(newCategoryInput.trim().toLowerCase()));
+    return [...list].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
   }, [categories, newCategoryInput]);
 
   const catTotalPages = Math.ceil(filteredCategories.length / ITEMS_PER_PAGE) || 1;
@@ -129,11 +130,12 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
     return selectedCategory ? selectedCategory.keys : [];
   }, [selectedCategory]);
 
-  // Filtered Skills based on single input
+  // Filtered Skills based on single input (sorted A-Z)
   const filteredSkills = useMemo(() => {
-    if (!newSkillInput.trim()) return skillsForSelectedCategory;
-    const q = newSkillInput.trim().toLowerCase();
-    return skillsForSelectedCategory.filter((s) => s.name.toLowerCase().includes(q));
+    const list = !newSkillInput.trim()
+      ? skillsForSelectedCategory
+      : skillsForSelectedCategory.filter((s) => s.name.toLowerCase().includes(newSkillInput.trim().toLowerCase()));
+    return [...list].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
   }, [skillsForSelectedCategory, newSkillInput]);
 
   const skillTotalPages = Math.ceil(filteredSkills.length / ITEMS_PER_PAGE) || 1;

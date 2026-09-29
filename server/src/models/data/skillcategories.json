@@ -7,7 +7,7 @@
   {
     "id": 2,
     "companyId": 1,
-    "name": "Frameworks & Libraries"
+    "name": "Frameworks & Librarie"
   },
   {
     "id": 3,
@@ -18,15 +18,5 @@
     "id": 4,
     "companyId": 1,
     "name": "Marketing"
-  },
-  {
-    "id": 5,
-    "companyId": 16,
-    "name": "Ddd"
-  },
-  {
-    "id": 6,
-    "companyId": 16,
-    "name": "Ggg"
   }
 ]
