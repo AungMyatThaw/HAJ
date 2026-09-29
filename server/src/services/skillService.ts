@@ -6,7 +6,8 @@ export interface SkillCategoryWithKeys {
   id: number;
   companyId: number;
   name: string;
-  keys: { id: number; name: string }[];
+  inUse?: boolean;
+  keys: { id: number; name: string; inUse?: boolean }[];
 }
 
 export function toTitleCase(str: string): string {
@@ -23,24 +24,44 @@ export function toTitleCase(str: string): string {
 }
 
 export async function getSkillCategoriesWithKeys(companyId?: number): Promise<SkillCategoryWithKeys[]> {
-  const [categories, keys] = await Promise.all([
+  const [categories, keys, skillsets, jobs] = await Promise.all([
     readTable<SkillCategoryRow>("skillcategories"),
     readTable<SkillKeyRow>("skillkeys"),
+    readTable<SkillSetRow>("skillsets"),
+    readTable<{ id: number }>("jobposts"),
   ]);
+
+  const existingJobIds = new Set(jobs.map((j) => Number(j.id)));
+  const inUseSkillKeyIds = new Set(
+    skillsets
+      .filter((s) => existingJobIds.has(Number(s.jobPostId)))
+      .map((s) => Number(s.skillKeyId))
+  );
 
   const filteredCategories =
     companyId !== undefined && companyId > 0
       ? categories.filter((cat) => Number(cat.companyId) === Number(companyId))
       : categories;
 
-  return filteredCategories.map((cat) => ({
-    id: cat.id,
-    companyId: cat.companyId,
-    name: cat.name,
-    keys: keys
+  return filteredCategories.map((cat) => {
+    const catKeys = keys
       .filter((k) => k.skillCategoryId === cat.id)
-      .map((k) => ({ id: k.id, name: k.name })),
-  }));
+      .map((k) => ({
+        id: k.id,
+        name: k.name,
+        inUse: inUseSkillKeyIds.has(Number(k.id)),
+      }));
+
+    const catInUse = catKeys.some((k) => k.inUse);
+
+    return {
+      id: cat.id,
+      companyId: cat.companyId,
+      name: cat.name,
+      inUse: catInUse,
+      keys: catKeys,
+    };
+  });
 }
 
 export async function createCategory(companyId: number, rawName: string): Promise<SkillCategoryRow> {
@@ -96,10 +117,11 @@ export async function updateCategory(id: number, rawName: string): Promise<Skill
 }
 
 export async function deleteCategory(id: number): Promise<{ deletedKeyCount: number }> {
-  const [categories, keys, skillsets] = await Promise.all([
+  const [categories, keys, skillsets, jobs] = await Promise.all([
     readTable<SkillCategoryRow>("skillcategories"),
     readTable<SkillKeyRow>("skillkeys"),
     readTable<SkillSetRow>("skillsets"),
+    readTable<{ id: number }>("jobposts"),
   ]);
 
   const catIndex = categories.findIndex((c) => c.id === id);
@@ -107,8 +129,21 @@ export async function deleteCategory(id: number): Promise<{ deletedKeyCount: num
     throw new AppError("Category not found.");
   }
 
+  const existingJobIds = new Set(jobs.map((j) => Number(j.id)));
   const removedKeys = keys.filter((k) => k.skillCategoryId === id);
   const removedKeyIds = new Set(removedKeys.map((k) => k.id));
+
+  // Check if any skill in this category is connected to an existing job post (active or inactive)
+  const isUsedInJob = skillsets.some(
+    (s) => removedKeyIds.has(Number(s.skillKeyId)) && existingJobIds.has(Number(s.jobPostId))
+  );
+
+  if (isUsedInJob) {
+    throw new AppError(
+      "Cannot delete this category because it is connected to existing job post(s).",
+      400
+    );
+  }
 
   const updatedCategories = categories.filter((c) => c.id !== id);
   const updatedKeys = keys.filter((k) => k.skillCategoryId !== id);
@@ -186,14 +221,29 @@ export async function updateSkillKey(id: number, rawName: string): Promise<Skill
 }
 
 export async function deleteSkillKey(id: number): Promise<void> {
-  const [keys, skillsets] = await Promise.all([
+  const [keys, skillsets, jobs] = await Promise.all([
     readTable<SkillKeyRow>("skillkeys"),
     readTable<SkillSetRow>("skillsets"),
+    readTable<{ id: number }>("jobposts"),
   ]);
 
   const keyIndex = keys.findIndex((k) => k.id === id);
   if (keyIndex === -1) {
-    throw new AppError("Skill not found.");
+    throw new AppError("Skill not found.", 404);
+  }
+
+  const existingJobIds = new Set(jobs.map((j) => Number(j.id)));
+
+  // Check if this skill is connected to an existing job post (active or inactive)
+  const isUsedInJob = skillsets.some(
+    (s) => Number(s.skillKeyId) === id && existingJobIds.has(Number(s.jobPostId))
+  );
+
+  if (isUsedInJob) {
+    throw new AppError(
+      "Cannot delete this skill because it is connected to existing job post(s).",
+      400
+    );
   }
 
   const updatedKeys = keys.filter((k) => k.id !== id);

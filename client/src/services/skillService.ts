@@ -3,12 +3,14 @@ const API_BASE_URL = "http://localhost:5000/api";
 export interface SkillItem {
   id: number;
   name: string;
+  inUse?: boolean;
 }
 
 export interface SkillCategoryItem {
   id: number;
   companyId?: number;
   name: string;
+  inUse?: boolean;
   keys: SkillItem[];
 }
 

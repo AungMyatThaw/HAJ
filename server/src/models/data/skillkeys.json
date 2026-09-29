@@ -5,11 +5,6 @@
     "name": "JavaScript"
   },
   {
-    "id": 2,
-    "skillCategoryId": 1,
-    "name": "TypeScript"
-  },
-  {
     "id": 3,
     "skillCategoryId": 1,
     "name": "Python"
@@ -27,7 +22,7 @@
   {
     "id": 6,
     "skillCategoryId": 2,
-    "name": "expre"
+    "name": "express"
   },
   {
     "id": 7,
@@ -60,23 +55,83 @@
     "name": "Git"
   },
   {
-    "id": 10,
+    "id": 13,
     "skillCategoryId": 4,
     "name": "digital"
   },
   {
-    "id": 11,
+    "id": 14,
     "skillCategoryId": 1,
     "name": "php"
   },
   {
-    "id": 13,
+    "id": 15,
     "skillCategoryId": 2,
     "name": "java"
   },
   {
-    "id": 14,
+    "id": 16,
     "skillCategoryId": 1,
     "name": "django"
+  },
+  {
+    "id": 17,
+    "skillCategoryId": 2,
+    "name": "ruby"
+  },
+  {
+    "id": 18,
+    "skillCategoryId": 2,
+    "name": "aaa"
+  },
+  {
+    "id": 19,
+    "skillCategoryId": 2,
+    "name": "bbb"
+  },
+  {
+    "id": 20,
+    "skillCategoryId": 2,
+    "name": "ccc ddd"
+  },
+  {
+    "id": 21,
+    "skillCategoryId": 2,
+    "name": "fff fff"
+  },
+  {
+    "id": 22,
+    "skillCategoryId": 2,
+    "name": "ddd ddd"
+  },
+  {
+    "id": 23,
+    "skillCategoryId": 2,
+    "name": "laravel"
+  },
+  {
+    "id": 24,
+    "skillCategoryId": 2,
+    "name": "kkkkkkkkkkkkkkkkkkkkkkkkk"
+  },
+  {
+    "id": 25,
+    "skillCategoryId": 2,
+    "name": "kkkkkkkkkkkkkkkkkkkkkk"
+  },
+  {
+    "id": 26,
+    "skillCategoryId": 2,
+    "name": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+  },
+  {
+    "id": 27,
+    "skillCategoryId": 2,
+    "name": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+  },
+  {
+    "id": 28,
+    "skillCategoryId": 10,
+    "name": "asd"
   }
 ]

@@ -130,8 +130,9 @@
   cursor: pointer;
 }
 
-.nav-link:hover {
-  color: var(--color-primary-base);
+.nav-link:hover,
+.nav-link.active {
+  color: var(--color-primary-base) !important;
   text-decoration: none;
 }
 

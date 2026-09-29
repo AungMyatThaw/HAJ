@@ -13,6 +13,7 @@ import {
   Stack,
   Text,
   TextInput,
+  Tooltip,
 } from "@mantine/core";
 import {
   IconAlertTriangle,
@@ -81,10 +82,19 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
   // Delete Modal State (Orange Warning)
   const [deleteCatModalOpen, setDeleteCatModalOpen] = useState(false);
   const [categoryToDelete, setCategoryToDelete] = useState<SkillCategoryItem | null>(null);
+  const [deleteCatError, setDeleteCatError] = useState<string | null>(null);
+  const [isDeletingCat, setIsDeletingCat] = useState(false);
+
   const [deleteSkillModalOpen, setDeleteSkillModalOpen] = useState(false);
   const [skillToDelete, setSkillToDelete] = useState<SkillItem | null>(null);
+  const [deleteSkillError, setDeleteSkillError] = useState<string | null>(null);
+  const [isDeletingSkill, setIsDeletingSkill] = useState(false);
 
-  const loadData = async (keepSelection = true) => {
+  // Highlight newly added items
+  const [highlightedCategoryId, setHighlightedCategoryId] = useState<number | null>(null);
+  const [highlightedSkillId, setHighlightedSkillId] = useState<number | null>(null);
+
+  const loadData = async (keepSelection = true): Promise<SkillCategoryItem[]> => {
     try {
       setLoading(true);
       const data = await fetchSkills(activeCompanyId);
@@ -96,8 +106,10 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
       } else {
         setSelectedCategoryId(null);
       }
+      return data;
     } catch (err) {
       console.error("Failed to load skills and categories:", err);
+      return [];
     } finally {
       setLoading(false);
     }
@@ -164,9 +176,19 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
     try {
       const created = await createCategory(activeCompanyId, titleCased);
       setNewCategoryInput("");
-      setCatPage(1);
-      await loadData(true);
+      const freshData = await loadData(true);
       setSelectedCategoryId(created.id);
+
+      // Navigate to the page where the new category appears (sorted A-Z)
+      const sorted = [...freshData].sort((a, b) =>
+        a.name.toLowerCase().localeCompare(b.name.toLowerCase())
+      );
+      const idx = sorted.findIndex((c) => c.id === created.id);
+      if (idx >= 0) setCatPage(Math.floor(idx / ITEMS_PER_PAGE) + 1);
+
+      // Highlight it
+      setHighlightedCategoryId(created.id);
+      setTimeout(() => setHighlightedCategoryId(null), 2500);
     } catch (err: any) {
       setCategoryError(err.message || "Failed to add category.");
     }
@@ -214,6 +236,8 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
   // Handle Delete Category
   const confirmDeleteCategory = async () => {
     if (!categoryToDelete) return;
+    setIsDeletingCat(true);
+    setDeleteCatError(null);
     try {
       await deleteCategory(categoryToDelete.id);
       setDeleteCatModalOpen(false);
@@ -222,6 +246,9 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
       setCatPage(1);
     } catch (err: any) {
       console.error("Failed to delete category:", err);
+      setDeleteCatError(err.message || "Failed to delete category.");
+    } finally {
+      setIsDeletingCat(false);
     }
   };
 
@@ -247,10 +274,23 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
     }
 
     try {
-      await createSkill(selectedCategory.id, lowerCased);
+      const created = await createSkill(selectedCategory.id, lowerCased);
       setNewSkillInput("");
-      setSkillPage(1);
-      await loadData(true);
+      const freshData = await loadData(true);
+
+      // Navigate to the page where the new skill appears (sorted A-Z)
+      const freshCat = freshData.find((c) => c.id === selectedCategory.id);
+      if (freshCat) {
+        const sortedSkills = [...freshCat.keys].sort((a, b) =>
+          a.name.toLowerCase().localeCompare(b.name.toLowerCase())
+        );
+        const idx = sortedSkills.findIndex((s) => s.id === created.id);
+        if (idx >= 0) setSkillPage(Math.floor(idx / ITEMS_PER_PAGE) + 1);
+      }
+
+      // Highlight it
+      setHighlightedSkillId(created.id);
+      setTimeout(() => setHighlightedSkillId(null), 2500);
     } catch (err: any) {
       setSkillError(err.message || "Failed to add skill.");
     }
@@ -298,6 +338,8 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
   // Handle Delete Skill
   const confirmDeleteSkill = async () => {
     if (!skillToDelete) return;
+    setIsDeletingSkill(true);
+    setDeleteSkillError(null);
     try {
       await deleteSkill(skillToDelete.id);
       setDeleteSkillModalOpen(false);
@@ -308,6 +350,9 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
       }
     } catch (err: any) {
       console.error("Failed to delete skill:", err);
+      setDeleteSkillError(err.message || "Failed to delete skill.");
+    } finally {
+      setIsDeletingSkill(false);
     }
   };
 
@@ -319,6 +364,21 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
 
   return (
     <Box mt={20}>
+      <style>{`
+        @keyframes highlightPulse {
+          0%   { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); background-color: #DCFCE7; border-color: #16A34A; }
+          50%  { box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.12); background-color: #F0FDF4; border-color: #16A34A; }
+          100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); background-color: #FFFFFF; border-color: #E2E8F0; }
+        }
+        .skill-highlight-new {
+          animation: highlightPulse 2.5s ease forwards;
+        }
+        @keyframes newBadgePop {
+          0%   { transform: scale(0.6); opacity: 0; }
+          60%  { transform: scale(1.15); opacity: 1; }
+          100% { transform: scale(1); opacity: 1; }
+        }
+      `}</style>
       {/* ── Top Info Banner (Orange) ────────────────── */}
       <Paper
         p="md"
@@ -479,24 +539,43 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
                       setSkillPage(1);
                       setNewSkillInput("");
                     }}
+                    className={highlightedCategoryId === cat.id ? "skill-highlight-new" : undefined}
                     style={{
                       padding: "12px 14px",
                       borderRadius: 8,
                       border: isSelected ? "1.5px solid #6366F1" : "1px solid #E2E8F0",
                       backgroundColor: isSelected ? "#EEF2FF" : "#FFFFFF",
                       cursor: "pointer",
-                      transition: "all 0.15s ease",
+                      transition: highlightedCategoryId === cat.id ? "none" : "all 0.15s ease",
                     }}
                   >
                     <Group justify="space-between" align="center" wrap="nowrap">
-                      <Text
-                        fw={isSelected ? 700 : 500}
-                        size="sm"
-                        c={isSelected ? "#312E81" : "#1E293B"}
-                        style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                      >
-                        {toTitleCase(cat.name)}
-                      </Text>
+                      <Group gap={6} align="center" style={{ overflow: "hidden", flex: 1 }}>
+                        <Text
+                          fw={isSelected ? 700 : 500}
+                          size="sm"
+                          c={isSelected ? "#312E81" : "#1E293B"}
+                          style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                        >
+                          {toTitleCase(cat.name)}
+                        </Text>
+                        {highlightedCategoryId === cat.id && (
+                          <Badge
+                            size="xs"
+                            radius="sm"
+                            style={{
+                              backgroundColor: "#16A34A",
+                              color: "#FFFFFF",
+                              fontWeight: 700,
+                              letterSpacing: "0.05em",
+                              flexShrink: 0,
+                              animation: "newBadgePop 0.3s ease",
+                            }}
+                          >
+                            NEW
+                          </Badge>
+                        )}
+                      </Group>
 
                       <Group gap={6} wrap="nowrap">
                         <ActionIcon
@@ -512,20 +591,29 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
                         >
                           <IconPencil size={15} color="#94A3B8" />
                         </ActionIcon>
-                        <ActionIcon
-                          variant="subtle"
-                          color="gray"
-                          size={28}
-                          radius="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setCategoryToDelete(cat);
-                            setDeleteCatModalOpen(true);
-                          }}
-                          title="Delete Category"
+                        <Tooltip
+                          label={cat.inUse ? "Cannot delete: connected to existing job post(s)" : "Delete Category"}
+                          withArrow
+                          position="top"
                         >
-                          <IconTrash size={15} color="#94A3B8" />
-                        </ActionIcon>
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            size={28}
+                            radius="sm"
+                            disabled={cat.inUse}
+                            style={cat.inUse ? { opacity: 0.35, cursor: "not-allowed" } : undefined}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCategoryToDelete(cat);
+                              setDeleteCatError(null);
+                              setDeleteCatModalOpen(true);
+                            }}
+                            title="Delete Category"
+                          >
+                            <IconTrash size={15} color="#94A3B8" />
+                          </ActionIcon>
+                        </Tooltip>
                       </Group>
                     </Group>
                   </Box>
@@ -740,24 +828,43 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
                 return (
                   <Box
                     key={skill.id}
+                    className={highlightedSkillId === skill.id ? "skill-highlight-new" : undefined}
                     style={{
                       padding: "12px 14px",
                       borderRadius: 8,
                       border: "1px solid #E2E8F0",
                       backgroundColor: "#FFFFFF",
-                      transition: "all 0.15s ease",
+                      transition: highlightedSkillId === skill.id ? "none" : "all 0.15s ease",
                     }}
                   >
                     <Group justify="space-between" align="center" wrap="nowrap">
-                      {/* Skill text case is lower case as requested */}
-                      <Text
-                        fw={500}
-                        size="sm"
-                        c="#1E293B"
-                        style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                      >
-                        {skill.name.toLowerCase()}
-                      </Text>
+                      <Group gap={6} align="center" style={{ overflow: "hidden", flex: 1 }}>
+                        {/* Skill text case is lower case as requested */}
+                        <Text
+                          fw={500}
+                          size="sm"
+                          c="#1E293B"
+                          style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                        >
+                          {skill.name.toLowerCase()}
+                        </Text>
+                        {highlightedSkillId === skill.id && (
+                          <Badge
+                            size="xs"
+                            radius="sm"
+                            style={{
+                              backgroundColor: "#16A34A",
+                              color: "#FFFFFF",
+                              fontWeight: 700,
+                              letterSpacing: "0.05em",
+                              flexShrink: 0,
+                              animation: "newBadgePop 0.3s ease",
+                            }}
+                          >
+                            NEW
+                          </Badge>
+                        )}
+                      </Group>
 
                       <Group gap={6} wrap="nowrap">
                         <ActionIcon
@@ -770,19 +877,28 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
                         >
                           <IconPencil size={15} color="#94A3B8" />
                         </ActionIcon>
-                        <ActionIcon
-                          variant="subtle"
-                          color="gray"
-                          size={28}
-                          radius="sm"
-                          onClick={() => {
-                            setSkillToDelete(skill);
-                            setDeleteSkillModalOpen(true);
-                          }}
-                          title="Delete Skill"
+                        <Tooltip
+                          label={skill.inUse ? "Cannot delete: connected to existing job post(s)" : "Delete Skill"}
+                          withArrow
+                          position="top"
                         >
-                          <IconTrash size={15} color="#94A3B8" />
-                        </ActionIcon>
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            size={28}
+                            radius="sm"
+                            disabled={skill.inUse}
+                            style={skill.inUse ? { opacity: 0.35, cursor: "not-allowed" } : undefined}
+                            onClick={() => {
+                              setSkillToDelete(skill);
+                              setDeleteSkillError(null);
+                              setDeleteSkillModalOpen(true);
+                            }}
+                            title="Delete Skill"
+                          >
+                            <IconTrash size={15} color="#94A3B8" />
+                          </ActionIcon>
+                        </Tooltip>
                       </Group>
                     </Group>
                   </Box>
@@ -866,20 +982,50 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
             ?
           </Text>
 
-          <Paper
-            p="sm"
-            radius="md"
-            style={{
-              backgroundColor: "#FEF2F2",
-              border: "1px solid #FECACA",
-            }}
-          >
-            <Text size="xs" c="#B91C1C" fw={600}>
-              ⚠️ Warning: All related skills ({categoryToDelete?.keys.length || 0} skill
-              {categoryToDelete?.keys.length === 1 ? "" : "s"}) will also be permanently deleted.
-              This action cannot be undone.
-            </Text>
-          </Paper>
+          {categoryToDelete?.inUse ? (
+            <Paper
+              p="sm"
+              radius="md"
+              style={{
+                backgroundColor: "#FEF2F2",
+                border: "1px solid #FECACA",
+              }}
+            >
+              <Text size="xs" c="#DC2626" fw={600}>
+                🚫 Cannot Delete: This category has skills currently connected to one or more job posts. It cannot be deleted until all related job posts are removed.
+              </Text>
+            </Paper>
+          ) : (
+            <Paper
+              p="sm"
+              radius="md"
+              style={{
+                backgroundColor: "#FEF2F2",
+                border: "1px solid #FECACA",
+              }}
+            >
+              <Text size="xs" c="#B91C1C" fw={600}>
+                ⚠️ Warning: All related skills ({categoryToDelete?.keys.length || 0} skill
+                {categoryToDelete?.keys.length === 1 ? "" : "s"}) will also be permanently deleted.
+                This action cannot be undone.
+              </Text>
+            </Paper>
+          )}
+
+          {deleteCatError && (
+            <Paper
+              p="sm"
+              radius="md"
+              style={{
+                backgroundColor: "#FEF2F2",
+                border: "1px solid #FECACA",
+              }}
+            >
+              <Text size="xs" c="#DC2626" fw={600}>
+                {deleteCatError}
+              </Text>
+            </Paper>
+          )}
 
           <Group justify="flex-end" gap="sm" mt="xs">
             <Button
@@ -892,7 +1038,13 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
             <Button
               color="red"
               radius="md"
-              style={{ backgroundColor: "#DC2626", color: "#FFFFFF" }}
+              loading={isDeletingCat}
+              disabled={Boolean(categoryToDelete?.inUse)}
+              style={{
+                backgroundColor: categoryToDelete?.inUse ? "#94A3B8" : "#DC2626",
+                color: "#FFFFFF",
+                cursor: categoryToDelete?.inUse ? "not-allowed" : "pointer",
+              }}
               onClick={confirmDeleteCategory}
             >
               Delete
@@ -925,18 +1077,48 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
             ?
           </Text>
 
-          <Paper
-            p="sm"
-            radius="md"
-            style={{
-              backgroundColor: "#FEF2F2",
-              border: "1px solid #FECACA",
-            }}
-          >
-            <Text size="xs" c="#B91C1C" fw={600}>
-              ⚠️ Warning: This action cannot be undone.
-            </Text>
-          </Paper>
+          {skillToDelete?.inUse ? (
+            <Paper
+              p="sm"
+              radius="md"
+              style={{
+                backgroundColor: "#FEF2F2",
+                border: "1px solid #FECACA",
+              }}
+            >
+              <Text size="xs" c="#DC2626" fw={600}>
+                🚫 Cannot Delete: This skill is currently connected to one or more job posts. It cannot be deleted until all related job posts are removed.
+              </Text>
+            </Paper>
+          ) : (
+            <Paper
+              p="sm"
+              radius="md"
+              style={{
+                backgroundColor: "#FEF2F2",
+                border: "1px solid #FECACA",
+              }}
+            >
+              <Text size="xs" c="#B91C1C" fw={600}>
+                ⚠️ Warning: This action cannot be undone.
+              </Text>
+            </Paper>
+          )}
+
+          {deleteSkillError && (
+            <Paper
+              p="sm"
+              radius="md"
+              style={{
+                backgroundColor: "#FEF2F2",
+                border: "1px solid #FECACA",
+              }}
+            >
+              <Text size="xs" c="#DC2626" fw={600}>
+                {deleteSkillError}
+              </Text>
+            </Paper>
+          )}
 
           <Group justify="flex-end" gap="sm" mt="xs">
             <Button
@@ -949,7 +1131,13 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
             <Button
               color="red"
               radius="md"
-              style={{ backgroundColor: "#DC2626", color: "#FFFFFF" }}
+              loading={isDeletingSkill}
+              disabled={Boolean(skillToDelete?.inUse)}
+              style={{
+                backgroundColor: skillToDelete?.inUse ? "#94A3B8" : "#DC2626",
+                color: "#FFFFFF",
+                cursor: skillToDelete?.inUse ? "not-allowed" : "pointer",
+              }}
               onClick={confirmDeleteSkill}
             >
               Delete

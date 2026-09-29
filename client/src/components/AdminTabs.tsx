@@ -37,6 +37,12 @@ export default function AdminTabs() {
                   cursor: "pointer",
                   transition: "all 0.15s ease",
                 }}
+                onMouseEnter={(e) => {
+                  if (!isActive) (e.currentTarget as HTMLElement).style.color = "#16A34A";
+                }}
+                onMouseLeave={(e) => {
+                  if (!isActive) (e.currentTarget as HTMLElement).style.color = "#64748B";
+                }}
               >
                 {tab.label}
               </Text>

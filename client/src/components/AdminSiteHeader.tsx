@@ -31,9 +31,61 @@ export default function AdminSiteHeader() {
   const location = useLocation();
   const admin = getCurrentAdmin();
   const isHome = location.pathname.toLowerCase() === "/home";
+  const isJobs = location.pathname === "/" || location.pathname.toLowerCase().startsWith("/jobs");
+
+  const [activeSection, setActiveSection] = useState<string>(() => {
+    if (location.pathname.toLowerCase() === "/home") {
+      if (location.hash === "#about") return "about";
+      if (location.hash === "#contact") return "contact";
+      return "hero";
+    }
+    return "";
+  });
 
   const [companyName, setCompanyName] = useState<string>("");
   const [logoutModalOpened, setLogoutModalOpened] = useState(false);
+
+  useEffect(() => {
+    if (!isHome) {
+      setActiveSection("");
+      return;
+    }
+
+    const updateFromHash = () => {
+      const hash = window.location.hash;
+      if (hash === "#about") {
+        setActiveSection("about");
+      } else if (hash === "#contact") {
+        setActiveSection("contact");
+      } else {
+        setActiveSection("hero");
+      }
+    };
+
+    updateFromHash();
+
+    const handleScroll = () => {
+      const scrollY = window.scrollY + 140;
+      const contactEl = document.getElementById("contact");
+      const aboutEl = document.getElementById("about");
+
+      if (contactEl && scrollY >= contactEl.offsetTop) {
+        setActiveSection("contact");
+      } else if (aboutEl && scrollY >= aboutEl.offsetTop) {
+        setActiveSection("about");
+      } else {
+        setActiveSection("hero");
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("hashchange", updateFromHash);
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("hashchange", updateFromHash);
+    };
+  }, [isHome, location.hash]);
 
   useEffect(() => {
     if (!admin?.companyId || admin.companyId <= 0) {
@@ -62,7 +114,10 @@ export default function AdminSiteHeader() {
 
   const goHomeSection = (hash: string) => {
     startAdminClientPreview();
+    const sectionName = hash.replace("#", "");
+    setActiveSection(sectionName);
     if (isHome) {
+      window.history.pushState(null, "", `/Home${hash}`);
       scrollToHash(hash);
       return;
     }
@@ -164,7 +219,13 @@ export default function AdminSiteHeader() {
             component="button"
             size="sm"
             underline="never"
-            className="nav-link"
+            className={`nav-link ${isHome && (!activeSection || activeSection === "hero") ? "active" : ""}`}
+            c={isHome && (!activeSection || activeSection === "hero") ? "#16A34A" : undefined}
+            style={
+              isHome && (!activeSection || activeSection === "hero")
+                ? { color: "#16A34A", fontWeight: 700 }
+                : undefined
+            }
             onClick={handleGoHome}
           >
             Home
@@ -173,7 +234,13 @@ export default function AdminSiteHeader() {
             component="button"
             size="sm"
             underline="never"
-            className="nav-link"
+            className={`nav-link ${isHome && activeSection === "about" ? "active" : ""}`}
+            c={isHome && activeSection === "about" ? "#16A34A" : undefined}
+            style={
+              isHome && activeSection === "about"
+                ? { color: "#16A34A", fontWeight: 700 }
+                : undefined
+            }
             onClick={() => goHomeSection("#about")}
           >
             About
@@ -182,7 +249,9 @@ export default function AdminSiteHeader() {
             component="button"
             size="sm"
             underline="never"
-            className="nav-link"
+            className={`nav-link ${isJobs ? "active" : ""}`}
+            c={isJobs ? "#16A34A" : undefined}
+            style={isJobs ? { color: "#16A34A", fontWeight: 700 } : undefined}
             onClick={handleGoJobs}
           >
             Jobs
@@ -191,7 +260,13 @@ export default function AdminSiteHeader() {
             component="button"
             size="sm"
             underline="never"
-            className="nav-link"
+            className={`nav-link ${isHome && activeSection === "contact" ? "active" : ""}`}
+            c={isHome && activeSection === "contact" ? "#16A34A" : undefined}
+            style={
+              isHome && activeSection === "contact"
+                ? { color: "#16A34A", fontWeight: 700 }
+                : undefined
+            }
             onClick={() => goHomeSection("#contact")}
           >
             Contact
