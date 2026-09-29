@@ -11,7 +11,8 @@ import { imagesDir, cvsDir } from "./middleware/uploadMiddleware.js";
 import skillRoutes from "./routes/skillRoutes.js";
 import companyRoutes from "./routes/companyRoutes.js";
 import geocodeRoutes from "./routes/geocodeRoutes.js";
-import "dotenv/config";
+import dotenv from "dotenv";
+dotenv.config({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env.login") });
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();

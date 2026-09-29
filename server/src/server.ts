@@ -1,5 +1,9 @@
 import dotenv from "dotenv";
-dotenv.config();
+import { fileURLToPath } from "url";
+import path from "path";
+
+const __envdir = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__envdir, "../.env.login") });
 
 import app from "./app.js";
 
