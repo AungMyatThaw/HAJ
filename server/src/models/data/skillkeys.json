@@ -60,13 +60,18 @@
     "name": "Git"
   },
   {
-    "id": 10,
+    "id": 13,
     "skillCategoryId": 4,
     "name": "digital"
   },
   {
-    "id": 11,
+    "id": 14,
     "skillCategoryId": 1,
     "name": "php"
+  },
+  {
+    "id": 15,
+    "skillCategoryId": 5,
+    "name": "dd"
   }
 ]

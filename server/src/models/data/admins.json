@@ -717,8 +717,7 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Agriculture & Farming",
-      "Architecture & Design"
+      "Administration & Office Support"
     ]
   },
   {
@@ -741,8 +740,6 @@
     "email": "floa-admin003@company.com",
     "passwordHash": "12345678",
     "role": "admin",
-    "assignedJobGroups": [
-      "Agriculture & Farming"
-    ]
+    "assignedJobGroups": []
   }
 ]

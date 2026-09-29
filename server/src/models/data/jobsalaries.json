@@ -256,5 +256,11 @@
     "salaryMin": 0,
     "salaryMax": 0,
     "salaryType": "Negotiable"
+  },
+  {
+    "jobPostId": 45,
+    "salaryMin": 0,
+    "salaryMax": 0,
+    "salaryType": "Negotiable"
   }
 ]

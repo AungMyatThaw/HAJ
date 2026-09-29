@@ -410,7 +410,8 @@
     "jobGroup": "Software & Engineering",
     "startDate": "2026-09-23",
     "endDate": "2026-10-07",
-    "createdAt": "2026-09-23T03:19:43.748Z"
+    "createdAt": "2026-09-23T03:19:43.748Z",
+    "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ"
   },
   {
     "id": 44,
@@ -420,5 +421,14 @@
     "startDate": "2026-09-23",
     "endDate": "2026-10-02",
     "createdAt": "2026-09-23T03:22:28.912Z"
+  },
+  {
+    "id": 45,
+    "images": [],
+    "companyId": 16,
+    "jobGroup": "Administration & Office Support",
+    "startDate": "2026-09-29",
+    "endDate": "2026-09-30",
+    "createdAt": "2026-09-29T06:00:11.374Z"
   }
 ]

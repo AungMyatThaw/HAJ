@@ -519,5 +519,31 @@
     "longitude": 0,
     "createdAt": "2026-09-23T07:51:25.563Z",
     "updatedAt": "2026-09-23T07:51:25.563Z"
+  },
+  {
+    "id": 54,
+    "companyId": 1,
+    "title": "",
+    "displayAddress": "6 Chome Minami 2 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0062, Japan",
+    "address": "6 Chome Minami 2 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0062, Japan",
+    "postalCodes": "060-0062",
+    "country": "Japan",
+    "latitude": 43.057415,
+    "longitude": 141.3489953,
+    "createdAt": "2026-09-29T03:11:32.085Z",
+    "updatedAt": "2026-09-29T03:11:32.085Z"
+  },
+  {
+    "id": 55,
+    "companyId": 1,
+    "title": "",
+    "displayAddress": "24A Baho Rd, Yangon 11121",
+    "address": "24A Baho Rd, Yangon 11121, Myanmar (Burma)",
+    "postalCodes": "11121",
+    "country": "Myanmar (Burma)",
+    "latitude": 16.7886443,
+    "longitude": 96.13310729999999,
+    "createdAt": "2026-09-29T03:28:50.534Z",
+    "updatedAt": "2026-09-29T03:28:50.534Z"
   }
 ]
