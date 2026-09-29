@@ -750,7 +750,7 @@
     "id": 141,
     "jobPostId": 43,
     "jobPropertyKey": "title",
-    "body": "ss"
+    "body": "Developers"
   },
   {
     "id": 142,
@@ -781,5 +781,17 @@
     "jobPostId": 31,
     "jobPropertyKey": "Requirement",
     "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
+  },
+  {
+    "id": 145,
+    "jobPostId": 45,
+    "jobPropertyKey": "title",
+    "body": "dsdsdfas"
+  },
+  {
+    "id": 146,
+    "jobPostId": 45,
+    "jobPropertyKey": "description",
+    "body": "sss"
   }
 ]

@@ -3,7 +3,6 @@ import {
   AppShell,
   Group,
   Text,
-  Anchor,
   Button,
   Box,
   TextInput,
@@ -26,11 +25,20 @@ import {
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { JobListItem } from "../types/job";
 import ClientSiteHeader from "../components/ClientSiteHeader";
+import ClientSiteFooter from "../components/ClientSiteFooter";
 import "./Jobs.css";
 // Added icons for location, salary & phone number from @tabler/icons-react
 import { IconMapPin, IconCurrencyDollar, IconCalendar, IconFilter, IconX, IconBuilding, IconSearch } from "@tabler/icons-react";
 const PAGE_SIZE = 9;
 
+function cleanLocation(location?: string | null, company?: string | null) {
+  if (!location) return "N/A";
+  let result = location.replace(/^Branch \d+,\s*/i, "");
+  if (company && result.toLowerCase().startsWith(company.toLowerCase() + ", ")) {
+    result = result.slice(company.length + 2);
+  }
+  return result;
+}
 function Jobs() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -247,7 +255,7 @@ function Jobs() {
     "Part-time": "blue",
     "Contract": "orange",
     "Internship": "grape",
-    "permanent": "teal",
+    "Freelance": "teal",
   }
 
   // Pagination
@@ -342,13 +350,13 @@ function Jobs() {
         >
           <Container size="sm">
             <Stack align="center" gap="lg">
-              <Badge color="green.4" variant="filled" size="lg" radius="sm" fz="md">
-                TRANSFORM YOUR CAREER
+              <Badge color="green.4" variant="filled" size="xl" radius="sm" fz="md">
+                外国 で 働く ために
               </Badge>
               
-              <Title order={1} c="white" ta="center" size="h3" fw={900}>
+{/*              <Title order={1} c="white" ta="center" size="h3" fw={900}>
                 Find Your Dream Job Today
-              </Title>
+              </Title>*/}
               <Text c="gray.3" ta="center" size="md" maw={600}>
                 Browse through thousands of high-quality job openings from top-tier companies, updated every hour.
               </Text>
@@ -382,10 +390,14 @@ function Jobs() {
           {/* Filters & Info Row */}
           <Group justify="space-between" mb="md" align="flex-start" wrap="wrap">
             <Stack gap={4}>
-              <Title order={2} size="h3" className="text-heading-secondary">Featured Opportunities</Title>
-              <Text size="sm" className="text-dimmed">
-                Showing {filteredJobs.length} active job postings
-              </Text>
+              {/*<Title order={2} size="h3" className="text-heading-secondary">Featured Opportunities</Title>*/}
+                <Text size="h3" className="text-dimmed">
+                  Showing{" "}
+                  <Text component="span" fw={700}>
+                    {filteredJobs.length}
+                  </Text>{" "}
+                  active job postings
+                </Text>
             </Stack>
 
             <Group gap="xs">
@@ -661,31 +673,41 @@ function Jobs() {
                     }}
                   >
                     <Box style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-                      <Group justify="space-between" mb="xs">
+                      <Group justify="space-between" align="flex-start" wrap="nowrap" mb="sm">
+                        <Stack gap={4}>
+                          <Title order={3} size="h3">
+                            {job.title}
+                          </Title>
+                          <Text size="md" c="#16A34A" fw={700}>
+                            {job.company
+                              ? job.company.charAt(0).toUpperCase() + job.company.slice(1).toLowerCase()
+                              : "Company Name"}
+                          </Text>
+                        </Stack>
+
+                        <Avatar
+                          src={job.logo || undefined}
+                          name={job.company}
+                          color="initials"
+                          allowedInitialsColors={["blue"]}
+                          alt="Company Logo"
+                          radius="md"
+                          size="lg"
+                        />
+                      </Group>
+
+                      <Group mb="md">
                         <Badge
                           color={typeColors[job.type ?? ""] ?? "gray"}
                           variant="light"
                           radius="sm"
+                          style={{ textTransform: "none" }}
                         >
-                          {job.type || "Not specified"}
+                          {job.type
+                            ? job.type.charAt(0).toUpperCase() + job.type.slice(1).toLowerCase()
+                            : "Not specified"}
                         </Badge>
-                        <Avatar
-                          src={job.logo || undefined}
-                          alt="Company Logo"
-                          radius="md"
-                          size="lg"
-                        >
-                          {(job.company ?? "??").slice(0, 2).toUpperCase()}
-                        </Avatar>
                       </Group>
-                      
-                      <Title order={3} size="h3" mb={4}>
-                        {job.title}
-                      </Title>
-
-                      <Text size="sm" c="#16A34A" fw={700} mb="md">
-                        {job.company}
-                      </Text>
 
                       <Divider mb="md" variant="dashed" />
 
@@ -696,7 +718,7 @@ function Jobs() {
                             size="sm"
                             className="text-body"
                             truncate="end"
-                            title={job.location || undefined}
+                            title={cleanLocation(job.location || undefined)}
                             style={{
                               overflow: "hidden",
                               textOverflow: "ellipsis",
@@ -705,7 +727,7 @@ function Jobs() {
                               minWidth: 0,
                             }}
                           >
-                            {job.location || "N/A"}
+                          {cleanLocation(job.location, job.company)}
                           </Text>
                         </Group>
 
@@ -788,51 +810,7 @@ function Jobs() {
       </AppShell.Main>
 
       {/* Footer */}
-      <AppShell.Footer pos="static" style={{ height: "auto" }}>
-        <Box
-          bg="white"
-          style={{
-            borderTop: "1px solid var(--mantine-color-gray-2)",
-            alignSelf: "start",
-          }}
-        >
-          <Container size="lg" py={60}>
-            <Group justify="space-between" align="flex-start" wrap="wrap">
-              <Stack gap="md" maw={400}>
-                <Group>
-                  <Box
-                    component="span"
-                    style={{
-                      backgroundColor: "var(--mantine-color-green-filled)",
-                      color: "white",
-                      padding: "4px 8px",
-                      borderRadius: "4px",
-                      fontWeight: 800,
-                    }}
-                  >
-                    J
-                  </Box>
-                  <Text fw={800} size="lg">JobPortal</Text>
-                </Group>
-                <Text size="sm" c="dimmed" lh={1.6}>
-                  The world's leading job board for developers and creative professionals.
-                  Connecting talent with opportunity since 2024.
-                </Text>
-              </Stack>
-
-              <Stack gap="md" align="center">
-                <Text fw={700}>Support</Text>
-                <Stack gap="xs" align="center">
-                  <Anchor component="button" size="sm" c="dimmed">Help Center</Anchor>
-                  <Anchor component="button" size="sm" c="dimmed">Terms of Service</Anchor>
-                  <Anchor component="button" size="sm" c="dimmed">Privacy Policy</Anchor>
-                  <Text size="xs" c="dimmed" mt="md" ta="center">© 2026 JobPortal Inc. All rights reserved.</Text>
-                </Stack>
-              </Stack>
-            </Group>
-          </Container>
-        </Box>
-      </AppShell.Footer>
+      <ClientSiteFooter />
     </AppShell>
   );
 }

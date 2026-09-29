@@ -126,7 +126,7 @@ function JobDetails() {
                   <Group gap="xs">
                     <IconMapPin size={16} color="var(--mantine-color-dimmed)" />
                     <Text size="sm" c="dimmed">
-                      {job.location}
+                      {job.location?.replace(/^Branch \d+,\s*/i, "") || "N/A"}
                     </Text>
                   </Group>
 
