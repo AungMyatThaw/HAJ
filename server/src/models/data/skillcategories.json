@@ -43,5 +43,15 @@
     "id": 11,
     "companyId": 1,
     "name": "Dd"
+  },
+  {
+    "id": 12,
+    "companyId": 16,
+    "name": "Fruits"
+  },
+  {
+    "id": 13,
+    "companyId": 16,
+    "name": "Plants"
   }
 ]

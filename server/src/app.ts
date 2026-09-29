@@ -1,3 +1,4 @@
+import "./env.js"; // must stay the first import
 import express from "express";
 import cors from "cors";
 import path from "path";
@@ -11,14 +12,11 @@ import { imagesDir, cvsDir } from "./middleware/uploadMiddleware.js";
 import skillRoutes from "./routes/skillRoutes.js";
 import companyRoutes from "./routes/companyRoutes.js";
 import geocodeRoutes from "./routes/geocodeRoutes.js";
-import dotenv from "dotenv";
-dotenv.config({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.env.login") });
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
-app.get("/proof-of-life", (_req, res) => res.json({ alive: Date.now() }));
 app.use(cors());
-
 app.use(express.json());
 app.use("/images", express.static(imagesDir));
 app.use("/uploads/cvs", express.static(cvsDir));
@@ -31,11 +29,12 @@ app.use("/api/applicants", applicantRoutes);
 app.use("/api", authRoutes);
 app.use("/api/companies", companyRoutes);
 app.use("/api/geocode", geocodeRoutes);
+app.use("/api/skills", skillRoutes);
 app.get("/test", (_req: Request, res: Response) => {
   res.json({ cors: "working" });
 });
 
-// Global error handler
+// Global error handler (must come after all routes)
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   if (
     err instanceof multer.MulterError ||
@@ -46,5 +45,4 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ message: err.message || "Internal server error" });
 });
 
-app.use("/api/skills", skillRoutes);
 export default app;
