@@ -27,7 +27,7 @@
   {
     "id": 6,
     "skillCategoryId": 2,
-    "name": "Express"
+    "name": "expre"
   },
   {
     "id": 7,
@@ -44,12 +44,12 @@
     "skillCategoryId": 3,
     "name": "AWS"
   },
-    {
+  {
     "id": 10,
     "skillCategoryId": 1,
     "name": "Java"
   },
-    {
+  {
     "id": 11,
     "skillCategoryId": 1,
     "name": "Database"
@@ -68,5 +68,15 @@
     "id": 11,
     "skillCategoryId": 1,
     "name": "php"
+  },
+  {
+    "id": 13,
+    "skillCategoryId": 2,
+    "name": "java"
+  },
+  {
+    "id": 14,
+    "skillCategoryId": 1,
+    "name": "django"
   }
 ]
