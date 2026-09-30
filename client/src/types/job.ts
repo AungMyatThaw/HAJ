@@ -6,6 +6,7 @@ export interface JobPostRow {
   startDate?: string;
   endDate?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface CompanyRow {

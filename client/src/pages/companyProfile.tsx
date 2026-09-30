@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import LocationPicker from "../components/LocationPicker";
 import {
   Box,
   Container,
@@ -431,6 +432,7 @@ export default function CompanyProfile() {
             }
           />
         )}
+        
       </Container>
     </Box>
   );

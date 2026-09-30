@@ -351,7 +351,7 @@ function Jobs() {
           <Container size="sm">
             <Stack align="center" gap="lg">
               <Badge color="green.4" variant="filled" size="xl" radius="sm" fz="md">
-                外国 で 働く ために
+                To work your dream jobs
               </Badge>
               
 {/*              <Title order={1} c="white" ta="center" size="h3" fw={900}>

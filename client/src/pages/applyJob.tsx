@@ -410,7 +410,7 @@ function ApplyJob() {
                     size="sm"
                     spacing={4}
                     style={{
-                      textAlign: "center",
+                      textAlign: "left",
                     }}
                   >
                     <List.Item>
