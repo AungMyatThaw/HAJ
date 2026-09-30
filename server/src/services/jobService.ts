@@ -271,6 +271,9 @@ export async function updateJob(
     skillsets.push(...kept, ...incoming);
   }
 
+  // Stamp the update time so the public Jobs page can sort by most-recently-updated
+  jp.updatedAt = new Date().toISOString();
+
   await Promise.all([
     writeTable("jobposts", jobposts),
     writeTable("jobproperties", jobproperties),
@@ -339,7 +342,15 @@ export async function getJobs(
       return manualActive && !isDateExpired(jp.endDate);
     });
 
-  return visiblePosts.map((jp) => {
+  // Sort: most-recently-updated first; fall back to createdAt for posts that
+  // have never been edited so newly created jobs also float to the top.
+  const sortedPosts = [...visiblePosts].sort((a, b) => {
+    const aTime = a.updatedAt ?? a.createdAt;
+    const bTime = b.updatedAt ?? b.createdAt;
+    return bTime.localeCompare(aTime);
+  });
+
+  return sortedPosts.map((jp) => {
     const company = companies.find((c) => c.id === jp.companyId);
     const jobLoc = joblocations.find((jl) => jl.jobPostId === jp.id);
     const location = jobLoc

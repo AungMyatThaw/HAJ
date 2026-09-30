@@ -46,14 +46,6 @@
     "createdAt": "2026-08-11T09:28:20.265Z"
   },
   {
-    "id": 7,
-    "companyId": 7,
-    "jobGroup": "Transportation",
-    "startDate": "2026-07-13",
-    "endDate": "2026-10-13",
-    "createdAt": "2026-08-12T07:43:12.929Z"
-  },
-  {
     "id": 8,
     "companyId": 8,
     "jobGroup": "Hospitality, Hotel & Tourism",
@@ -84,14 +76,6 @@
     "startDate": "2026-07-13",
     "endDate": "2026-10-13",
     "createdAt": "2026-08-13T10:21:36.427Z"
-  },
-  {
-    "id": 12,
-    "companyId": 10,
-    "jobGroup": "Quality Assurance & Control (QA/QC)",
-    "startDate": "2026-08-13",
-    "endDate": "2026-08-14",
-    "createdAt": "2026-08-13T10:28:14.210Z"
   },
   {
     "id": 13,
@@ -331,15 +315,6 @@
     "images": []
   },
   {
-    "id": 36,
-    "companyId": 15,
-    "jobGroup": "Retail & Merchandising",
-    "startDate": "2026-09-01",
-    "endDate": "2026-11-30",
-    "createdAt": "2026-09-16T04:34:56.935Z",
-    "images": []
-  },
-  {
     "id": 37,
     "companyId": 16,
     "jobGroup": "Agriculture & Farming",
@@ -430,5 +405,111 @@
     "startDate": "2026-09-29",
     "endDate": "2026-09-30",
     "createdAt": "2026-09-29T06:00:11.374Z"
+  },
+  {
+    "id": 46,
+    "images": [
+      "/uploads/companies/16/company-image-1789975565291-307451139.jpg",
+      "/uploads/companies/16/company-image-1789976399836-197653124.jpg",
+      "/uploads/companies/16/company-image-1790237982789-480132770.jpg",
+      "/uploads/companies/16/company-image-1790237992984-542106431.jpg",
+      "/uploads/companies/16/company-image-1790237989874-42684752.jpg",
+      "/uploads/companies/16/company-image-1790237985461-840022551.jpg"
+    ],
+    "companyId": 16,
+    "jobGroup": "Construction",
+    "startDate": "2026-09-29",
+    "endDate": "2026-09-30",
+    "createdAt": "2026-09-29T09:55:13.233Z",
+    "location": "Branch 2, No.86, Near Myaynigone Citymart, 3A Shin Saw Pu, Yangon, Myanmar (Burma)",
+    "updatedAt": "2026-09-29T10:15:46.188Z"
+  },
+  {
+    "id": 47,
+    "images": [],
+    "companyId": 16,
+    "jobGroup": "Construction",
+    "startDate": "2026-09-29",
+    "endDate": "2026-09-30",
+    "createdAt": "2026-09-29T10:16:44.002Z",
+    "location": "Branch 1, Mandalay",
+    "updatedAt": "2026-09-29T10:17:16.954Z"
+  },
+  {
+    "id": 48,
+    "images": [],
+    "companyId": 16,
+    "jobGroup": "Accounting, Finance & Audit",
+    "startDate": "2026-09-29",
+    "endDate": "2026-09-30",
+    "createdAt": "2026-09-29T10:18:12.351Z",
+    "location": "Branch 1, Mandalay",
+    "updatedAt": "2026-09-29T10:18:39.981Z"
+  },
+  {
+    "id": 49,
+    "images": [],
+    "companyId": 16,
+    "jobGroup": "Administration & Office Support",
+    "startDate": "2026-09-29",
+    "endDate": "2026-09-30",
+    "createdAt": "2026-09-29T10:19:29.025Z",
+    "location": "Branch 1, Mandalay",
+    "updatedAt": "2026-09-29T10:20:46.546Z"
+  },
+  {
+    "id": 50,
+    "images": [],
+    "companyId": 16,
+    "jobGroup": "Banking & Insurance",
+    "startDate": "2026-09-30",
+    "endDate": "2026-10-01",
+    "createdAt": "2026-09-30T02:30:26.774Z"
+  },
+  {
+    "id": 51,
+    "images": [
+      "/uploads/companies/10/company-image-1790737140374-783785103.jpg",
+      "/uploads/companies/10/company-image-1790737144527-460796156.jpg"
+    ],
+    "companyId": 10,
+    "jobGroup": "Construction",
+    "startDate": "2026-09-30",
+    "endDate": "2026-10-01",
+    "createdAt": "2026-09-30T03:02:00.916Z"
+  },
+  {
+    "id": 52,
+    "images": [
+      "/uploads/companies/7/company-image-1790740031287-273629902.jpg"
+    ],
+    "companyId": 7,
+    "jobGroup": "Construction",
+    "startDate": "2026-09-30",
+    "endDate": "2026-10-01",
+    "createdAt": "2026-09-30T03:54:11.893Z"
+  },
+  {
+    "id": 53,
+    "images": [
+      "/uploads/companies/15/company-image-1790748143330-455760512.jpg",
+      "/uploads/companies/15/company-image-1790748147230-75355307.jpg"
+    ],
+    "companyId": 15,
+    "jobGroup": "Construction",
+    "startDate": "2026-09-30",
+    "endDate": "2026-10-01",
+    "createdAt": "2026-09-30T06:12:25.635Z"
+  },
+  {
+    "id": 54,
+    "images": [
+      "/uploads/companies/15/company-image-1790748147230-75355307.jpg"
+    ],
+    "companyId": 15,
+    "jobGroup": "Information Technology (IT)",
+    "startDate": "2026-09-30",
+    "endDate": "2026-10-10",
+    "createdAt": "2026-09-30T06:52:53.144Z"
   }
 ]

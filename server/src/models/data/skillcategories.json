@@ -45,13 +45,38 @@
     "name": "Dd"
   },
   {
-    "id": 12,
-    "companyId": 16,
-    "name": "Fruits"
-  },
-  {
     "id": 13,
     "companyId": 16,
     "name": "Plants"
+  },
+  {
+    "id": 14,
+    "companyId": 16,
+    "name": "Construction"
+  },
+  {
+    "id": 15,
+    "companyId": 10,
+    "name": "Construction"
+  },
+  {
+    "id": 16,
+    "companyId": 7,
+    "name": "Construction"
+  },
+  {
+    "id": 17,
+    "companyId": 7,
+    "name": "Cooking"
+  },
+  {
+    "id": 18,
+    "companyId": 15,
+    "name": "Building"
+  },
+  {
+    "id": 19,
+    "companyId": 15,
+    "name": "Bridge"
   }
 ]

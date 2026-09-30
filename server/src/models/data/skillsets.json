@@ -150,24 +150,6 @@
     "importanceLevel": "Required"
   },
   {
-    "id": 35,
-    "jobPostId": 47,
-    "skillKeyId": 8,
-    "importanceLevel": "Required"
-  },
-  {
-    "id": 41,
-    "jobPostId": 46,
-    "skillKeyId": 4,
-    "importanceLevel": "Required"
-  },
-  {
-    "id": 42,
-    "jobPostId": 46,
-    "skillKeyId": 6,
-    "importanceLevel": "Preferred"
-  },
-  {
     "id": 41,
     "jobPostId": 31,
     "skillKeyId": 6,
@@ -297,6 +279,90 @@
     "id": 126,
     "jobPostId": 37,
     "skillKeyId": 29,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 133,
+    "jobPostId": 46,
+    "skillKeyId": 4,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 134,
+    "jobPostId": 46,
+    "skillKeyId": 6,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 135,
+    "jobPostId": 46,
+    "skillKeyId": 30,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 136,
+    "jobPostId": 46,
+    "skillKeyId": 31,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 139,
+    "jobPostId": 47,
+    "skillKeyId": 8,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 140,
+    "jobPostId": 51,
+    "skillKeyId": 32,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 141,
+    "jobPostId": 51,
+    "skillKeyId": 33,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 142,
+    "jobPostId": 52,
+    "skillKeyId": 34,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 143,
+    "jobPostId": 52,
+    "skillKeyId": 35,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 144,
+    "jobPostId": 52,
+    "skillKeyId": 36,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 145,
+    "jobPostId": 53,
+    "skillKeyId": 39,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 146,
+    "jobPostId": 53,
+    "skillKeyId": 40,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 147,
+    "jobPostId": 53,
+    "skillKeyId": 37,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 148,
+    "jobPostId": 53,
+    "skillKeyId": 38,
     "importanceLevel": "Required"
   }
 ]

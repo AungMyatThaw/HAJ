@@ -6,6 +6,13 @@ export interface GeocodeResult {
   country: string;
 }
 
+// Reverse geocoding: the coordinates come from the user, so we only return the address parts.
+export interface ReverseGeocodeResult {
+  displayName: string;
+  postalCode: string;
+  country: string;
+}
+
 interface GoogleAddressComponent {
   long_name: string;
   short_name: string;
@@ -79,6 +86,48 @@ export async function geocodeAddress(address: string): Promise<GeocodeResult | n
   return {
     latitude: top.geometry.location.lat,
     longitude: top.geometry.location.lng,
+    displayName: top.formatted_address,
+    postalCode,
+    country,
+  };
+}
+
+// NEW: coordinates in, address out. Same API and key as geocodeAddress.
+export async function reverseGeocode(
+  latitude: number,
+  longitude: number,
+  language = "ja"
+): Promise<ReverseGeocodeResult | null> {
+  const apiKey = process.env.GEOCODE_API_KEY;
+  if (!apiKey) {
+    console.error("GEOCODE_API_KEY is not set in .env");
+    throw new Error("Geocoding is not configured.");
+  }
+
+  // language=ja makes Google return the address in Japanese format
+  const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&language=${encodeURIComponent(language)}&key=${apiKey}`;
+
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Reverse geocoding request failed.");
+
+  const data = (await res.json()) as GoogleGeocodeResponse;
+
+  if (data.status === "ZERO_RESULTS") return null;
+  if (data.status !== "OK") {
+    // Log the reason, but never the URL (it contains the key)
+    console.error(`Reverse geocoding error: ${data.status} ${data.error_message ?? ""}`);
+    throw new Error("Reverse geocoding request failed.");
+  }
+
+  const top = data.results[0];
+  if (!top) return null;
+
+  const postalCode =
+    top.address_components.find((c) => c.types.includes("postal_code"))?.long_name || "";
+  const country =
+    top.address_components.find((c) => c.types.includes("country"))?.long_name || "";
+
+  return {
     displayName: top.formatted_address,
     postalCode,
     country,

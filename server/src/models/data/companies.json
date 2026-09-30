@@ -70,7 +70,9 @@
     "prefix": "MIT",
     "logo": "",
     "companyPhone": "09-987654321",
-    "images": []
+    "images": [
+      "/uploads/companies/7/company-image-1790740031287-273629902.jpg"
+    ]
   },
   {
     "id": 8,
@@ -94,7 +96,10 @@
     "prefix": "PAN",
     "logo": "",
     "companyPhone": "09-010-111110",
-    "images": []
+    "images": [
+      "/uploads/companies/10/company-image-1790737140374-783785103.jpg",
+      "/uploads/companies/10/company-image-1790737144527-460796156.jpg"
+    ]
   },
   {
     "id": 11,
@@ -138,8 +143,11 @@
     "name": "golden myanmar",
     "prefix": "bk",
     "companyPhone": "123456789",
-    "logo": "",
-    "images": []
+    "logo": "/images/company-logo-1790741821922.jpg",
+    "images": [
+      "/uploads/companies/15/company-image-1790748143330-455760512.jpg",
+      "/uploads/companies/15/company-image-1790748147230-75355307.jpg"
+    ]
   },
   {
     "id": 16,

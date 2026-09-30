@@ -434,30 +434,6 @@
     "updatedAt": "2026-09-21T05:12:46.417Z"
   },
   {
-    "id": 43,
-    "companyId": 28,
-    "title": "",
-    "displayAddress": "hgghhghg",
-    "postalCodes": "",
-    "country": "",
-    "latitude": 0,
-    "longitude": 0,
-    "createdAt": "2026-09-21T05:13:16.113Z",
-    "updatedAt": "2026-09-21T05:13:16.113Z"
-  },
-  {
-    "id": 48,
-    "companyId": 16,
-    "title": "",
-    "displayAddress": "yangon",
-    "postalCodes": "",
-    "country": "",
-    "latitude": 0,
-    "longitude": 0,
-    "createdAt": "2026-09-21T06:57:01.554Z",
-    "updatedAt": "2026-09-21T06:57:01.554Z"
-  },
-  {
     "id": 49,
     "companyId": 15,
     "title": "",
@@ -469,56 +445,6 @@
     "longitude": 96.0948743,
     "createdAt": "2026-09-21T07:53:57.686Z",
     "updatedAt": "2026-09-21T07:53:57.686Z"
-  },
-  {
-    "id": 50,
-    "companyId": 16,
-    "title": "",
-    "displayAddress": "Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jonishi, 6 Chome−20-1 ジョブキタ Bldg.",
-    "postalCodes": "",
-    "country": "",
-    "latitude": 0,
-    "longitude": 0,
-    "createdAt": "2026-09-21T08:11:54.590Z",
-    "updatedAt": "2026-09-21T08:11:54.590Z"
-  },
-  {
-    "id": 51,
-    "companyId": 28,
-    "title": "",
-    "displayAddress": "hgghhghgddd",
-    "postalCodes": "",
-    "country": "",
-    "latitude": 0,
-    "longitude": 0,
-    "createdAt": "2026-09-21T08:15:01.231Z",
-    "updatedAt": "2026-09-21T08:15:01.231Z"
-  },
-  {
-    "id": 52,
-    "companyId": 16,
-    "title": "Branch 1, yangon",
-    "displayAddress": "Branch 1, yangon",
-    "address": "Branch 1, yangon",
-    "postalCodes": "",
-    "country": "",
-    "latitude": 0,
-    "longitude": 0,
-    "createdAt": "2026-09-23T06:08:12.508Z",
-    "updatedAt": "2026-09-23T06:08:12.508Z"
-  },
-  {
-    "id": 53,
-    "companyId": 16,
-    "title": "Branch 2, Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jonishi, 6 Chome−20-1 ジョブキタ Bldg.",
-    "displayAddress": "Branch 2, Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jonishi, 6 Chome−20-1 ジョブキタ Bldg.",
-    "address": "Branch 2, Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jonishi, 6 Chome−20-1 ジョブキタ Bldg.",
-    "postalCodes": "",
-    "country": "",
-    "latitude": 0,
-    "longitude": 0,
-    "createdAt": "2026-09-23T07:51:25.563Z",
-    "updatedAt": "2026-09-23T07:51:25.563Z"
   },
   {
     "id": 54,
@@ -547,7 +473,45 @@
     "updatedAt": "2026-09-29T03:28:50.534Z"
   },
   {
-    "id": 56,
+    "id": 61,
+    "companyId": 16,
+    "title": "Branch 2, No.86, Near Myaynigone Citymart, 3A Shin Saw Pu, Yangon, Myanmar (Burma)",
+    "displayAddress": "Branch 2, No.86, Near Myaynigone Citymart, 3A Shin Saw Pu, Yangon, Myanmar (Burma)",
+    "address": "Branch 2, No.86, Near Myaynigone Citymart, 3A Shin Saw Pu, Yangon, Myanmar (Burma)",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-29T09:55:13.233Z",
+    "updatedAt": "2026-09-29T09:55:13.233Z"
+  },
+  {
+    "id": 62,
+    "companyId": 28,
+    "title": "",
+    "displayAddress": "Yangon",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-29T10:13:57.100Z",
+    "updatedAt": "2026-09-29T10:13:57.100Z"
+  },
+  {
+    "id": 63,
+    "companyId": 16,
+    "title": "Branch 1, Mandalay",
+    "displayAddress": "Branch 1, Mandalay",
+    "address": "Branch 1, Mandalay",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-29T10:16:44.001Z",
+    "updatedAt": "2026-09-29T10:16:44.001Z"
+  },
+  {
+    "id": 64,
     "companyId": 16,
     "title": "",
     "displayAddress": "6 Chome Minami 2 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0062, Japan",
@@ -556,20 +520,59 @@
     "country": "Japan",
     "latitude": 43.057415,
     "longitude": 141.3489953,
-    "createdAt": "2026-09-29T09:40:17.589Z",
-    "updatedAt": "2026-09-29T09:40:17.589Z"
+    "createdAt": "2026-09-30T02:34:43.623Z",
+    "updatedAt": "2026-09-30T02:34:43.623Z"
   },
   {
-    "id": 57,
-    "companyId": 16,
+    "id": 65,
+    "companyId": 10,
     "title": "",
-    "displayAddress": "Branch 2, Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jonishi, 6 Chome−20-1 ジョブキタ Bldg.",
-    "address": "Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jōnishi, 6-chōme−２０−１ ジョブキタ Bldg.",
-    "postalCodes": "060-0061",
+    "displayAddress": "6 Chome Minami 2 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0062, Japan",
+    "address": "6 Chome Minami 2 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0062, Japan",
+    "postalCodes": "060-0062",
     "country": "Japan",
-    "latitude": 43.0585866,
-    "longitude": 141.3479713,
-    "createdAt": "2026-09-29T09:45:19.666Z",
-    "updatedAt": "2026-09-29T09:45:19.666Z"
+    "latitude": 43.057415,
+    "longitude": 141.3489953,
+    "createdAt": "2026-09-30T02:58:52.024Z",
+    "updatedAt": "2026-09-30T02:58:52.024Z"
+  },
+  {
+    "id": 66,
+    "companyId": 10,
+    "title": "Branch 2, 6 Chome Minami 2 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0062, Japan",
+    "displayAddress": "Branch 2, 6 Chome Minami 2 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0062, Japan",
+    "address": "Branch 2, 6 Chome Minami 2 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0062, Japan",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-09-30T03:02:00.916Z",
+    "updatedAt": "2026-09-30T03:02:00.916Z"
+  },
+  {
+    "id": 67,
+    "companyId": 7,
+    "title": "",
+    "displayAddress": "6 Chome Minami 2 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0062, Japan",
+    "address": "6 Chome Minami 2 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0062, Japan",
+    "postalCodes": "060-0062",
+    "country": "Japan",
+    "latitude": 43.057415,
+    "longitude": 141.3489953,
+    "createdAt": "2026-09-30T03:47:00.937Z",
+    "updatedAt": "2026-09-30T03:47:00.937Z"
+  },
+  {
+    "id": 68,
+    "companyId": 15,
+    "title": "",
+    "displayAddress": "6 Chome Minami 2 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0062, Japan",
+    "address": "6 Chome Minami 2 Jonishi, Chuo Ward, Sapporo, Hokkaido 060-0062, Japan",
+    "postalCodes": "060-0062",
+    "country": "Japan",
+    "latitude": 43.057415,
+    "longitude": 141.3489953,
+    "createdAt": "2026-09-30T08:40:27.910Z",
+    "updatedAt": "2026-09-30T08:40:27.910Z"
   }
 ]

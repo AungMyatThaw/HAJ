@@ -75,24 +75,6 @@
     "body": "111"
   },
   {
-    "id": 26,
-    "jobPostId": 7,
-    "jobPropertyKey": "title",
-    "body": "Ambulance Driver"
-  },
-  {
-    "id": 27,
-    "jobPostId": 7,
-    "jobPropertyKey": "description",
-    "body": "This is a new one"
-  },
-  {
-    "id": 28,
-    "jobPostId": 7,
-    "jobPropertyKey": "Requirement",
-    "body": "N2 JLPT"
-  },
-  {
     "id": 29,
     "jobPostId": 8,
     "jobPropertyKey": "title",
@@ -145,18 +127,6 @@
     "jobPostId": 11,
     "jobPropertyKey": "description",
     "body": "hello"
-  },
-  {
-    "id": 40,
-    "jobPostId": 12,
-    "jobPropertyKey": "title",
-    "body": "Date testing"
-  },
-  {
-    "id": 41,
-    "jobPostId": 12,
-    "jobPropertyKey": "description",
-    "body": "This is the testing for date"
   },
   {
     "id": 43,
@@ -375,12 +345,6 @@
     "body": "boss"
   },
   {
-    "id": 42,
-    "jobPostId": 12,
-    "jobPropertyKey": "Holidays",
-    "body": "Will get Saturday and Sunday as holidays"
-  },
-  {
     "id": 21,
     "jobPostId": 4,
     "jobPropertyKey": "Requirement",
@@ -475,12 +439,6 @@
     "jobPostId": 11,
     "jobPropertyKey": "Requirement",
     "body": "Relevant experience in Office, strong problem-solving skills, and good communication."
-  },
-  {
-    "id": 93,
-    "jobPostId": 12,
-    "jobPropertyKey": "Requirement",
-    "body": "Relevant experience in Testing, strong problem-solving skills, and good communication."
   },
   {
     "id": 94,
@@ -651,12 +609,6 @@
     "body": "Relevant experience in Tourism, strong problem-solving skills, and good communication."
   },
   {
-    "id": 123,
-    "jobPostId": 36,
-    "jobPropertyKey": "title",
-    "body": "Retail Specialist"
-  },
-  {
     "id": 124,
     "jobPostId": 36,
     "jobPropertyKey": "description",
@@ -714,7 +666,7 @@
     "id": 135,
     "jobPostId": 40,
     "jobPropertyKey": "title",
-    "body": "TNT"
+    "body": "Miners"
   },
   {
     "id": 136,
@@ -738,13 +690,13 @@
     "id": 139,
     "jobPostId": 42,
     "jobPropertyKey": "title",
-    "body": "ll"
+    "body": "Bank Manager"
   },
   {
     "id": 140,
     "jobPostId": 42,
     "jobPropertyKey": "description",
-    "body": "kk"
+    "body": "Department of Justice"
   },
   {
     "id": 141,
@@ -756,19 +708,19 @@
     "id": 142,
     "jobPostId": 43,
     "jobPropertyKey": "description",
-    "body": "gh"
+    "body": "Chief"
   },
   {
     "id": 143,
     "jobPostId": 44,
     "jobPropertyKey": "title",
-    "body": "asf"
+    "body": "Firefighter"
   },
   {
     "id": 144,
     "jobPostId": 44,
     "jobPropertyKey": "description",
-    "body": "dd"
+    "body": "Car Driver"
   },
   {
     "id": 84,
@@ -786,12 +738,138 @@
     "id": 145,
     "jobPostId": 45,
     "jobPropertyKey": "title",
-    "body": "dsdsdfas"
+    "body": "Dental"
   },
   {
     "id": 146,
     "jobPostId": 45,
     "jobPropertyKey": "description",
-    "body": "sss"
+    "body": "Swimmer"
+  },
+  {
+    "id": 147,
+    "jobPostId": 46,
+    "jobPropertyKey": "title",
+    "body": "Construction Worker"
+  },
+  {
+    "id": 148,
+    "jobPostId": 46,
+    "jobPropertyKey": "description",
+    "body": "This is an example!"
+  },
+  {
+    "id": 149,
+    "jobPostId": 46,
+    "jobPropertyKey": "Bonus",
+    "body": "- Extra Holidays"
+  },
+  {
+    "id": 150,
+    "jobPostId": 46,
+    "jobPropertyKey": "Insurance",
+    "body": "- Health"
+  },
+  {
+    "id": 151,
+    "jobPostId": 46,
+    "jobPropertyKey": "Language Requirements",
+    "body": " N2"
+  },
+  {
+    "id": 152,
+    "jobPostId": 47,
+    "jobPropertyKey": "title",
+    "body": "Bridge Building"
+  },
+  {
+    "id": 153,
+    "jobPostId": 47,
+    "jobPropertyKey": "description",
+    "body": "This is an example!"
+  },
+  {
+    "id": 154,
+    "jobPostId": 48,
+    "jobPropertyKey": "title",
+    "body": "Manager"
+  },
+  {
+    "id": 155,
+    "jobPostId": 48,
+    "jobPropertyKey": "description",
+    "body": "This is an example!"
+  },
+  {
+    "id": 156,
+    "jobPostId": 49,
+    "jobPropertyKey": "title",
+    "body": "This is a new one"
+  },
+  {
+    "id": 157,
+    "jobPostId": 49,
+    "jobPropertyKey": "description",
+    "body": "This"
+  },
+  {
+    "id": 158,
+    "jobPostId": 50,
+    "jobPropertyKey": "title",
+    "body": "Driver"
+  },
+  {
+    "id": 159,
+    "jobPostId": 50,
+    "jobPropertyKey": "description",
+    "body": "Here’s a sample paragraph-style job post example you can use as inspiration. It’s written to be engaging, human, and specific—ideal for attracting top talent:\n\nWe’re looking for a Creative Marketing Manager to join our growing team and help shape the voice of our brand across digital channels. In this role, you’ll lead campaigns that inspire, engage, and convert—whether that’s crafting compelling social media stories, launching targeted email sequences, or collaborating with our design team to produce eye-catching visuals. You’ll have the freedom to experiment, the data to guide your decisions, and the support of a passionate team that values bold ideas and measurable results. If you’re a strategic thinker with a flair for storytelling, a knack for analytics, and a love for turning concepts into campaigns that move people, we’d love to hear from you."
+  },
+  {
+    "id": 160,
+    "jobPostId": 51,
+    "jobPropertyKey": "title",
+    "body": "Building designer"
+  },
+  {
+    "id": 161,
+    "jobPostId": 51,
+    "jobPropertyKey": "description",
+    "body": "We’re looking for a skilled Building Design Engineer to join our growing construction team and help bring architectural concepts to life. In this role, you’ll work closely with architects, engineers, contractors, and clients to develop practical and reliable building designs, review technical drawings, and ensure projects meet safety and quality standards. You’ll have the opportunity to contribute to projects from the early design stage through construction, while solving real-world challenges and coordinating with different teams on site. If you’re a detail-oriented professional with a strong understanding of building design, construction methods, and technical planning, we’d love to hear from you.\n"
+  },
+  {
+    "id": 162,
+    "jobPostId": 52,
+    "jobPropertyKey": "title",
+    "body": "Construction Worker"
+  },
+  {
+    "id": 163,
+    "jobPostId": 52,
+    "jobPropertyKey": "description",
+    "body": "We’re looking for a skilled Building Design Engineer to join our growing construction team and help bring architectural concepts to life. In this role, you’ll work closely with architects, engineers, contractors, and clients to develop practical and reliable building designs, review technical drawings, and ensure projects meet safety and quality standards. You’ll have the opportunity to contribute to projects from the early design stage through construction, while solving real-world challenges and coordinating with different teams on site. If you’re a detail-oriented professional with a strong understanding of building design, construction methods, and technical planning, we’d love to hear from you.\n"
+  },
+  {
+    "id": 164,
+    "jobPostId": 53,
+    "jobPropertyKey": "title",
+    "body": "Construction Worker"
+  },
+  {
+    "id": 165,
+    "jobPostId": 53,
+    "jobPropertyKey": "description",
+    "body": "We’re looking for a skilled Building Design Engineer to join our growing construction team and help bring architectural concepts to life. In this role, you’ll work closely with architects, engineers, contractors, and clients to develop practical and reliable building designs, review technical drawings, and ensure projects meet safety and quality standards. You’ll have the opportunity to contribute to projects from the early design stage through construction, while solving real-world challenges and coordinating with different teams on site. If you’re a detail-oriented professional with a strong understanding of building design, construction methods, and technical planning, we’d love to hear from you."
+  },
+  {
+    "id": 166,
+    "jobPostId": 54,
+    "jobPropertyKey": "title",
+    "body": "Programmer"
+  },
+  {
+    "id": 167,
+    "jobPostId": 54,
+    "jobPropertyKey": "description",
+    "body": "This is an example!"
   }
 ]
