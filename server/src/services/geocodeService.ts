@@ -92,11 +92,13 @@ export async function geocodeAddress(address: string): Promise<GeocodeResult | n
   };
 }
 
-// NEW: coordinates in, address out. Same API and key as geocodeAddress.
+// Coordinates in, address out. Same API and key as geocodeAddress.
+// `language` controls the language Google writes the address in. It defaults
+// to English; callers pass "ja" for pins in Japan.
 export async function reverseGeocode(
   latitude: number,
   longitude: number,
-  language = "ja"
+  language = "en"
 ): Promise<ReverseGeocodeResult | null> {
   const apiKey = process.env.GEOCODE_API_KEY;
   if (!apiKey) {
@@ -104,7 +106,6 @@ export async function reverseGeocode(
     throw new Error("Geocoding is not configured.");
   }
 
-  // language=ja makes Google return the address in Japanese format
   const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${latitude},${longitude}&language=${encodeURIComponent(language)}&key=${apiKey}`;
 
   const res = await fetch(url);

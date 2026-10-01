@@ -5,6 +5,10 @@ import {
   GeocodeTooVagueError,
 } from "../services/geocodeService.js";
 
+// Only these languages are allowed through to Google. Add more here when
+// you support more countries.
+const SUPPORTED_LANGUAGES = new Set(["en", "ja"]);
+
 export async function handleGeocode(req: Request, res: Response) {
   const address = req.query.address;
   if (typeof address !== "string" || !address.trim()) {
@@ -23,7 +27,8 @@ export async function handleGeocode(req: Request, res: Response) {
   }
 }
 
-// NEW: GET /api/reverse?lat=43.057415&lng=141.348995
+// GET /api/geocode/reverse?lat=43.057415&lng=141.348995&lang=ja
+// `lang` is optional and defaults to "en".
 export async function handleReverseGeocode(req: Request, res: Response) {
   // Query params always arrive as strings, so convert and check them
   const lat = Number(req.query.lat);
@@ -44,8 +49,13 @@ export async function handleReverseGeocode(req: Request, res: Response) {
     return res.status(400).json({ error: "lat must be -90 to 90 and lng must be -180 to 180." });
   }
 
+  const lang = req.query.lang === undefined ? "en" : req.query.lang;
+  if (typeof lang !== "string" || !SUPPORTED_LANGUAGES.has(lang)) {
+    return res.status(400).json({ error: "lang must be one of: en, ja." });
+  }
+
   try {
-    const result = await reverseGeocode(lat, lng);
+    const result = await reverseGeocode(lat, lng, lang);
     if (!result) return res.status(404).json({ error: "No address found for that location." });
     res.json(result);
   } catch {

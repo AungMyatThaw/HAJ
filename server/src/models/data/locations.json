@@ -574,5 +574,65 @@
     "longitude": 141.3489953,
     "createdAt": "2026-09-30T08:40:27.910Z",
     "updatedAt": "2026-09-30T08:40:27.910Z"
+  },
+  {
+    "id": 69,
+    "companyId": 15,
+    "title": "",
+    "displayAddress": "Japan",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 43.05792763132674,
+    "longitude": 141.34846955537796,
+    "createdAt": "2026-10-01T06:32:32.902Z",
+    "updatedAt": "2026-10-01T06:32:32.902Z"
+  },
+  {
+    "id": 70,
+    "companyId": 15,
+    "title": "",
+    "displayAddress": "Sapporo",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 43.11551260140073,
+    "longitude": 141.3736367225647,
+    "createdAt": "2026-10-01T06:34:02.694Z",
+    "updatedAt": "2026-10-01T06:34:02.694Z"
+  },
+  {
+    "id": 71,
+    "companyId": 15,
+    "title": "",
+    "displayAddress": "日本、〒060-0906 北海道札幌市東区北６条東２丁目２−５",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 43.070071056865686,
+    "longitude": 141.3575319022277,
+    "createdAt": "2026-10-01T07:12:31.494Z",
+    "updatedAt": "2026-10-01T07:12:31.494Z"
+  },
+  {
+    "id": 72,
+    "companyId": 15,
+    "title": "",
+    "displayAddress": "日本、〒061-3208 北海道石狩市花川南８条５丁目１−１",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 43.138494635679535,
+    "longitude": 141.2904741615057,
+    "createdAt": "2026-10-01T07:20:41.176Z",
+    "updatedAt": "2026-10-01T07:20:41.176Z"
+  },
+  {
+    "id": 73,
+    "companyId": 15,
+    "title": "",
+    "displayAddress": "San Pya Market, Yangon, Myanmar (Burma)",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 16.842662000414833,
+    "longitude": 96.20418548583984,
+    "createdAt": "2026-10-01T07:23:46.293Z",
+    "updatedAt": "2026-10-01T07:23:46.293Z"
   }
 ]

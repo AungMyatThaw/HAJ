@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Modal, TextInput, Avatar, Group, Button, Stack, Text,
   ActionIcon, SimpleGrid, Paper, FileButton, Divider, Tooltip,
 } from "@mantine/core";
 import { IconX, IconPlus, IconUpload, IconCheck } from "@tabler/icons-react";
+import LocationPicker from "../components/LocationPicker";
 
 interface LocationRow {
   id: number;
@@ -36,6 +37,15 @@ interface Props {
   onSaved: (updated: CompanyDetail) => void;
 }
 
+// Picks the language for Google's address suggestion from the pin position.
+// Rough bounding box around Japan; everything else gets English. This is a
+// shortcut for a two-country project. If more countries are added later,
+// replace it with a real country field.
+function langForPin(latitude: number, longitude: number): "ja" | "en" {
+  const inJapan = latitude >= 24 && latitude <= 46 && longitude >= 122 && longitude <= 154;
+  return inJapan ? "ja" : "en";
+}
+
 export default function CompanyEditModal({ opened, onClose, company, onSaved }: Props) {
   const [name, setName] = useState(company.name);
   const [phone, setPhone] = useState(company.companyPhone || "");
@@ -44,11 +54,15 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
   const [locations, setLocations] = useState<LocationRow[]>(company.locations || []);
   const [images, setImages] = useState<string[]>(company.images || []);
   const [saving, setSaving] = useState(false);
-  const [resolvingIndex, setResolvingIndex] = useState<number | null>(null);
   const [savingLocationIndex, setSavingLocationIndex] = useState<number | null>(null);
   const [deletingLocationId, setDeletingLocationId] = useState<number | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [unsavedDraftWarning, setUnsavedDraftWarning] = useState<{ index: number; address: string } | null>(null);
+  const [suggestingIndex, setSuggestingIndex] = useState<number | null>(null);
+
+  // Counts suggestion requests so a slow, older response can't overwrite the
+  // result of a newer map click.
+  const suggestionRequestId = useRef(0);
 
   useEffect(() => {
     if (opened && company) {
@@ -61,16 +75,55 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
     }
   }, [opened, company]);
 
-  // Editing the typed address invalidates any prior geocode result — the admin
-  // needs to re-resolve (optionally) before the resolved-address box fills again.
+  // The typed address and the map pin are independent: typing never touches
+  // the coordinates, and clicking the map never touches the typed text.
   function updateLocationText(index: number, value: string) {
     setLocations((prev) =>
+      prev.map((loc, i) => (i === index ? { ...loc, displayAddress: value } : loc))
+    );
+  }
+
+  // `address` on a draft row holds Google's suggestion text. It is shown under
+  // the Map pin box, copied into displayAddress only when the user presses
+  // "Use this address", and never sent to the server on save.
+  function updateLocationFromMap(index: number, latitude: number, longitude: number) {
+    setLocations((prev) =>
       prev.map((loc, i) =>
-        i === index
-          ? { ...loc, displayAddress: value, address: undefined, latitude: 0, longitude: 0 }
-          : loc
+        i === index ? { ...loc, latitude, longitude, address: undefined } : loc
       )
     );
+    fetchAddressSuggestion(index, latitude, longitude);
+  }
+
+  // Optional enrichment: any failure just means no suggestion is shown.
+  async function fetchAddressSuggestion(index: number, latitude: number, longitude: number) {
+    const requestId = ++suggestionRequestId.current;
+    setSuggestingIndex(index);
+    try {
+      const lang = langForPin(latitude, longitude);
+      const res = await fetch(
+        `http://localhost:5000/api/geocode/reverse?lat=${latitude}&lng=${longitude}&lang=${lang}`
+      );
+      if (!res.ok) return;
+      const result = await res.json();
+      if (requestId !== suggestionRequestId.current) return; // a newer click took over
+
+      const text = typeof result.displayName === "string" ? result.displayName : "";
+      if (!text) return;
+
+      // Apply only if the row still has the pin we asked about.
+      setLocations((prev) =>
+        prev.map((loc, i) =>
+          i === index && loc.latitude === latitude && loc.longitude === longitude
+            ? { ...loc, address: text }
+            : loc
+        )
+      );
+    } catch {
+      // Suggestion is optional; ignore network errors.
+    } finally {
+      if (requestId === suggestionRequestId.current) setSuggestingIndex(null);
+    }
   }
 
   function addLocation() {
@@ -145,23 +198,23 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
   }
 
   async function removeImage(img: string) {
-  try {
-    const res = await fetch(`http://localhost:5000/api/companies/${company.id}/images`, {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ imagePath: img }),
-    });
-    if (!res.ok) {
-      const data = await res.json().catch(() => null);
-      setDeleteError(data?.error || "Failed to delete image.");
-      return;
+    try {
+      const res = await fetch(`http://localhost:5000/api/companies/${company.id}/images`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imagePath: img }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setDeleteError(data?.error || "Failed to delete image.");
+        return;
+      }
+      const updatedCompany = await res.json();
+      setImages(updatedCompany.images ?? []);
+    } catch {
+      setDeleteError("Something went wrong deleting that image. Please try again.");
     }
-    const updatedCompany = await res.json();
-    setImages(updatedCompany.images ?? []);
-  } catch {
-    setDeleteError("Something went wrong deleting that image. Please try again.");
   }
-}
 
   function handleLogoChange(file: File | null) {
     if (!file) return;
@@ -169,54 +222,8 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
     setLogoPreview(URL.createObjectURL(file));
   }
 
-  // Resolves the admin's typed text against the geocoder. Purely additive —
-  // never writes back into displayAddress, only into address/lat/lng/etc.
-  async function geocodeOne(loc: LocationRow): Promise<{ location: LocationRow; error?: string }> {
-    if (!loc.displayAddress.trim()) return { location: loc };
-
-    try {
-      const res = await fetch(`http://localhost:5000/api/geocode?address=${encodeURIComponent(loc.displayAddress)}`);
-      if (!res.ok) {
-        const { error } = await res.json();
-        return { location: loc, error: error || "Could not resolve this location." };
-      }
-      const result = await res.json();
-      return {
-        location: {
-          ...loc,
-          address: result.displayName,
-          latitude: result.latitude,
-          longitude: result.longitude,
-          postalCodes: result.postalCode,
-          country: result.country,
-        },
-      };
-    } catch {
-      return { location: loc, error: "Something went wrong looking up this location." };
-    }
-  }
-
-  async function handleResolveAddress(index: number) {
-    const loc = locations[index];
-    if (!loc || !loc.displayAddress.trim()) return;
-    setResolvingIndex(index);
-    try {
-      const res = await geocodeOne(loc);
-      if (res.location) {
-        setLocations((prev) =>
-          prev.map((item, i) => (i === index ? res.location : item))
-        );
-      }
-      if (res.error) {
-        alert(res.error);
-      }
-    } finally {
-      setResolvingIndex(null);
-    }
-  }
-
-  // Persists one new (id === 0) location. Only the typed address is required —
-  // geocoding is optional enrichment, not a gate on saving.
+  // Persists one new (id === 0) location. Only the typed address is required;
+  // the map pin is optional.
   // Returns the saved row on success, or null on failure/no-op — callers that
   // need to chain a Save Changes call right after this one should use the
   // returned row rather than reading `locations` state, since setLocations()
@@ -237,7 +244,6 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
         body: JSON.stringify({
           title: loc.title || "",
           displayAddress: loc.displayAddress,
-          address: loc.address,
           postalCodes: loc.postalCodes,
           country: loc.country,
           latitude: loc.latitude || undefined,
@@ -353,23 +359,17 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
         <Divider label="Locations" labelPosition="left" />
         {locations.map((loc, i) => {
           const isNew = loc.id === 0;
-          const isResolved = Boolean(loc.address) && Number(loc.latitude) !== 0 && Number(loc.longitude) !== 0;
+          const hasPin = Number(loc.latitude) !== 0 && Number(loc.longitude) !== 0;
           const isOnlyLocation = locations.length <= 1;
+          const showSuggestion =
+            isNew && hasPin && !!loc.address && loc.address !== loc.displayAddress;
           return (
-            <Stack key={loc.id || `draft-${i}`} gap={4}>
-              <Text size="sm" fw={600}>
-                {loc.title || `Branch ${i + 1}`} {isNew && <Text component="span" size="xs" c="dimmed">(unsaved)</Text>}
-              </Text>
-
-              <Group align="flex-end" wrap="wrap">
-                <TextInput
-                  label="Address"
-                  placeholder="e.g. 123 Bogyoke Aung San Road, Yangon, Myanmar"
-                  style={{ flex: 1, minWidth: 220 }}
-                  value={loc.displayAddress}
-                  disabled={!isNew}
-                  onChange={(e) => updateLocationText(i, e.currentTarget.value)}
-                />
+            <Stack key={loc.id || `draft-${i}`} gap="xs">
+              <Group justify="space-between">
+                <Text size="sm" fw={600}>
+                  {loc.title || `Branch ${i + 1}`}{" "}
+                  {isNew && <Text component="span" size="xs" c="dimmed">(unsaved)</Text>}
+                </Text>
                 <Tooltip label="A company must have at least one location" disabled={!isOnlyLocation}>
                   <ActionIcon
                     color="red"
@@ -385,46 +385,76 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
               </Group>
 
               <TextInput
-                label="Resolved Address (from map lookup)"
-                placeholder="Not yet resolved"
-                value={
-                  isResolved
-                    ? `${loc.address} (Lat ${loc.latitude}, Lng ${loc.longitude})`
-                    : ""
-                }
+                label="Display address"
+                description="This is what job seekers will see. Include building, floor, and room details."
+                placeholder="e.g. Building 6, Floor 2, Room 101, Myay Nu Condo, Yangon, Myanmar"
+                value={loc.displayAddress}
+                disabled={!isNew}
+                onChange={(e) => updateLocationText(i, e.currentTarget.value)}
+              />
+
+              {isNew && (
+                <>
+                  <Text size="sm" fw={500}>Pin the location (optional)</Text>
+                  <LocationPicker
+                    latitude={Number(loc.latitude) || 16.8409}
+                    longitude={Number(loc.longitude) || 96.1735}
+                    onLocationChange={(latitude, longitude) => {
+                      updateLocationFromMap(i, latitude, longitude);
+                    }}
+                  />
+                </>
+              )}
+
+              <TextInput
+                label="Map pin"
+                placeholder="No pin yet, click the map"
+                value={hasPin ? `${Number(loc.latitude).toFixed(6)}, ${Number(loc.longitude).toFixed(6)}` : ""}
                 disabled
               />
 
-              <Group gap="md" align="center">
-                {isNew && loc.displayAddress.trim() && !isResolved && (
+              {isNew && hasPin && suggestingIndex === i && (
+                <Text size="xs" c="dimmed">Looking up address…</Text>
+              )}
+
+              {showSuggestion && suggestingIndex !== i && (
+                <Group gap="xs" wrap="nowrap" align="flex-start">
+                  <Text size="xs" c="dimmed" style={{ flex: 1 }}>
+                    Google's suggestion: {loc.address}
+                  </Text>
                   <Button
                     size="compact-xs"
-                    variant="subtle"
-                    color="blue"
-                    loading={resolvingIndex === i}
-                    onClick={() => handleResolveAddress(i)}
+                    variant="light"
+                    onClick={() => updateLocationText(i, loc.address || "")}
                   >
-                    Check Coordinates (optional)
+                    Use this address
                   </Button>
-                )}
-                {isNew && (
+                </Group>
+              )}
+
+              {isNew && (
+                <Group justify="flex-end">
                   <Button
-                    size="compact-xs"
+                    size="compact-sm"
                     variant="light"
                     color="green"
                     leftSection={<IconCheck size={14} />}
                     loading={savingLocationIndex === i}
-                    disabled={!loc.displayAddress.trim()}
                     onClick={() => handleSaveLocation(i)}
                   >
                     Save Location
                   </Button>
-                )}
-              </Group>
+                </Group>
+              )}
             </Stack>
           );
         })}
-        <Button variant="subtle" leftSection={<IconPlus size={16} />} onClick={addLocation}>
+        <Button
+          type="button"
+          variant="subtle"
+          leftSection={<IconPlus size={16} />}
+          onClick={addLocation}
+        >
           Add Location
         </Button>
 

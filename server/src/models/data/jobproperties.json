@@ -871,5 +871,17 @@
     "jobPostId": 54,
     "jobPropertyKey": "description",
     "body": "This is an example!"
+  },
+  {
+    "id": 168,
+    "jobPostId": 55,
+    "jobPropertyKey": "title",
+    "body": "m"
+  },
+  {
+    "id": 169,
+    "jobPostId": 55,
+    "jobPropertyKey": "description",
+    "body": "m"
   }
 ]
