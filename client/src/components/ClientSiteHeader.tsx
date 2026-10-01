@@ -12,17 +12,23 @@ import {
   Tooltip,
   Modal,
   Stack,
+  Menu,
 } from "@mantine/core";
-import { IconLayoutDashboard } from "@tabler/icons-react";
+import { IconLayoutDashboard, IconChevronDown, IconArrowLeft } from "@tabler/icons-react";
 import {
   getCurrentAdmin,
   clearCurrentAdmin,
   clearAdminClientPreview,
 } from "../utils/auth";
 import { getCompanyById } from "../services/companyService";
+import { getJobGroups } from "../services/authService";
 
 interface ClientSiteHeaderProps {
   showBrowseJobs?: boolean;
+  showJobGroups?: boolean;
+  showBackButton?: boolean;
+  onBack?: () => void;
+  rightAction?: React.ReactNode;
 }
 
 function scrollToHash(hash: string) {
@@ -30,12 +36,69 @@ function scrollToHash(hash: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 }
 
-export default function ClientSiteHeader({ showBrowseJobs = true }: ClientSiteHeaderProps) {
+export default function ClientSiteHeader({
+  showBrowseJobs = true,
+  showJobGroups,
+  showBackButton,
+  onBack,
+  rightAction,
+}: ClientSiteHeaderProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const admin = getCurrentAdmin();
   const isHome = location.pathname.toLowerCase() === "/home";
   const isJobs = location.pathname === "/" || location.pathname.toLowerCase().startsWith("/jobs");
+  const isJobPage = location.pathname === "/" || location.pathname.toLowerCase() === "/jobs";
+  const isJobDetailsPage =
+    location.pathname.toLowerCase().startsWith("/jobs/") &&
+    location.pathname.toLowerCase() !== "/jobs";
+
+  const shouldShowBack =
+    showBackButton !== undefined ? showBackButton : isJobPage;
+  const shouldShowJobGroups =
+    showJobGroups !== undefined ? showJobGroups : isHome;
+
+  const [jobGroups, setJobGroups] = useState<string[]>([]);
+
+  useEffect(() => {
+    getJobGroups()
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setJobGroups([...data].sort((a, b) => a.localeCompare(b)));
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to load job groups in header:", err);
+      });
+  }, []);
+
+  const handleBack = () => {
+    if (onBack) {
+      onBack();
+      return;
+    }
+    if (isJobDetailsPage) {
+      if (window.history.length > 1) {
+        navigate(-1);
+      } else {
+        navigate("/jobs");
+      }
+      return;
+    }
+    if (isJobPage) {
+      if (window.history.length > 1) {
+        navigate(-1);
+      } else {
+        navigate("/home");
+      }
+      return;
+    }
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/home");
+    }
+  };
 
   const [activeSection, setActiveSection] = useState<string>(() => {
     if (location.pathname.toLowerCase() === "/home") {
@@ -210,10 +273,66 @@ export default function ClientSiteHeader({ showBrowseJobs = true }: ClientSiteHe
               </Group>
             ) : (
             /* Public Guest View */
-            <Group gap="md">
-              {showBrowseJobs && (
-                <Button size="sm" className="btn-primary" onClick={() => navigate("/")}>
-                  Browse Jobs
+            <Group gap="sm" align="center">
+              {rightAction}
+
+              {shouldShowJobGroups && (
+                <Menu
+                  shadow="md"
+                  width={240}
+                  position="bottom-end"
+                  middlewares={{ flip: false, shift: true }}
+                >
+                  <Menu.Target>
+                    <Button
+                      size="sm"
+                      className="btn-primary"
+                      rightSection={<IconChevronDown size={14} />}
+                    >
+                      Job Groups
+                    </Button>
+                  </Menu.Target>
+                  <Menu.Dropdown style={{ maxHeight: 340, overflowY: "auto" }}>
+                    <Menu.Item
+                      key="all-jobs"
+                      fw={600}
+                      onClick={() => navigate("/jobs")}
+                    >
+                      All Jobs
+                    </Menu.Item>
+                    <Menu.Divider />
+                    {jobGroups.length > 0 ? (
+                      jobGroups.map((group) => (
+                        <Menu.Item
+                          key={group}
+                          onClick={() =>
+                            navigate(`/jobs?group=${encodeURIComponent(group)}`)
+                          }
+                        >
+                          {group}
+                        </Menu.Item>
+                      ))
+                    ) : (
+                      <Menu.Item disabled>No job groups found</Menu.Item>
+                    )}
+                  </Menu.Dropdown>
+                </Menu>
+              )}
+
+              {shouldShowBack && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  color="green"
+                  style={{
+                    borderColor: "#16a34a",
+                    color: "#16a34a",
+                    backgroundColor: "#ffffff",
+                  }}
+                  leftSection={<IconArrowLeft size={16} />}
+                  onClick={handleBack}
+                >
+                  Back
                 </Button>
               )}
             </Group>

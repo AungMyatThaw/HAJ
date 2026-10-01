@@ -301,7 +301,8 @@
     "jobGroup": "Engineering (Technical)",
     "startDate": "2026-08-11",
     "endDate": "2026-08-29",
-    "createdAt": "2026-09-11T07:17:26.640Z"
+    "createdAt": "2026-09-11T07:17:26.640Z",
+    "location": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ"
   },
   {
     "id": 33,
@@ -409,7 +410,7 @@
     "companyId": 1,
     "jobGroup": "Software & Engineering",
     "startDate": "2026-09-23",
-    "endDate": "2026-10-07",
+    "endDate": "2026-10-09",
     "createdAt": "2026-09-23T03:19:43.748Z",
     "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ"
   },
@@ -430,5 +431,38 @@
     "startDate": "2026-09-29",
     "endDate": "2026-09-30",
     "createdAt": "2026-09-29T06:00:11.374Z"
+  },
+  {
+    "id": 46,
+    "images": [],
+    "companyId": 1,
+    "jobGroup": "Information Technology (IT)",
+    "startDate": "2026-09-29",
+    "endDate": "2026-10-31",
+    "createdAt": "2026-09-29T09:32:17.148Z",
+    "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+    "updatedAt": "2026-09-29T10:17:51.916Z"
+  },
+  {
+    "id": 47,
+    "images": [],
+    "companyId": 1,
+    "jobGroup": "Information Technology (IT)",
+    "startDate": "2026-09-29",
+    "endDate": "2026-10-16",
+    "createdAt": "2026-09-29T09:33:35.820Z",
+    "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+    "updatedAt": "2026-09-30T08:19:11.948Z"
+  },
+  {
+    "id": 48,
+    "images": [],
+    "companyId": 1,
+    "jobGroup": "Information Technology (IT)",
+    "startDate": "2026-09-29",
+    "endDate": "2026-10-29",
+    "createdAt": "2026-09-29T10:14:05.780Z",
+    "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+    "updatedAt": "2026-10-01T06:42:48.390Z"
   }
 ]

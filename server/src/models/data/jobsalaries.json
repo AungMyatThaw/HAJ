@@ -262,5 +262,23 @@
     "salaryMin": 0,
     "salaryMax": 0,
     "salaryType": "Negotiable"
+  },
+  {
+    "jobPostId": 46,
+    "salaryMin": 1000000,
+    "salaryMax": 1500000,
+    "salaryType": "Negotiable"
+  },
+  {
+    "jobPostId": 47,
+    "salaryMin": 1000000,
+    "salaryMax": 1500000,
+    "salaryType": "Monthly"
+  },
+  {
+    "jobPostId": 48,
+    "salaryMin": 1000000,
+    "salaryMax": 1500000,
+    "salaryType": "Monthly"
   }
 ]

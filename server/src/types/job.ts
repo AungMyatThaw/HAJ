@@ -7,6 +7,7 @@ export interface JobPostRow {
   startDate?: string;
   endDate?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface CompanyRow {
@@ -88,6 +89,7 @@ export interface JobDetail extends Omit<JobListItem, "title"> {
   skillsByCategory?: { category: string; required: string[]; preferred: string[] }[];
   skillSets?: { skillCategoryId: number; skillKeyId: number; importanceLevel: string }[];
   properties: JobPropertyRow[];
+  requirements?: string | null;
   startDate?: string;
   endDate?: string;
   locationId?: number | null;

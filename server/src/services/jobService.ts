@@ -180,18 +180,22 @@ export async function updateJob(
     }
   }
 
-  // 1. Title & description live in jobproperties too
+  // 1. Title, description & requirements live in jobproperties too
   if (data.title !== undefined) upsertProperty("title", data.title);
   if (data.description !== undefined)
     upsertProperty("description", data.description ?? "");
+  if ((data as any).requirements !== undefined)
+    upsertProperty("Requirement", (data as any).requirements ?? "");
 
-  // 2. Other sections (Requirements, Responsibilities, etc.)
+  // 2. Other sections (Responsibilities, etc.)
   if (data.properties) {
     const kept = jobproperties.filter(
       (p) =>
         p.jobPostId !== jobId ||
-        p.jobPropertyKey === "title" ||
-        p.jobPropertyKey === "description"
+        p.jobPropertyKey.toLowerCase() === "title" ||
+        p.jobPropertyKey.toLowerCase() === "description" ||
+        p.jobPropertyKey.toLowerCase() === "requirement" ||
+        p.jobPropertyKey.toLowerCase() === "requirements"
     );
     const incoming = data.properties.map((p) => ({
       ...p,
@@ -242,6 +246,12 @@ export async function updateJob(
   if (data.location !== undefined) {
     jp.location = data.location;
   }
+  if (data.startDate !== undefined) {
+    jp.startDate = data.startDate;
+  }
+  if (data.endDate !== undefined) {
+    jp.endDate = data.endDate;
+  }
   // 6. Company logo/phone (see caveat above)
   if (data.logo !== undefined || data.companyPhone !== undefined) {
     const companyRow = companies.find((c) => c.id === jp.companyId);
@@ -270,6 +280,9 @@ export async function updateJob(
     skillsets.length = 0;
     skillsets.push(...kept, ...incoming);
   }
+
+  // Stamp the update time so the public Jobs page can sort by most-recently-updated
+  jp.updatedAt = new Date().toISOString();
 
   await Promise.all([
     writeTable("jobposts", jobposts),
@@ -339,7 +352,15 @@ export async function getJobs(
       return manualActive && !isDateExpired(jp.endDate);
     });
 
-  return visiblePosts.map((jp) => {
+  // Sort: most-recently-updated first; fall back to createdAt for posts that
+  // have never been edited so newly created jobs also float to the top.
+  const sortedPosts = [...visiblePosts].sort((a, b) => {
+    const aTime = a.updatedAt ?? a.createdAt;
+    const bTime = b.updatedAt ?? b.createdAt;
+    return bTime.localeCompare(aTime);
+  });
+
+  return sortedPosts.map((jp) => {
     const company = companies.find((c) => c.id === jp.companyId);
     const jobLoc = joblocations.find((jl) => jl.jobPostId === jp.id);
     const location = jobLoc
@@ -465,6 +486,12 @@ export async function getJobById(id: string | number, includeInactive = false): 
   const descriptionRow = propertyRows.find(
     (p) => p.jobPropertyKey.toLowerCase() === 'description'
   );
+
+  const requirementsRow = propertyRows.find(
+    (p) =>
+      p.jobPropertyKey.toLowerCase() === 'requirement' ||
+      p.jobPropertyKey.toLowerCase() === 'requirements'
+  );
   // Added logo and companyPhone to the returned object
 
   return {
@@ -487,9 +514,14 @@ export async function getJobById(id: string | number, includeInactive = false): 
     endDate: jp.endDate ?? undefined,
     title: titleRow?.body ?? "(Untitled)",
     description: descriptionRow?.body ?? "",
+    requirements: requirementsRow?.body ?? "",
     images: jp.images ?? [],
     properties: propertyRows.filter(
-      (p) => p.jobPropertyKey.toLowerCase() !== "title" && p.jobPropertyKey.toLowerCase() !== "description"
+      (p) =>
+        p.jobPropertyKey.toLowerCase() !== "title" &&
+        p.jobPropertyKey.toLowerCase() !== "description" &&
+        p.jobPropertyKey.toLowerCase() !== "requirement" &&
+        p.jobPropertyKey.toLowerCase() !== "requirements"
     ),
   };
 }
@@ -578,6 +610,7 @@ export interface CreateJobPayload {
   salaryMax: number | null;
   salaryType: string;
   description: string;
+  requirements?: string;
   startDate: string;
   endDate: string;
   images: string[];
@@ -741,6 +774,14 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     jobPropertyKey: "description",
     body: data.description,
   });
+  if (data.requirements) {
+    jobproperties.push({
+      id: nextPropertyId(),
+      jobPostId: newJobId,
+      jobPropertyKey: "Requirement",
+      body: data.requirements,
+    });
+  }
   for (const section of data.properties) {
     jobproperties.push({
       id: nextPropertyId(),

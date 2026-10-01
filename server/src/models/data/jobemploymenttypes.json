@@ -174,5 +174,17 @@
   {
     "jobPostId": 45,
     "name": "Contract"
+  },
+  {
+    "jobPostId": 46,
+    "name": "Full-time"
+  },
+  {
+    "jobPostId": 47,
+    "name": "Full-time"
+  },
+  {
+    "jobPostId": 48,
+    "name": "Full-time"
   }
 ]

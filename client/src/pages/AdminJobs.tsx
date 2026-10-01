@@ -420,7 +420,12 @@ function AdminJobs() {
                         ) : (
                           <Text size="sm" fw={600}>
                             ${job.salaryMin?.toLocaleString() ?? "N/A"} - $
-                            {job.salaryMax?.toLocaleString() ?? "N/A"}
+                            {job.salaryMax?.toLocaleString() ?? "N/A"}{" "}
+                            {job.salaryType && (
+                              <span style={{ fontSize: "0.75rem", fontWeight: 400, color: "var(--mantine-color-dimmed)" }}>
+                                ({job.salaryType})
+                              </span>
+                            )}
                           </Text>
                         )}
                       </Group>

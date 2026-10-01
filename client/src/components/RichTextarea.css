@@ -1,0 +1,188 @@
+.rich-textarea-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.rich-textarea-container {
+  display: flex;
+  flex-direction: column;
+  background-color: #f8fafc;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  min-height: 140px;
+  resize: vertical;
+  overflow: hidden;
+  position: relative;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.rich-textarea-container:focus-within {
+  border-color: #16a34a;
+  box-shadow: 0 0 0 1px #16a34a;
+}
+
+.rich-textarea-container.has-error {
+  border-color: #fa5252;
+}
+
+.rich-textarea-container.has-error:focus-within {
+  border-color: #fa5252;
+  box-shadow: 0 0 0 1px #fa5252;
+}
+
+.rich-textarea-editor-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 90px;
+}
+
+.rich-textarea-editor {
+  flex: 1;
+  min-height: 90px;
+  padding: 10px 14px;
+  outline: none;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #1e293b;
+  overflow-y: auto;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.rich-textarea-placeholder {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  font-size: 14px;
+  color: #94a3b8;
+  pointer-events: none;
+  user-select: none;
+}
+
+.rich-content-display {
+  color: #000000;
+}
+
+.rich-content-display * {
+  color: inherit;
+}
+
+/* Rich text formatting elements */
+.rich-textarea-editor ul,
+.rich-content-display ul {
+  list-style-type: disc !important;
+  padding-left: 24px !important;
+  margin: 6px 0 !important;
+}
+
+.rich-textarea-editor ol,
+.rich-content-display ol {
+  list-style-type: decimal !important;
+  padding-left: 24px !important;
+  margin: 6px 0 !important;
+}
+
+.rich-textarea-editor li,
+.rich-content-display li {
+  margin: 2px 0 !important;
+  display: list-item !important;
+}
+
+.rich-textarea-editor b,
+.rich-textarea-editor strong,
+.rich-content-display b,
+.rich-content-display strong {
+  font-weight: 700 !important;
+}
+
+.rich-textarea-editor i,
+.rich-textarea-editor em,
+.rich-content-display i,
+.rich-content-display em {
+  font-style: italic !important;
+}
+
+.rich-textarea-editor u,
+.rich-content-display u {
+  text-decoration: underline !important;
+}
+
+.rich-textarea-editor p,
+.rich-content-display p {
+  margin: 0 0 6px 0;
+}
+
+/* Toolbar */
+.rich-textarea-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  height: 36px;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.rich-toolbar-buttons {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.rich-toolbar-btn {
+  width: 38px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-right: 1px solid #e2e8f0;
+  cursor: pointer;
+  color: #475569;
+  font-family: inherit;
+  font-size: 14px;
+  transition: background-color 150ms ease, color 150ms ease;
+  padding: 0;
+}
+
+.rich-toolbar-btn:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.rich-toolbar-btn.active {
+  background-color: #e2e8f0;
+  color: #16a34a;
+}
+
+.rich-toolbar-btn-bold {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.rich-toolbar-btn-italic {
+  font-style: italic;
+  font-family: Georgia, serif;
+  font-size: 15px;
+}
+
+.rich-toolbar-btn-underline {
+  text-decoration: underline;
+  font-size: 15px;
+}
+
+.rich-toolbar-resize {
+  padding-right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  pointer-events: none;
+}

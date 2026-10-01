@@ -420,7 +420,7 @@
     "id": 82,
     "jobPostId": 31,
     "jobPropertyKey": "title",
-    "body": "Doctors"
+    "body": "Civil Engineer"
   },
   {
     "id": 83,
@@ -432,7 +432,7 @@
     "id": 85,
     "jobPostId": 32,
     "jobPropertyKey": "title",
-    "body": "Developers"
+    "body": "Mechanical Engineer"
   },
   {
     "id": 86,
@@ -591,12 +591,6 @@
     "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
   },
   {
-    "id": 113,
-    "jobPostId": 32,
-    "jobPropertyKey": "Requirement",
-    "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
-  },
-  {
     "id": 114,
     "jobPostId": 33,
     "jobPropertyKey": "title",
@@ -750,7 +744,7 @@
     "id": 141,
     "jobPostId": 43,
     "jobPropertyKey": "title",
-    "body": "Developers"
+    "body": "Full Stack Developer"
   },
   {
     "id": 142,
@@ -771,6 +765,18 @@
     "body": "dd"
   },
   {
+    "id": 145,
+    "jobPostId": 45,
+    "jobPropertyKey": "title",
+    "body": "dsdsdfas"
+  },
+  {
+    "id": 146,
+    "jobPostId": 45,
+    "jobPropertyKey": "description",
+    "body": "sss"
+  },
+  {
     "id": 84,
     "jobPostId": 31,
     "jobPropertyKey": "Bonus",
@@ -783,15 +789,63 @@
     "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
   },
   {
-    "id": 145,
-    "jobPostId": 45,
-    "jobPropertyKey": "title",
-    "body": "dsdsdfas"
+    "id": 113,
+    "jobPostId": 32,
+    "jobPropertyKey": "Requirement",
+    "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
   },
   {
-    "id": 146,
-    "jobPostId": 45,
+    "id": 147,
+    "jobPostId": 46,
+    "jobPropertyKey": "title",
+    "body": "IT Support Specialist"
+  },
+  {
+    "id": 148,
+    "jobPostId": 46,
     "jobPropertyKey": "description",
-    "body": "sss"
+    "body": "Provide technical support to employees, troubleshoot hardware and software issues, install and configure computers and applications, and maintain IT equipment. Respond to user requests and resolve technical problems in a timely manner."
+  },
+  {
+    "id": 150,
+    "jobPostId": 47,
+    "jobPropertyKey": "title",
+    "body": "Network Administrator"
+  },
+  {
+    "id": 151,
+    "jobPostId": 47,
+    "jobPropertyKey": "description",
+    "body": "<ul><li>Manage and maintain the company’s network infrastructure, including routers, switches, Wi-Fi, and firewalls.&nbsp;</li><li>Monitor network performance, troubleshoot connectivity issues, and ensure reliable&nbsp;</li><li>secure network operations.</li></ul>this is texting&nbsp;"
+  },
+  {
+    "id": 153,
+    "jobPostId": 48,
+    "jobPropertyKey": "title",
+    "body": "System Administrator"
+  },
+  {
+    "id": 154,
+    "jobPostId": 48,
+    "jobPropertyKey": "description",
+    "body": "Install, configure, maintain, and monitor servers and IT systems. Manage user accounts, system security, backups, and software updates while ensuring that company systems remain secure and available."
+  },
+  {
+    "id": 149,
+    "jobPostId": 46,
+    "jobPropertyKey": "Requirements:",
+    "body": "- Diploma or degree in IT, Computer Science, or related field\n- Basic knowledge of Windows, hardware, and networking\n- Good troubleshooting and communication skills\n- 1–2 years of IT support experience is preferred"
+  },
+  {
+    "id": 152,
+    "jobPostId": 47,
+    "jobPropertyKey": "Requirements:",
+    "body": "<ul><li>Bachelor’s degree in IT, Computer Science, or related field&nbsp;</li><li>Knowledge of TCP/IP, LAN/WAN, DNS, and DHCP&nbsp;</li><li>Experience with network devices and troubleshooting&nbsp;</li><li>Network certifications such as CCNA are an advantage</li></ul>"
+  },
+  {
+    "id": 156,
+    "jobPostId": 48,
+    "jobPropertyKey": "Requirement",
+    "body": "qwe"
   }
 ]
