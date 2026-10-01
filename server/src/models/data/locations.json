@@ -634,5 +634,18 @@
     "longitude": 96.20418548583984,
     "createdAt": "2026-10-01T07:23:46.293Z",
     "updatedAt": "2026-10-01T07:23:46.293Z"
+  },
+  {
+    "id": 74,
+    "companyId": 15,
+    "title": "Branch 3, Japan",
+    "displayAddress": "Branch 3, Japan",
+    "address": "Branch 3, Japan",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-10-01T09:32:44.137Z",
+    "updatedAt": "2026-10-01T09:32:44.137Z"
   }
 ]

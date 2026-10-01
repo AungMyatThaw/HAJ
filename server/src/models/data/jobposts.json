@@ -499,7 +499,9 @@
     "jobGroup": "Construction",
     "startDate": "2026-09-30",
     "endDate": "2026-10-01",
-    "createdAt": "2026-09-30T06:12:25.635Z"
+    "createdAt": "2026-09-30T06:12:25.635Z",
+    "location": "Branch 3, Japan",
+    "updatedAt": "2026-10-01T09:59:42.432Z"
   },
   {
     "id": 54,
@@ -522,5 +524,23 @@
     "createdAt": "2026-10-01T02:52:10.093Z",
     "location": "Branch 1, Mandalay",
     "updatedAt": "2026-10-01T02:53:30.998Z"
+  },
+  {
+    "id": 56,
+    "images": [],
+    "companyId": 15,
+    "jobGroup": "Architecture & Design",
+    "startDate": "2026-10-01",
+    "endDate": "2026-10-23",
+    "createdAt": "2026-10-01T09:04:42.190Z"
+  },
+  {
+    "id": 57,
+    "images": [],
+    "companyId": 15,
+    "jobGroup": "Administration & Office Support",
+    "startDate": "2026-10-01",
+    "endDate": "2026-10-09",
+    "createdAt": "2026-10-01T09:32:44.137Z"
   }
 ]

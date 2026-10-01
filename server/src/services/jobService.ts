@@ -667,8 +667,8 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     readTable<SkillSetRow>("skillsets"),
   ]);
 
-  // 1. Resolve or create company
-  let companyRow = companies.find(
+  // 1. Resolve company
+  const companyRow = companies.find(
     (c) => c.name.toLowerCase() === data.company.trim().toLowerCase()
   );
   if (!companyRow) {
@@ -677,36 +677,35 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     );
   }
 
-  // 2. Resolve or create location
-  const locationSearch = data.location.trim().toLowerCase();
-  let locationRow = locations.find(
-    (l) =>
-      (l.title?.toLowerCase() === locationSearch) ||
-      (l.displayAddress?.toLowerCase() === locationSearch) ||
-      (l.address?.toLowerCase() === locationSearch) ||
-      (`${l.title}, ${l.displayAddress}`.toLowerCase() === locationSearch) ||
-      (`${l.title}, ${l.address}`.toLowerCase() === locationSearch)
-  );
+  // 2. Resolve location. The job must point at one of THIS company's existing
+  // branches. We never create a location row from free text: that is what
+  // produced the stray "Branch 3, Japan" rows with 0/0 coordinates.
+  const search = data.location.trim().toLowerCase();
+  const same = (value?: string) => !!value && value.trim().toLowerCase() === search;
+
+  const companyLocations = locations.filter((l) => l.companyId === companyRow.id);
+  const locationRow = companyLocations.find((l, index) => {
+    // Branches saved without a title are shown as "Branch N" in the dropdowns,
+    // so the client may send "Branch N, <address>". Accept that form too.
+    const branchLabel = l.title?.trim() || `Branch ${index + 1}`;
+    return (
+      same(l.displayAddress) ||
+      same(l.address) ||
+      same(l.title) ||
+      same(`${branchLabel}, ${l.displayAddress ?? ""}`) ||
+      same(`${branchLabel}, ${l.address ?? ""}`)
+    );
+  });
+
   if (!locationRow) {
-    const newLocationId =
-      locations.length > 0 ? Math.max(...locations.map((l) => l.id)) + 1 : 1;
-    locationRow = {
-      id: newLocationId,
-      companyId: companyRow.id,
-      title: data.location.trim(),
-      displayAddress: data.location.trim(),
-      address: data.location.trim(),
-      postalCodes: "",
-      country: "",
-      latitude: 0,
-      longitude: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    locations.push(locationRow!);
+    throw new Error(
+      `Location "${data.location.trim()}" does not match any branch of ${companyRow.name}. Please choose one of the company's locations.`
+    );
   }
 
-  // 3. Create jobposts row
+  // 3. Create jobposts row. `location` is stored as the branch's bare
+  // displayAddress, the same format the edit page uses for its dropdown values
+  // and that updateJob writes, so create and edit stay consistent.
   const newJobId =
     jobposts.length > 0 ? Math.max(...jobposts.map((j) => j.id)) + 1 : 1;
   const newJobPost: JobPostRow = {
@@ -714,6 +713,7 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     images: data.images ?? [],
     companyId: companyRow.id,
     jobGroup: data.jobGroup,
+    location: locationRow.displayAddress || locationRow.address || "",
     startDate: data.startDate,
     endDate: data.endDate,
     createdAt: new Date().toISOString(),
@@ -721,7 +721,7 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
   jobposts.push(newJobPost);
 
   // 4. Link location
-  joblocations.push({ jobPostId: newJobId, locationId: locationRow!.id });
+  joblocations.push({ jobPostId: newJobId, locationId: locationRow.id });
 
   // 5. Salary
   jobsalaries.push({
@@ -776,10 +776,10 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     });
   }
 
+  // `locations` is no longer written here: this function doesn't change it.
   await Promise.all([
     writeTable("jobposts", jobposts),
     writeTable("companies", companies),
-    writeTable("locations", locations),
     writeTable("joblocations", joblocations),
     writeTable("jobsalaries", jobsalaries),
     writeTable("jobemploymenttypes", jobemploymenttypes),
@@ -792,6 +792,7 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
   if (!created) throw new Error("Failed to load newly created job.");
   return created;
 }
+
 export async function updateJobStatus(
   id: string | number,
   isActive: boolean,

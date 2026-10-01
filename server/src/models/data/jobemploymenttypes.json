@@ -206,5 +206,13 @@
   {
     "jobPostId": 55,
     "name": "Full-time"
+  },
+  {
+    "jobPostId": 56,
+    "name": "Full-time"
+  },
+  {
+    "jobPostId": 57,
+    "name": "Part-time"
   }
 ]

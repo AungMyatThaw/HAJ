@@ -27,7 +27,7 @@ import {
   SiTiktok,
   SiViber,
 } from "@icons-pack/react-simple-icons";
-
+import ClientSiteFooter from "../components/ClientSiteFooter"
 const SERVICES = [
   {
     code: "01",
@@ -350,51 +350,7 @@ export default function Home() {
             </Box>
           </Box>
           {/* Footer */}
-          <AppShell.Footer pos="static" style={{ height: "auto" }}>
-            <Box
-              bg="white"
-              style={{
-                borderTop: "1px solid var(--mantine-color-gray-2)",
-                alignSelf: "start",
-              }}
-            >
-              <Container size="lg" py={60}>
-                <Group justify="space-between" align="flex-start" wrap="wrap">
-                  <Stack gap="md" maw={400}>
-                    <Group>
-                      <Box
-                        component="span"
-                        style={{
-                          backgroundColor: "var(--mantine-color-green-filled)",
-                          color: "white",
-                          padding: "4px 8px",
-                          borderRadius: "4px",
-                          fontWeight: 800,
-                        }}
-                      >
-                        J
-                      </Box>
-                      <Text fw={800} size="lg">JobPortal</Text>
-                    </Group>
-                    <Text size="sm" c="dimmed" lh={1.6}>
-                      The world's leading job board for developers and creative professionals.
-                      Connecting talent with opportunity since 2024.
-                    </Text>
-                  </Stack>
-
-                  <Stack gap="md" align="center">
-                    <Text fw={700}>Support</Text>
-                    <Stack gap="xs" align="center">
-                      <Anchor component="button" size="sm" c="dimmed">Help Center</Anchor>
-                      <Anchor component="button" size="sm" c="dimmed">Terms of Service</Anchor>
-                      <Anchor component="button" size="sm" c="dimmed">Privacy Policy</Anchor>
-                      <Text size="xs" c="dimmed" mt="md" ta="center">© 2026 JobPortal Inc. All rights reserved.</Text>
-                    </Stack>
-                  </Stack>
-                </Group>
-              </Container>
-            </Box>
-          </AppShell.Footer>
+          <ClientSiteFooter />
         </AppShell>
         
   );

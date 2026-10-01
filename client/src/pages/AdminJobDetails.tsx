@@ -47,6 +47,52 @@ interface CategorySection {
   skills: SkillRow[];
 }
 
+// Errors for the fields this page can edit. Start/end dates and job group are
+// not editable here, so they are intentionally not validated on this page.
+type EditErrors = Partial<
+  Record<
+    | "title"
+    | "company"
+    | "location"
+    | "type"
+    | "salaryType"
+    | "salaryMin"
+    | "salaryMax"
+    | "description",
+    string
+  >
+>;
+
+function validateJobEdit(job: JobDetail): EditErrors {
+  const errors: EditErrors = {};
+
+  if (!(job.title ?? "").trim()) errors.title = "Job title is required.";
+  if (!(job.company ?? "").trim()) errors.company = "Company is required.";
+  if (!(job.location ?? "").trim()) errors.location = "Location is required.";
+  if (!(job.type ?? "").trim()) errors.type = "Employment type is required.";
+  if (!job.salaryType) errors.salaryType = "Salary type is required.";
+
+  if (job.salaryType !== "Negotiable") {
+    // typeof check handles both null (what this page's inputs set) and undefined
+    const hasMin = typeof job.salaryMin === "number";
+    const hasMax = typeof job.salaryMax === "number";
+
+    if (!hasMin) errors.salaryMin = "Minimum salary is required.";
+    if (!hasMax) errors.salaryMax = "Maximum salary is required.";
+
+    if (hasMin && (job.salaryMin as number) < 0) errors.salaryMin = "Salary can't be negative.";
+    if (hasMax && (job.salaryMax as number) < 0) errors.salaryMax = "Salary can't be negative.";
+
+    if (hasMin && hasMax && (job.salaryMin as number) > (job.salaryMax as number)) {
+      errors.salaryMax = "Maximum salary must be greater than or equal to minimum.";
+    }
+  }
+
+  if (!(job.description ?? "").trim()) errors.description = "Description is required.";
+
+  return errors;
+}
+
 function AdminJobDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -55,6 +101,7 @@ function AdminJobDetails() {
   const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
+  const [errors, setErrors] = useState<EditErrors>({});
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const [companyImages, setCompanyImages] = useState<string[]>([]);
@@ -139,6 +186,19 @@ function AdminJobDetails() {
     value: JobDetail[K]
   ) => {
     setJob((prev) => (prev ? { ...prev, [field]: value } : prev));
+
+    // Editing a field clears its old error so stale messages don't linger until
+    // the next submit. The three salary fields share one range rule, so they
+    // clear each other's min/max errors.
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next[field as keyof EditErrors];
+      if (field === "salaryMin" || field === "salaryMax" || field === "salaryType") {
+        delete next.salaryMin;
+        delete next.salaryMax;
+      }
+      return next;
+    });
   };
 
   const updateProperty = (
@@ -243,6 +303,13 @@ function AdminJobDetails() {
 
   const handleSave = async () => {
     if (!job || !id) return;
+
+    // Validate on submit. Stop here if anything is wrong; the errors state
+    // drives the red messages under each field.
+    const validationErrors = validateJobEdit(job);
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) return;
+
     setSaving(true);
     try {
       // Flatten grouped sections back into individual rows for the API,
@@ -279,6 +346,7 @@ function AdminJobDetails() {
     );
 
   if (!job)
+
     return (
       <Container size="lg" py={100}>
         <Text size="xl" fw={700}>
@@ -289,8 +357,14 @@ function AdminJobDetails() {
         </Button>
       </Container>
     );
-    
+
   const companyName = job.company ?? "Unknown Company";
+  console.log("job.location:", JSON.stringify(job.location));
+  console.log(
+    "branch options:",
+    companyLocations.map((loc) => JSON.stringify(loc.displayAddress || loc.address))
+  );
+
 
   return (
     <AppShell header={{ height: 70 }} padding="md">
@@ -321,11 +395,13 @@ function AdminJobDetails() {
                 label="Job Title"
                 value={job.title}
                 onChange={(e) => updateField("title", e.currentTarget.value)}
+                error={errors.title}
               />
               <TextInput
                 label="Company"
                 value={job.company ?? ""}
                 onChange={(e) => updateField("company", e.currentTarget.value)}
+                error={errors.company}
               />
               <Select
                 label="Location"
@@ -340,31 +416,37 @@ function AdminJobDetails() {
                 value={job.location || null}
                 onChange={(val) => updateField("location", val ?? "")}
                 searchable
+                error={errors.location}
               />
               <TextInput
                 label="Employment Type"
                 value={job.type ?? ""}
                 onChange={(e) => updateField("type", e.currentTarget.value)}
+                error={errors.type}
               />
 
-              <Group grow>
+              <Group grow align="flex-start">
                 <NumberInput
                   label="Salary Min"
-                  value={job.salaryMin ?? undefined}
+                  min={0}
+                  value={job.salaryMin ?? ""}
                   onChange={(val) =>
                     updateField("salaryMin", typeof val === "number" ? val : null)
                   }
                   disabled={job.salaryType === "Negotiable"}
                   placeholder={job.salaryType === "Negotiable" ? "Negotiable" : undefined}
+                  error={errors.salaryMin}
                 />
                 <NumberInput
                   label="Salary Max"
-                  value={job.salaryMax ?? undefined}
+                  min={0}
+                  value={job.salaryMax ?? ""}
                   onChange={(val) =>
                     updateField("salaryMax", typeof val === "number" ? val : null)
                   }
                   disabled={job.salaryType === "Negotiable"}
                   placeholder={job.salaryType === "Negotiable" ? "Negotiable" : undefined}
+                  error={errors.salaryMax}
                 />
                 <Select
                   label="Salary Type"
@@ -377,6 +459,7 @@ function AdminJobDetails() {
                       updateField("salaryMax", null);
                     }
                   }}
+                  error={errors.salaryType}
                 />
               </Group>
 
@@ -388,6 +471,7 @@ function AdminJobDetails() {
                 onChange={(e) =>
                   updateField("description", e.currentTarget.value)
                 }
+                error={errors.description}
               />
 
               <Stack gap="xs">
@@ -696,7 +780,6 @@ function AdminJobDetails() {
                               data={[
                                 { value: "Required", label: "Required" },
                                 { value: "Preferred", label: "Preferred" },
-                             
                               ]}
                               value={skillRow.importanceLevel || null}
                               onChange={(val) =>

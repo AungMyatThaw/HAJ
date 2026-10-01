@@ -1,65 +1,110 @@
-import { AppShell, Anchor, Box, Container, Group, Stack, Text, Image } from "@mantine/core";
-import { Link } from "react-router-dom";
+import { AppShell, Anchor, Box, Container, Group, Text } from "@mantine/core";
+import { useNavigate, useLocation } from "react-router-dom";
 
-function ClientSiteFooter() {
+function scrollToHash(hash: string) {
+  const id = hash.replace("#", "");
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+}
+
+export default function ClientSiteFooter() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const isHome = location.pathname.toLowerCase() === "/home";
+
+  const goHomeSection = (hash: string) => {
+    if (isHome) {
+      window.history.pushState(null, "", `/Home${hash}`);
+      scrollToHash(hash);
+      return;
+    }
+
+    navigate(`/Home${hash}`);
+  };
+
+  const handleGoJobs = () => {
+    navigate("/");
+  };
+
   return (
-    <AppShell.Footer pos="static" style={{ height: "auto" }}>
-      <Box
-        bg="white"
-        style={{
-          borderTop: "1px solid var(--mantine-color-gray-2)",
-          alignSelf: "start",
-        }}
-      >
-        <Container size="lg" py={60}>
-          <Group justify="space-between" align="flex-start" wrap="wrap">
-            <Stack gap="md" maw={400}>
-              <Group>
-                <Box
-                  component="span"
-                  style={{
-                    backgroundColor: "var(--mantine-color-green-filled)",
-                    color: "white",
-                    padding: "4px 8px",
-                    borderRadius: "4px",
-                    fontWeight: 800,
-                  }}
-                >
-                  J
-                </Box>
-                <Text fw={800} size="lg">JobPortal</Text>
+    <AppShell.Footer
+      pos="static"
+      style={{
+        height: "auto",
+        borderTop: "1px solid #E2E8F0",
+      }}
+    >
+      <Box bg="white">
+        <Container size="xl" py="xl">
+          <Group justify="space-between" align="center">
+            {/* Logo / Company Name */}
+            <Text
+              fw={800}
+              size="lg"
+              c="#1E293B"
+              style={{
+                letterSpacing: "-0.5px",
+                cursor: "pointer",
+              }}
+              onClick={() => goHomeSection("#hero")}
+            >
+              Logo Name
+            </Text>
+
+            {/* Navigation */}
+            <Group gap="xl">
+              <Anchor
+                component="button"
+                size="sm"
+                underline="never"
+                c="#64748B"
+                onClick={() => goHomeSection("#hero")}
+              >
+                Home
+              </Anchor>
+
+              <Anchor
+                component="button"
+                size="sm"
+                underline="never"
+                c="#64748B"
+                onClick={() => goHomeSection("#about")}
+              >
+                About
+              </Anchor>
+
+              <Anchor
+                component="button"
+                size="sm"
+                underline="never"
+                c="#64748B"
+                onClick={handleGoJobs}
+              >
+                Jobs
+              </Anchor>
+
+              <Anchor
+                component="button"
+                size="sm"
+                underline="never"
+                c="#64748B"
+                onClick={() => goHomeSection("#contact")}
+              >
+                Contact
+              </Anchor>
             </Group>
-              <Text size="sm" c="dimmed" lh={1.6}>
-                The first Myanmar job-search website serving both domestic and international job markets.
-              </Text>
-            </Stack>
-
-            <Stack gap="md" align="center">
-              <Text fw={700}>JobPortal</Text>
-              <Stack gap="xs" align="center">
-                <Anchor component={Link} to="/" size="sm" c="dimmed">Home</Anchor>
-                <Anchor component={Link} to="/about" size="sm" c="dimmed">About</Anchor>
-                <Anchor component={Link} to="/jobs" size="sm" c="dimmed">Jobs</Anchor>
-                <Text size="xs" c="dimmed" mt="md" ta="center">Contact</Text>
-              </Stack>
-            </Stack>
-
-            <Stack gap="md" align="center">
-              <Text fw={700}>Support</Text>
-              <Stack gap="xs" align="center">
-                <Anchor component={Link} to="/help" size="sm" c="dimmed">Help Center</Anchor>
-                <Anchor component={Link} to="/terms" size="sm" c="dimmed">Terms of Service</Anchor>
-                <Anchor component={Link} to="/privacy" size="sm" c="dimmed">Privacy Policy</Anchor>
-                <Text size="xs" c="dimmed" mt="md" ta="center">
-                  © 2026 JobPortal Inc. All rights reserved.
-                </Text>
-              </Stack>
-            </Stack>
           </Group>
+
+          <Text
+            size="xs"
+            c="dimmed"
+            ta="center"
+            mt="xl"
+          >
+            © {new Date().getFullYear()} Logo Name. All rights reserved.
+          </Text>
         </Container>
       </Box>
     </AppShell.Footer>
   );
 }
-
-export default ClientSiteFooter;
