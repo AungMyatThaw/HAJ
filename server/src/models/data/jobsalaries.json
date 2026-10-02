@@ -253,74 +253,26 @@
   },
   {
     "jobPostId": 46,
-    "salaryMin": 0,
-    "salaryMax": 0,
-    "salaryType": "Monthly"
-  },
-  {
-    "jobPostId": 47,
-    "salaryMin": 450,
-    "salaryMax": 500,
+    "salaryMin": 1000000,
+    "salaryMax": 1500000,
     "salaryType": "Negotiable"
   },
   {
+    "jobPostId": 47,
+    "salaryMin": 1000000,
+    "salaryMax": 1500000,
+    "salaryType": "Monthly"
+  },
+  {
     "jobPostId": 48,
-    "salaryMin": 750,
-    "salaryMax": 780,
+    "salaryMin": 1000000,
+    "salaryMax": 1500000,
     "salaryType": "Monthly"
   },
   {
     "jobPostId": 49,
-    "salaryMin": 650,
-    "salaryMax": 700,
-    "salaryType": "Yearly"
-  },
-  {
-    "jobPostId": 50,
-    "salaryMin": 2,
-    "salaryMax": 3,
-    "salaryType": "Monthly"
-  },
-  {
-    "jobPostId": 51,
-    "salaryMin": 0,
-    "salaryMax": 0,
-    "salaryType": "Negotiable"
-  },
-  {
-    "jobPostId": 52,
-    "salaryMin": 0,
-    "salaryMax": 0,
-    "salaryType": "Negotiable"
-  },
-  {
-    "jobPostId": 53,
-    "salaryMin": 8000,
-    "salaryMax": 90000,
-    "salaryType": "Hourly"
-  },
-  {
-    "jobPostId": 54,
-    "salaryMin": 0,
-    "salaryMax": 0,
-    "salaryType": "Negotiable"
-  },
-  {
-    "jobPostId": 55,
-    "salaryMin": 9000,
-    "salaryMax": 10000,
-    "salaryType": "Monthly"
-  },
-  {
-    "jobPostId": 56,
-    "salaryMin": 9900,
-    "salaryMax": 500000,
-    "salaryType": "Yearly"
-  },
-  {
-    "jobPostId": 57,
     "salaryMin": 700,
-    "salaryMax": 800,
+    "salaryMax": 1000,
     "salaryType": "Monthly"
   }
 ]

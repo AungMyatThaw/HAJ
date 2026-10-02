@@ -7,7 +7,7 @@
   {
     "id": 2,
     "companyId": 1,
-    "name": "Frameworks & Librarie"
+    "name": "Frameworks & Libraries"
   },
   {
     "id": 3,
@@ -28,55 +28,5 @@
     "id": 7,
     "companyId": 1,
     "name": "Sales"
-  },
-  {
-    "id": 8,
-    "companyId": 1,
-    "name": "Zzz"
-  },
-  {
-    "id": 10,
-    "companyId": 1,
-    "name": "Aaa"
-  },
-  {
-    "id": 11,
-    "companyId": 1,
-    "name": "Dd"
-  },
-  {
-    "id": 13,
-    "companyId": 16,
-    "name": "Plants"
-  },
-  {
-    "id": 14,
-    "companyId": 16,
-    "name": "Construction"
-  },
-  {
-    "id": 15,
-    "companyId": 10,
-    "name": "Construction"
-  },
-  {
-    "id": 16,
-    "companyId": 7,
-    "name": "Construction"
-  },
-  {
-    "id": 17,
-    "companyId": 7,
-    "name": "Cooking"
-  },
-  {
-    "id": 18,
-    "companyId": 15,
-    "name": "Building"
-  },
-  {
-    "id": 19,
-    "companyId": 15,
-    "name": "Bridge"
   }
 ]

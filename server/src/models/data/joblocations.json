@@ -169,50 +169,18 @@
   },
   {
     "jobPostId": 46,
-    "locationId": 61
+    "locationId": 2
   },
   {
     "jobPostId": 47,
-    "locationId": 63
+    "locationId": 2
   },
   {
     "jobPostId": 48,
-    "locationId": 63
+    "locationId": 2
   },
   {
     "jobPostId": 49,
-    "locationId": 63
-  },
-  {
-    "jobPostId": 50,
-    "locationId": 61
-  },
-  {
-    "jobPostId": 51,
-    "locationId": 66
-  },
-  {
-    "jobPostId": 52,
-    "locationId": 66
-  },
-  {
-    "jobPostId": 53,
-    "locationId": 66
-  },
-  {
-    "jobPostId": 54,
-    "locationId": 63
-  },
-  {
-    "jobPostId": 55,
-    "locationId": 63
-  },
-  {
-    "jobPostId": 56,
-    "locationId": 63
-  },
-  {
-    "jobPostId": 57,
-    "locationId": 74
+    "locationId": 49
   }
 ]

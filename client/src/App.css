@@ -676,3 +676,78 @@ table tbody tr:hover,
 table tr:hover {
   background-color: transparent !important;
 }
+
+/* Red outline delete button that fills red on hover with white icon */
+.delete-outline-btn {
+  border: 1px solid #ef4444 !important;
+  color: #ef4444 !important;
+  background-color: transparent !important;
+  transition: all 150ms ease !important;
+}
+
+.delete-outline-btn:hover {
+  background-color: #ef4444 !important;
+  color: #ffffff !important;
+  border-color: #ef4444 !important;
+}
+
+.delete-outline-btn svg {
+  color: inherit !important;
+  stroke: currentColor !important;
+  transition: all 150ms ease !important;
+}
+
+html, body {
+  background-color: #f8fafc !important;
+  min-height: 100vh;
+}
+
+/* -------------------------------------------------------
+   Error-state focus: when a Mantine input wrapper has
+   the [data-error] attribute, make the focus ring red
+   instead of the default green/primary colour.
+------------------------------------------------------- */
+
+/* TextInput / NumberInput / PasswordInput / Textarea wrapper */
+.mantine-TextInput-wrapper:has([data-error]) .mantine-Input-input:focus,
+.mantine-TextInput-wrapper:has([data-error]) .mantine-Input-input:focus-within,
+.mantine-NumberInput-wrapper:has([data-error]) .mantine-Input-input:focus,
+.mantine-NumberInput-wrapper:has([data-error]) .mantine-Input-input:focus-within {
+  border-color: #fa5252 !important;
+  outline: none !important;
+}
+
+/* Input itself when data-error is set and focused */
+.mantine-Input-input[data-error]:focus,
+.mantine-Input-input[data-error]:focus-visible {
+  border-color: #fa5252 !important;
+  box-shadow: 0 0 0 2px rgba(250, 82, 82, 0.2) !important;
+  outline: none !important;
+}
+
+/* Select / Combobox wrapper focus ring override */
+.mantine-Select-root[data-error] .mantine-Input-input:focus,
+.mantine-Select-root[data-error] .mantine-Input-input:focus-within {
+  border-color: #fa5252 !important;
+  box-shadow: 0 0 0 2px rgba(250, 82, 82, 0.2) !important;
+  outline: none !important;
+}
+
+/* DateInput / DatePickerInput */
+.mantine-DateInput-root[data-error] .mantine-Input-input:focus,
+.mantine-DatePickerInput-root[data-error] .mantine-Input-input:focus {
+  border-color: #fa5252 !important;
+  box-shadow: 0 0 0 2px rgba(250, 82, 82, 0.2) !important;
+  outline: none !important;
+}
+
+/* Fallback: any Mantine input with data-error that receives focus */
+[data-error] .mantine-Input-input:focus,
+[data-error] .mantine-Input-input:focus-visible,
+[data-error]:focus,
+[data-error]:focus-visible {
+  --mantine-color-primary: #fa5252;
+  border-color: #fa5252 !important;
+  box-shadow: 0 0 0 2px rgba(250, 82, 82, 0.2) !important;
+  outline: none !important;
+}

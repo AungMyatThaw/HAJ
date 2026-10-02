@@ -285,7 +285,8 @@
     "jobGroup": "Engineering (Technical)",
     "startDate": "2026-08-11",
     "endDate": "2026-08-29",
-    "createdAt": "2026-09-11T07:17:26.640Z"
+    "createdAt": "2026-09-11T07:17:26.640Z",
+    "location": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ"
   },
   {
     "id": 33,
@@ -384,7 +385,7 @@
     "companyId": 1,
     "jobGroup": "Software & Engineering",
     "startDate": "2026-09-23",
-    "endDate": "2026-10-07",
+    "endDate": "2026-10-09",
     "createdAt": "2026-09-23T03:19:43.748Z",
     "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ"
   },
@@ -408,143 +409,45 @@
   },
   {
     "id": 46,
-    "images": [
-      "/uploads/companies/16/company-image-1789975565291-307451139.jpg",
-      "/uploads/companies/16/company-image-1789976399836-197653124.jpg",
-      "/uploads/companies/16/company-image-1790237982789-480132770.jpg",
-      "/uploads/companies/16/company-image-1790237992984-542106431.jpg",
-      "/uploads/companies/16/company-image-1790237989874-42684752.jpg",
-      "/uploads/companies/16/company-image-1790237985461-840022551.jpg"
-    ],
-    "companyId": 16,
-    "jobGroup": "Construction",
+    "images": [],
+    "companyId": 1,
+    "jobGroup": "Information Technology (IT)",
     "startDate": "2026-09-29",
-    "endDate": "2026-09-30",
-    "createdAt": "2026-09-29T09:55:13.233Z",
-    "location": "Branch 2, No.86, Near Myaynigone Citymart, 3A Shin Saw Pu, Yangon, Myanmar (Burma)",
-    "updatedAt": "2026-09-29T10:15:46.188Z"
+    "endDate": "2026-10-31",
+    "createdAt": "2026-09-29T09:32:17.148Z",
+    "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+    "updatedAt": "2026-09-29T10:17:51.916Z"
   },
   {
     "id": 47,
     "images": [],
-    "companyId": 16,
-    "jobGroup": "Construction",
+    "companyId": 1,
+    "jobGroup": "Information Technology (IT)",
     "startDate": "2026-09-29",
-    "endDate": "2026-09-30",
-    "createdAt": "2026-09-29T10:16:44.002Z",
-    "location": "Branch 1, Mandalay",
-    "updatedAt": "2026-09-29T10:17:16.954Z"
+    "endDate": "2026-10-16",
+    "createdAt": "2026-09-29T09:33:35.820Z",
+    "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+    "updatedAt": "2026-09-30T08:19:11.948Z"
   },
   {
     "id": 48,
     "images": [],
-    "companyId": 16,
-    "jobGroup": "Accounting, Finance & Audit",
+    "companyId": 1,
+    "jobGroup": "Information Technology (IT)",
     "startDate": "2026-09-29",
-    "endDate": "2026-09-30",
-    "createdAt": "2026-09-29T10:18:12.351Z",
-    "location": "Branch 1, Mandalay",
-    "updatedAt": "2026-09-29T10:18:39.981Z"
+    "endDate": "2026-10-29",
+    "createdAt": "2026-09-29T10:14:05.780Z",
+    "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+    "updatedAt": "2026-10-01T06:42:48.390Z"
   },
   {
     "id": 49,
     "images": [],
-    "companyId": 16,
-    "jobGroup": "Administration & Office Support",
-    "startDate": "2026-09-29",
-    "endDate": "2026-09-30",
-    "createdAt": "2026-09-29T10:19:29.025Z",
-    "location": "Branch 1, Mandalay",
-    "updatedAt": "2026-09-29T10:20:46.546Z"
-  },
-  {
-    "id": 50,
-    "images": [],
-    "companyId": 16,
-    "jobGroup": "Banking & Insurance",
-    "startDate": "2026-09-30",
-    "endDate": "2026-10-01",
-    "createdAt": "2026-09-30T02:30:26.774Z"
-  },
-  {
-    "id": 51,
-    "images": [
-      "/uploads/companies/10/company-image-1790737140374-783785103.jpg",
-      "/uploads/companies/10/company-image-1790737144527-460796156.jpg"
-    ],
-    "companyId": 10,
-    "jobGroup": "Construction",
-    "startDate": "2026-09-30",
-    "endDate": "2026-10-01",
-    "createdAt": "2026-09-30T03:02:00.916Z"
-  },
-  {
-    "id": 52,
-    "images": [
-      "/uploads/companies/7/company-image-1790740031287-273629902.jpg"
-    ],
-    "companyId": 7,
-    "jobGroup": "Construction",
-    "startDate": "2026-09-30",
-    "endDate": "2026-10-01",
-    "createdAt": "2026-09-30T03:54:11.893Z"
-  },
-  {
-    "id": 53,
-    "images": [
-      "/uploads/companies/15/company-image-1790748143330-455760512.jpg",
-      "/uploads/companies/15/company-image-1790748147230-75355307.jpg"
-    ],
-    "companyId": 15,
-    "jobGroup": "Construction",
-    "startDate": "2026-09-30",
-    "endDate": "2026-10-01",
-    "createdAt": "2026-09-30T06:12:25.635Z",
-    "location": "Myay Nu Street, Yangon",
-    "updatedAt": "2026-10-02T03:35:59.862Z"
-  },
-  {
-    "id": 54,
-    "images": [
-      "/uploads/companies/15/company-image-1790748147230-75355307.jpg"
-    ],
-    "companyId": 15,
-    "jobGroup": "Information Technology (IT)",
-    "startDate": "2026-09-30",
-    "endDate": "2026-10-10",
-    "createdAt": "2026-09-30T06:52:53.144Z"
-  },
-  {
-    "id": 55,
-    "images": [],
-    "companyId": 15,
-    "jobGroup": "Accounting, Finance & Audit",
-    "startDate": "2026-10-01",
-    "endDate": "2026-10-16",
-    "createdAt": "2026-10-01T02:52:10.093Z",
-    "location": "Branch 1, Mandalay",
-    "updatedAt": "2026-10-02T03:16:07.554Z"
-  },
-  {
-    "id": 56,
-    "images": [],
-    "companyId": 15,
-    "jobGroup": "Architecture & Design",
-    "startDate": "2026-10-01",
-    "endDate": "2026-10-23",
-    "createdAt": "2026-10-01T09:04:42.190Z",
-    "location": "Branch 1, Mandalay",
-    "updatedAt": "2026-10-02T03:16:28.724Z"
-  },
-  {
-    "id": 57,
-    "images": [],
     "companyId": 15,
     "jobGroup": "Administration & Office Support",
-    "startDate": "2026-10-01",
-    "endDate": "2026-10-09",
-    "createdAt": "2026-10-01T09:32:44.137Z",
-    "location": "日本、〒060-0016 北海道札幌市中央区北１６条西１６丁目１−１",
-    "updatedAt": "2026-10-02T03:17:00.569Z"
+    "location": "mandalay",
+    "startDate": "2026-10-02",
+    "endDate": "2026-10-29",
+    "createdAt": "2026-10-02T04:11:50.973Z"
   }
 ]

@@ -131,67 +131,7 @@
   },
   {
     "id": 28,
-    "skillCategoryId": 10,
-    "name": "asd"
-  },
-  {
-    "id": 29,
-    "skillCategoryId": 13,
-    "name": "apple"
-  },
-  {
-    "id": 30,
-    "skillCategoryId": 14,
-    "name": "building design"
-  },
-  {
-    "id": 31,
-    "skillCategoryId": 14,
-    "name": "mechanical"
-  },
-  {
-    "id": 32,
-    "skillCategoryId": 15,
-    "name": "building design"
-  },
-  {
-    "id": 33,
-    "skillCategoryId": 15,
-    "name": "architecture"
-  },
-  {
-    "id": 34,
-    "skillCategoryId": 16,
-    "name": "building design"
-  },
-  {
-    "id": 35,
-    "skillCategoryId": 16,
-    "name": "architecture"
-  },
-  {
-    "id": 36,
-    "skillCategoryId": 17,
-    "name": "cleaning"
-  },
-  {
-    "id": 37,
-    "skillCategoryId": 19,
-    "name": "site measurement"
-  },
-  {
-    "id": 38,
-    "skillCategoryId": 19,
-    "name": "water flow"
-  },
-  {
-    "id": 39,
-    "skillCategoryId": 18,
-    "name": "design"
-  },
-  {
-    "id": 40,
-    "skillCategoryId": 18,
-    "name": "architecture"
+    "skillCategoryId": 2,
+    "name": "ss"
   }
 ]

@@ -32,6 +32,9 @@ import {
   IconCalendar,
   IconCategory,
   IconBriefcase,
+  IconArrowUp,
+  IconArrowDown,
+  IconArrowsSort,
 } from "@tabler/icons-react";
 import { getJobOverview, updateJobStatus, deleteJobPost, type AdminJobOverviewItem } from "../services/jobService";
 import { getCurrentAdmin } from "../utils/auth";
@@ -91,7 +94,12 @@ export default function JobPostManagementPage() {
   const [deleting, setDeleting] = useState(false);
   const [cvDownloaded, setCvDownloaded] = useState(false);
 
-  // ── End Date edit modal (Job) ──────────────────────────
+  // ── Date edit modal (Job) ──────────────────────────
+  const [startDateModalJob, setStartDateModalJob] = useState<AdminJobOverviewItem | null>(null);
+  const [selectedStartDate, setSelectedStartDate] = useState("");
+  const [savingStartDate, setSavingStartDate] = useState(false);
+  const [startDateError, setStartDateError] = useState<string | null>(null);
+
   const [endDateModalJob, setEndDateModalJob] = useState<AdminJobOverviewItem | null>(null);
   const [selectedEndDate, setSelectedEndDate] = useState("");
   const [savingEndDate, setSavingEndDate] = useState(false);
@@ -176,6 +184,21 @@ export default function JobPostManagementPage() {
     return combined.sort().map((g) => ({ value: g, label: g }));
   }, [availableJobGroups, jobPosts]);
 
+  // ── Table Sorting State (default: startDate desc, tie-breaker: latest id first) ───
+  type SortField = "startDate" | "endDate" | "title";
+  type SortOrder = "asc" | "desc";
+  const [sortField, setSortField] = useState<SortField>("startDate");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortField(field);
+      setSortOrder(field === "title" ? "asc" : "desc");
+    }
+  };
+
   // ── Filtered job rows ─────────────────────────────────
   const filteredJobs = useMemo(() => {
     return jobPosts.filter((job) => {
@@ -194,18 +217,53 @@ export default function JobPostManagementPage() {
     });
   }, [jobPosts, filterGroup, filterSearch, filterStartDate, filterEndDate, filterStatus]);
 
+  // ── Sorted job rows with tie-breaker (latest job post on top if dates are equal) ──
+  const sortedJobs = useMemo(() => {
+    const list = [...filteredJobs];
+    return list.sort((a, b) => {
+      let comparison = 0;
+
+      if (sortField === "startDate") {
+        const dateA = a.startDate || "";
+        const dateB = b.startDate || "";
+        if (dateA !== dateB) {
+          comparison = dateA.localeCompare(dateB);
+        }
+      } else if (sortField === "endDate") {
+        const dateA = a.endDate || "";
+        const dateB = b.endDate || "";
+        if (dateA !== dateB) {
+          comparison = dateA.localeCompare(dateB);
+        }
+      } else if (sortField === "title") {
+        const titleA = a.title || "";
+        const titleB = b.title || "";
+        comparison = titleA.localeCompare(titleB, undefined, { sensitivity: "base" });
+      }
+
+      // If comparison is non-zero, apply asc or desc
+      if (comparison !== 0) {
+        return sortOrder === "asc" ? comparison : -comparison;
+      }
+
+      // Tie-breaker: "if start date is eqaul. latest job post must show at top."
+      // Higher id represents the latest created job post
+      return b.id - a.id;
+    });
+  }, [filteredJobs, sortField, sortOrder]);
+
   const pageSizeNum = Number(pageSize);
-  const totalPages = Math.max(1, Math.ceil(filteredJobs.length / pageSizeNum));
+  const totalPages = Math.max(1, Math.ceil(sortedJobs.length / pageSizeNum));
   const paginatedJobs = useMemo(() => {
     const start = (page - 1) * pageSizeNum;
-    return filteredJobs.slice(start, start + pageSizeNum);
-  }, [filteredJobs, page, pageSizeNum]);
+    return sortedJobs.slice(start, start + pageSizeNum);
+  }, [sortedJobs, page, pageSizeNum]);
 
   const pageNumbers = useMemo(() => getPaginationRange(page, totalPages), [page, totalPages]);
 
   useEffect(() => {
     setPage(1);
-  }, [filterGroup, filterSearch, filterStartDate, filterEndDate, filterStatus, pageSize]);
+  }, [filterGroup, filterSearch, filterStartDate, filterEndDate, filterStatus, pageSize, sortField, sortOrder]);
 
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
@@ -227,6 +285,59 @@ export default function JobPostManagementPage() {
     setFilterStartDate("");
     setFilterEndDate("");
     setFilterStatus(null);
+    setSortField("startDate");
+    setSortOrder("desc");
+  };
+
+  // ── Start Date Click & Edit Modal Handlers ───────────────
+  const handleOpenStartDateModal = (job: AdminJobOverviewItem) => {
+    if (!job.isActive) return;
+    setStartDateModalJob(job);
+    setSelectedStartDate(job.startDate || "");
+    if (job.endDate && job.startDate && job.startDate > job.endDate) {
+      setStartDateError(`Start date cannot be later than end date (${job.endDate.replace(/-/g, "/")}).`);
+    } else {
+      setStartDateError(null);
+    }
+  };
+
+  const handleSaveStartDate = async () => {
+    if (!startDateModalJob || !selectedStartDate) return;
+    if (startDateModalJob.endDate && selectedStartDate > startDateModalJob.endDate) {
+      setStartDateError(`Start date cannot be later than end date (${startDateModalJob.endDate.replace(/-/g, "/")}).`);
+      return;
+    }
+    setSavingStartDate(true);
+    try {
+      const result = await updateJobStatus(
+        startDateModalJob.id,
+        startDateModalJob.isActive,
+        selectedStartDate,
+        undefined
+      );
+      setJobPosts((prev) =>
+        prev.map((jp) =>
+          jp.id === startDateModalJob.id
+            ? { ...jp, startDate: result.startDate || selectedStartDate }
+            : jp
+        )
+      );
+      try {
+        sessionStorage.removeItem(`admin_job_edit_draft_${startDateModalJob.id}`);
+        localStorage.setItem(
+          "job_date_updated",
+          JSON.stringify({ id: startDateModalJob.id, startDate: result.startDate || selectedStartDate, timestamp: Date.now() })
+        );
+      } catch {}
+      setStartDateModalJob(null);
+      setSelectedStartDate("");
+      setStartDateError(null);
+    } catch (err: any) {
+      console.error("Failed to update start date:", err);
+      setStartDateError(err.message || "Failed to update start date.");
+    } finally {
+      setSavingStartDate(false);
+    }
   };
 
   // ── End Date Click & Edit Modal Handlers ───────────────
@@ -270,6 +381,13 @@ export default function JobPostManagementPage() {
             : jp
         )
       );
+      try {
+        sessionStorage.removeItem(`admin_job_edit_draft_${endDateModalJob.id}`);
+        localStorage.setItem(
+          "job_date_updated",
+          JSON.stringify({ id: endDateModalJob.id, endDate: result.endDate || selectedEndDate, timestamp: Date.now() })
+        );
+      } catch {}
       setEndDateModalJob(null);
       setSelectedEndDate("");
       setEndDateError(null);
@@ -450,21 +568,60 @@ export default function JobPostManagementPage() {
             <Table withTableBorder withColumnBorders style={{ backgroundColor: "#FFFFFF" }}>
               <Table.Thead style={{ backgroundColor: "#16A34A" }}>
                 <Table.Tr>
-                  {["#", "Job Groups", "Job Posts", "Start Date", "End Date", "Application Management", "Applicants", "Action"].map((h) => (
-                    <Table.Th
-                      key={h}
-                      style={{
-                        padding: "12px 14px",
-                        fontWeight: 700,
-                        fontSize: "0.875rem",
-                        color: "#FFFFFF",
-                        borderRight: "1px solid rgba(255,255,255,0.2)",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {h}
-                    </Table.Th>
-                  ))}
+                  {[
+                    { id: "idx", label: "#" },
+                    { id: "group", label: "Job Groups" },
+                    { id: "title", label: "Job Posts", sortable: true, field: "title" as SortField },
+                    { id: "startDate", label: "Start Date", sortable: true, field: "startDate" as SortField },
+                    { id: "endDate", label: "End Date", sortable: true, field: "endDate" as SortField },
+                    { id: "status", label: "Application Management" },
+                    { id: "applicants", label: "Applicants" },
+                    { id: "action", label: "Action" },
+                  ].map((col) => {
+                    const isSorted = col.sortable && col.field === sortField;
+                    return (
+                      <Table.Th
+                        key={col.id}
+                        onClick={col.sortable && col.field ? () => handleSort(col.field) : undefined}
+                        style={{
+                          padding: "12px 14px",
+                          fontWeight: 700,
+                          fontSize: "0.875rem",
+                          color: "#FFFFFF",
+                          borderRight: "1px solid rgba(255,255,255,0.2)",
+                          whiteSpace: "nowrap",
+                          cursor: col.sortable ? "pointer" : "default",
+                          userSelect: col.sortable ? "none" : "auto",
+                        }}
+                        title={
+                          col.sortable
+                            ? isSorted
+                              ? `Sorted ${sortOrder === "asc" ? "ascending (click for descending)" : "descending (click for ascending)"}`
+                              : `Click to sort by ${col.label}`
+                            : undefined
+                        }
+                      >
+                        {col.sortable ? (
+                          <Group gap={6} align="center" wrap="nowrap" style={{ display: "inline-flex" }}>
+                            <span>{col.label}</span>
+                            <Box style={{ display: "inline-flex", alignItems: "center" }}>
+                              {isSorted ? (
+                                sortOrder === "asc" ? (
+                                  <IconArrowUp size={15} stroke={2.5} color="#FFFFFF" />
+                                ) : (
+                                  <IconArrowDown size={15} stroke={2.5} color="#FFFFFF" />
+                                )
+                              ) : (
+                                <IconArrowsSort size={15} stroke={1.8} style={{ opacity: 0.65, color: "#FFFFFF" }} />
+                              )}
+                            </Box>
+                          </Group>
+                        ) : (
+                          col.label
+                        )}
+                      </Table.Th>
+                    );
+                  })}
                 </Table.Tr>
               </Table.Thead>
 
@@ -486,8 +643,34 @@ export default function JobPostManagementPage() {
                       <Table.Td style={{ padding: "11px 14px", fontWeight: 600, color: "#1E293B" }}>
                         {job.title}
                       </Table.Td>
-                      <Table.Td style={{ padding: "11px 14px", color: "#374151" }}>
-                        {job.startDate ? job.startDate.replace(/-/g, "/") : "—"}
+                      <Table.Td style={{ padding: "11px 14px" }}>
+                        {job.isActive ? (
+                          <UnstyledButton
+                            onClick={() => handleOpenStartDateModal(job)}
+                            style={{
+                              cursor: "pointer",
+                              color: "#16A34A",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 6,
+                            }}
+                            title="Click to edit start date"
+                          >
+                            <Text component="span" size="sm" fw={600} style={{ textDecoration: "underline" }}>
+                              {job.startDate ? job.startDate.replace(/-/g, "/") : "—"}
+                            </Text>
+                            <IconCalendar size={14} color="#16A34A" />
+                          </UnstyledButton>
+                        ) : (
+                          <Text
+                            size="sm"
+                            c="dimmed"
+                            style={{ cursor: "not-allowed", display: "inline-flex", alignItems: "center" }}
+                            title="Cannot edit start date of inactive job post"
+                          >
+                            {job.startDate ? job.startDate.replace(/-/g, "/") : "—"}
+                          </Text>
+                        )}
                       </Table.Td>
                       <Table.Td style={{ padding: "11px 14px" }}>
                         {job.isActive ? (
@@ -713,6 +896,96 @@ export default function JobPostManagementPage() {
           )}
         </Paper>
       </Container>
+
+      {/* ─────────────────────────────────────────────────── */}
+      {/* EDIT START DATE MODAL                               */}
+      {/* ─────────────────────────────────────────────────── */}
+      <Modal
+        opened={!!startDateModalJob}
+        onClose={() => {
+          setStartDateModalJob(null);
+          setSelectedStartDate("");
+          setStartDateError(null);
+        }}
+        title={<Text fw={700} size="md">Update Job Start Date</Text>}
+        centered
+        radius="md"
+        size="md"
+      >
+        {startDateModalJob && (
+          <Stack gap="md">
+            <Box>
+              <Text fw={700} size="md" c="#16A34A" mb={4}>
+                {startDateModalJob.title}
+              </Text>
+              <Text size="sm" c="dimmed">
+                Set a new start date for this active job posting.
+              </Text>
+            </Box>
+
+            <Paper p="sm" withBorder bg="#F8FAFC" radius="sm">
+              <Group justify="space-between">
+                <Text size="xs" fw={600} c="dimmed">
+                  Current Start Date: <strong style={{ color: "#1E293B" }}>{startDateModalJob.startDate ? startDateModalJob.startDate.replace(/-/g, "/") : "N/A"}</strong>
+                </Text>
+                <Text size="xs" fw={600} c="dimmed">
+                  End Date: <strong style={{ color: "#1E293B" }}>{startDateModalJob.endDate ? startDateModalJob.endDate.replace(/-/g, "/") : "N/A"}</strong>
+                </Text>
+              </Group>
+            </Paper>
+
+            <Box>
+              <Text size="sm" fw={600} c="#1E293B" mb={4}>
+                Choose New Start Date:
+              </Text>
+              <DateFilterInput
+                placeholder="Choose Start Date (YY/MM/DD)"
+                value={selectedStartDate}
+                max={startDateModalJob.endDate || undefined}
+                onChange={(val) => {
+                  setSelectedStartDate(val);
+                  if (startDateModalJob.endDate && val && val > startDateModalJob.endDate) {
+                    setStartDateError(`Start date cannot be later than end date (${startDateModalJob.endDate.replace(/-/g, "/")}).`);
+                  } else {
+                    setStartDateError(null);
+                  }
+                }}
+                minWidth="100%"
+              />
+            </Box>
+
+            {startDateError && (
+              <Alert icon={<IconAlertCircle size={16} />} color="red" radius="md">
+                {startDateError}
+              </Alert>
+            )}
+
+            <Group justify="flex-end" mt="md">
+              <Button
+                variant="default"
+                onClick={() => {
+                  setStartDateModalJob(null);
+                  setSelectedStartDate("");
+                  setStartDateError(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                color="green"
+                loading={savingStartDate}
+                disabled={
+                  !selectedStartDate ||
+                  (!!startDateModalJob.endDate && selectedStartDate > startDateModalJob.endDate)
+                }
+                onClick={handleSaveStartDate}
+              >
+                Save Start Date
+              </Button>
+            </Group>
+          </Stack>
+        )}
+      </Modal>
 
       {/* ─────────────────────────────────────────────────── */}
       {/* EDIT END DATE MODAL                                 */}

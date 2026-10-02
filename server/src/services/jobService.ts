@@ -180,18 +180,22 @@ export async function updateJob(
     }
   }
 
-  // 1. Title & description live in jobproperties too
+  // 1. Title, description & requirements live in jobproperties too
   if (data.title !== undefined) upsertProperty("title", data.title);
   if (data.description !== undefined)
     upsertProperty("description", data.description ?? "");
+  if ((data as any).requirements !== undefined)
+    upsertProperty("Requirement", (data as any).requirements ?? "");
 
-  // 2. Other sections (Requirements, Responsibilities, etc.)
+  // 2. Other sections (Responsibilities, etc.)
   if (data.properties) {
     const kept = jobproperties.filter(
       (p) =>
         p.jobPostId !== jobId ||
-        p.jobPropertyKey === "title" ||
-        p.jobPropertyKey === "description"
+        p.jobPropertyKey.toLowerCase() === "title" ||
+        p.jobPropertyKey.toLowerCase() === "description" ||
+        p.jobPropertyKey.toLowerCase() === "requirement" ||
+        p.jobPropertyKey.toLowerCase() === "requirements"
     );
     const incoming = data.properties.map((p) => ({
       ...p,
@@ -241,6 +245,12 @@ export async function updateJob(
   // 5. Location — store directly on the job, never mutate the shared branch row
   if (data.location !== undefined) {
     jp.location = data.location;
+  }
+  if (data.startDate !== undefined) {
+    jp.startDate = data.startDate;
+  }
+  if (data.endDate !== undefined) {
+    jp.endDate = data.endDate;
   }
   // 6. Company logo/phone (see caveat above)
   if (data.logo !== undefined || data.companyPhone !== undefined) {
@@ -476,6 +486,12 @@ export async function getJobById(id: string | number, includeInactive = false): 
   const descriptionRow = propertyRows.find(
     (p) => p.jobPropertyKey.toLowerCase() === 'description'
   );
+
+  const requirementsRow = propertyRows.find(
+    (p) =>
+      p.jobPropertyKey.toLowerCase() === 'requirement' ||
+      p.jobPropertyKey.toLowerCase() === 'requirements'
+  );
   // Added logo and companyPhone to the returned object
 
   return {
@@ -498,9 +514,14 @@ export async function getJobById(id: string | number, includeInactive = false): 
     endDate: jp.endDate ?? undefined,
     title: titleRow?.body ?? "(Untitled)",
     description: descriptionRow?.body ?? "",
+    requirements: requirementsRow?.body ?? "",
     images: jp.images ?? [],
     properties: propertyRows.filter(
-      (p) => p.jobPropertyKey.toLowerCase() !== "title" && p.jobPropertyKey.toLowerCase() !== "description"
+      (p) =>
+        p.jobPropertyKey.toLowerCase() !== "title" &&
+        p.jobPropertyKey.toLowerCase() !== "description" &&
+        p.jobPropertyKey.toLowerCase() !== "requirement" &&
+        p.jobPropertyKey.toLowerCase() !== "requirements"
     ),
   };
 }
@@ -589,6 +610,7 @@ export interface CreateJobPayload {
   salaryMax: number | null;
   salaryType: string;
   description: string;
+  requirements?: string;
   startDate: string;
   endDate: string;
   images: string[];
@@ -752,6 +774,14 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     jobPropertyKey: "description",
     body: data.description,
   });
+  if (data.requirements) {
+    jobproperties.push({
+      id: nextPropertyId(),
+      jobPostId: newJobId,
+      jobPropertyKey: "Requirement",
+      body: data.requirements,
+    });
+  }
   for (const section of data.properties) {
     jobproperties.push({
       id: nextPropertyId(),

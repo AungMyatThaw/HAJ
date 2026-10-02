@@ -1,28 +1,33 @@
 import { useEffect, useState, useMemo } from "react";
 import {
+  Box,
   Card,
   Text,
   Title,
   Stack,
   Group,
+  SimpleGrid,
+  Grid,
   Button,
   Paper,
   Container,
   TextInput,
-  Textarea,
   NumberInput,
   ActionIcon,
-  AppShell,
-  SegmentedControl,
   Select,
   Loader,
+  Menu,
 } from "@mantine/core";
-import { useNavigate } from "react-router-dom";
-import { IconTrash, IconPlus, IconPhoto } from "@tabler/icons-react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { IconTrash, IconPlus, IconPhoto, IconEye, IconArrowUp, IconArrowDown } from "@tabler/icons-react";
 import { useRequireAdmin, isChiefAdminUser } from "../utils/adminCheck";
 import { getJobGroups } from "../services/authService";
+import AdminSiteHeader from "../components/AdminSiteHeader";
 import CompanyImagePicker from "../components/CompanyImagePicker";
- 
+import RichTextarea from "../components/RichTextarea";
+import defaultSectionTitles from "../data/jobSectionTitles.json";
+import type { JobDetail } from "../types/job";
+
 interface SkillCategoryWithKeys {
   id: number;
   name: string;
@@ -61,6 +66,7 @@ interface JobFormValues {
   endDate: string;
   salaryType: string;
   description: string;
+  requirements: string;
 }
 
 interface JobFormErrors {
@@ -73,6 +79,7 @@ interface JobFormErrors {
   salaryMax?: string | null;
   salaryType?: string | null;
   description?: string | null;
+  requirements?: string | null;
   startDate?: string | null;
   endDate?: string | null;
 }
@@ -102,13 +109,17 @@ function validateJobForm(values: JobFormValues): JobFormErrors {
     if (
       values.salaryMin !== undefined &&
       values.salaryMax !== undefined &&
-      values.salaryMin > values.salaryMax
+      values.salaryMin >= values.salaryMax
     ) {
-      errors.salaryMax = "Maximum salary must be greater than or equal to minimum.";
+      errors.salaryMax = "Maximum salary must be greater than minimum salary.";
     }
   }
 
-  if (!values.description.trim()) errors.description = "Description is required.";
+  const cleanDesc = values.description.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+  if (!cleanDesc) errors.description = "Description is required.";
+
+  const cleanReq = values.requirements.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
+  if (!cleanReq) errors.requirements = "Job requirements are required.";
 
   const todayStr = new Date().toISOString().slice(0, 10);
 
@@ -127,6 +138,42 @@ function validateJobForm(values: JobFormValues): JobFormErrors {
   }
 
   return errors;
+}
+
+function scrollToFirstError(clientErrors: JobFormErrors) {
+  const FIELD_ORDER: (keyof JobFormErrors)[] = [
+    "title",
+    "company",
+    "location",
+    "type",
+    "jobGroup",
+    "salaryType",
+    "startDate",
+    "endDate",
+    "salaryMin",
+    "salaryMax",
+    "description",
+    "requirements",
+  ];
+
+  const firstErrorKey = FIELD_ORDER.find((key) => Boolean(clientErrors[key]));
+  if (!firstErrorKey) return;
+
+  setTimeout(() => {
+    const el = document.getElementById(`field-${firstErrorKey}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      const focusable =
+        el.tagName === "INPUT" || el.tagName === "TEXTAREA"
+          ? el
+          : el.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+              "input, textarea, [contenteditable='true']"
+            );
+      if (focusable) {
+        focusable.focus();
+      }
+    }
+  }, 100);
 }
 
 function AdminJobCreate() {
@@ -150,6 +197,7 @@ function AdminJobCreate() {
   const [salaryMax, setSalaryMax] = useState<number | undefined>();
   const [salaryType, setSalaryType] = useState("");
   const [description, setDescription] = useState("");
+  const [requirements, setRequirements] = useState("");
   const [startDate, setStartDate] = useState(todayStr);
   const [endDate, setEndDate] = useState("");
   const [properties, setProperties] = useState<PropertySection[]>([]);
@@ -169,12 +217,21 @@ function AdminJobCreate() {
   const [pickerOpened, setPickerOpened] = useState(false);
   const [dbJobGroups, setDbJobGroups] = useState<string[]>([]);
 
+  const [companyLogo, setCompanyLogo] = useState<string | null>(null);
+  const [companyPhone, setCompanyPhone] = useState<string | null>(null);
+  const [companyURL, setCompanyURL] = useState<string | null>(null);
+
+  const locationState = useLocation();
+
   useEffect(() => {
     if (!currentAdmin?.companyId) return;
     fetch(`http://localhost:5000/api/companies/${currentAdmin.companyId}`)
       .then((res) => res.json())
       .then((data: any) => {
         setCompanyName(data.name || "");
+        setCompanyLogo(data.logo || null);
+        setCompanyPhone(data.phoneNumber || data.companyPhone || null);
+        setCompanyURL(data.companyURL || null);
         setCompanyImages(data.images || []);
         setCompanyLocations(data.locations || []);
       })
@@ -217,10 +274,10 @@ function AdminJobCreate() {
       .catch((err) => console.log(err));
   }, []);
 
-  const addProperty = () => {
+  const addProperty = (sectionTitle: string = "") => {
     setProperties((prev) => [
       ...prev,
-      { tempId: `p-${Date.now()}`, jobPropertyKey: "", body: "" },
+      { tempId: `p-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, jobPropertyKey: sectionTitle, body: "" },
     ]);
   };
 
@@ -237,9 +294,17 @@ function AdminJobCreate() {
   // --- Grouped skill section helpers ---
 
   const addCategorySection = (skillCategoryId: number) => {
+    const cat = skillCategories.find((c) => c.id === skillCategoryId);
+    const firstKeyId = cat?.keys[0]?.id ?? null;
     setSections((prev) => [
       ...prev,
-      { tempId: `sec-${Date.now()}`, skillCategoryId, skills: [] },
+      {
+        tempId: `sec-${Date.now()}`,
+        skillCategoryId,
+        skills: firstKeyId
+          ? [{ tempId: `sk-${Date.now()}`, skillKeyId: firstKeyId, importanceLevel: "Required" }]
+          : [],
+      },
     ]);
   };
 
@@ -249,21 +314,31 @@ function AdminJobCreate() {
 
   const addSkillRow = (sectionTempId: string) => {
     setSections((prev) =>
-      prev.map((s) =>
-        s.tempId === sectionTempId
-          ? {
-              ...s,
-              skills: [
-                ...s.skills,
-                { tempId: `sk-${Date.now()}`, skillKeyId: null, importanceLevel: "" },
-              ],
-            }
-          : s
-      )
+      prev.map((s) => {
+        if (s.tempId !== sectionTempId) return s;
+        const cat = skillCategories.find((c) => c.id === s.skillCategoryId);
+        const usedKeyIds = s.skills.map((sk) => sk.skillKeyId);
+        const nextKey = cat?.keys.find((k) => !usedKeyIds.includes(k.id));
+        return {
+          ...s,
+          skills: [
+            ...s.skills,
+            {
+              tempId: `sk-${Date.now()}`,
+              skillKeyId: nextKey?.id ?? null,
+              importanceLevel: "Required",
+            },
+          ],
+        };
+      })
     );
   };
 
-  const updateSkillRow = (sectionTempId: string, skillTempId: string, patch: Partial<SkillRow>) => {
+  const updateSkillRow = (
+    sectionTempId: string,
+    skillTempId: string,
+    patch: Partial<SkillRow>
+  ) => {
     setSections((prev) =>
       prev.map((s) =>
         s.tempId === sectionTempId
@@ -294,6 +369,12 @@ function AdminJobCreate() {
     return skillCategories.filter((c) => !usedIds.includes(c.id));
   }, [skillCategories, sections]);
 
+  // Section titles from JSON not yet added
+  const availableSectionTitles = useMemo(() => {
+    const existing = properties.map((p) => p.jobPropertyKey.trim().toLowerCase());
+    return (defaultSectionTitles as string[]).filter((t) => !existing.includes(t.toLowerCase()));
+  }, [properties]);
+
   const companyJobGroups = useMemo(() => {
     const set = new Set<string>();
     dbJobGroups.forEach((g) => set.add(g));
@@ -303,6 +384,170 @@ function AdminJobCreate() {
     }
     return all;
   }, [dbJobGroups, currentAdmin, isChief]);
+
+  // Rehydrate draft if returning from preview
+  useEffect(() => {
+    try {
+      const draft =
+        (locationState.state as any)?.draft ||
+        JSON.parse(sessionStorage.getItem("admin_job_create_draft") || "null");
+
+      if (draft) {
+        if (draft.title !== undefined) setTitle(draft.title);
+        if (draft.location !== undefined) setLocation(draft.location);
+        if (draft.type !== undefined) setType(draft.type);
+        if (draft.jobGroup !== undefined) setJobGroup(draft.jobGroup);
+        if (draft.salaryMin !== undefined) setSalaryMin(draft.salaryMin);
+        if (draft.salaryMax !== undefined) setSalaryMax(draft.salaryMax);
+        if (draft.salaryType !== undefined) setSalaryType(draft.salaryType);
+        if (draft.startDate !== undefined) setStartDate(draft.startDate);
+        if (draft.endDate !== undefined) setEndDate(draft.endDate);
+        if (draft.description !== undefined) setDescription(draft.description);
+        if (draft.requirements !== undefined) setRequirements(draft.requirements);
+        if (draft.selectedImages !== undefined) setSelectedImages(draft.selectedImages);
+        if (draft.properties !== undefined) setProperties(draft.properties);
+        if (draft.sections !== undefined) setSections(draft.sections);
+      }
+    } catch {}
+  }, []);
+
+  const handlePreview = () => {
+    const clientErrors = validateJobForm({
+      title,
+      company: companyName,
+      location,
+      type,
+      jobGroup,
+      salaryMin,
+      salaryMax,
+      salaryType,
+      description,
+      requirements,
+      startDate,
+      endDate,
+    });
+
+    if (Object.keys(clientErrors).length > 0) {
+      setErrors(clientErrors);
+      scrollToFirstError(clientErrors);
+      return;
+    }
+
+    setErrors({});
+
+    const flattenedSkills = sections.flatMap((section) =>
+      section.skills
+        .filter((sk) => sk.skillKeyId !== null && sk.importanceLevel)
+        .map((sk) => ({
+          skillCategoryId: section.skillCategoryId,
+          skillKeyId: sk.skillKeyId,
+          importanceLevel: sk.importanceLevel,
+        }))
+    );
+
+    const draftPayload = {
+      title,
+      company: companyName,
+      location,
+      type,
+      jobGroup,
+      startDate,
+      endDate,
+      salaryMin: salaryType === "Negotiable" ? null : (salaryMin ?? null),
+      salaryMax: salaryType === "Negotiable" ? null : (salaryMax ?? null),
+      salaryType,
+      description,
+      requirements,
+      images: selectedImages,
+      properties: properties.map((p) => ({
+        jobPropertyKey: p.jobPropertyKey,
+        body: p.body,
+      })),
+      skills: flattenedSkills,
+    };
+
+    const skillsByCategory = sections
+      .map((sec) => {
+        const cat = skillCategories.find((c) => c.id === sec.skillCategoryId);
+        const catName = cat?.name || "Required Skills";
+        const required: string[] = [];
+        const preferred: string[] = [];
+        sec.skills.forEach((sk) => {
+          if (!sk.skillKeyId) return;
+          const key = cat?.keys.find((k) => k.id === sk.skillKeyId);
+          if (!key) return;
+          if (sk.importanceLevel?.toLowerCase() === "preferred") {
+            preferred.push(key.name);
+          } else {
+            required.push(key.name);
+          }
+        });
+        return { category: catName, required, preferred };
+      })
+      .filter((item) => item.required.length > 0 || item.preferred.length > 0);
+
+    const previewJob: JobDetail = {
+      id: -1,
+      title,
+      description,
+      requirements,
+      company: companyName,
+      logo: companyLogo || null,
+      companyPhone: companyPhone || null,
+      companyURL: companyURL || null,
+      location,
+      jobGroup,
+      salaryMin: salaryType === "Negotiable" ? null : (salaryMin ?? null),
+      salaryMax: salaryType === "Negotiable" ? null : (salaryMax ?? null),
+      salaryType,
+      type,
+      startDate,
+      endDate,
+      images: selectedImages,
+      properties: properties.map((p, idx) => ({
+        id: idx + 1,
+        jobPostId: -1,
+        jobPropertyKey: p.jobPropertyKey,
+        body: p.body,
+      })),
+      skillsByCategory,
+      skillCategories: skillCategories.map((c) => c.name),
+      createdAt: new Date().toISOString(),
+    };
+
+    try {
+      sessionStorage.setItem("job_preview_data", JSON.stringify(previewJob));
+      sessionStorage.setItem(
+        "admin_job_create_draft",
+        JSON.stringify({
+          title,
+          company: companyName,
+          location,
+          type,
+          jobGroup,
+          salaryMin,
+          salaryMax,
+          salaryType,
+          startDate,
+          endDate,
+          description,
+          requirements,
+          selectedImages,
+          properties,
+          sections,
+        })
+      );
+    } catch {}
+
+    navigate("/jobs/preview", {
+      state: {
+        previewJob,
+        returnUrl: "/admin/jobs/new",
+        isEdit: false,
+        draftPayload,
+      },
+    });
+  };
 
   const handleSave = async () => {
     const clientErrors = validateJobForm({
@@ -315,12 +560,14 @@ function AdminJobCreate() {
       salaryMax,
       salaryType,
       description,
+      requirements,
       startDate,
       endDate,
     });
 
     if (Object.keys(clientErrors).length > 0) {
       setErrors(clientErrors);
+      scrollToFirstError(clientErrors);
       return;
     }
 
@@ -351,6 +598,7 @@ function AdminJobCreate() {
         salaryMax: salaryType === "Negotiable" ? null : (salaryMax ?? null),
         salaryType,
         description,
+        requirements,
         images: selectedImages,
         properties: properties.map((p) => ({
           jobPropertyKey: p.jobPropertyKey,
@@ -366,6 +614,10 @@ function AdminJobCreate() {
       });
 
       if (!res.ok) throw new Error("Create failed");
+      try {
+        sessionStorage.removeItem("admin_job_create_draft");
+        sessionStorage.removeItem("job_preview_data");
+      } catch {}
       navigate("/dashboard");
     } catch (err) {
       console.log(err);
@@ -374,32 +626,52 @@ function AdminJobCreate() {
     }
   };
 
-  return (
-    <AppShell header={{ height: 70 }} padding="md">
-      <AppShell.Header withBorder>
-        <Container size="lg" h="100%">
-          <Group h="100%" justify="space-between">
-            <Text fw={800} size="xl">
-              Post New Job
-            </Text>
-            <Group>
-              <Button variant="subtle" onClick={() => navigate("/dashboard")}>
-                Cancel
-              </Button>
-              <Button color="green" loading={saving} onClick={handleSave}>
-                Publish Job
-              </Button>
-            </Group>
-          </Group>
-        </Container>
-      </AppShell.Header>
+  const handleCancel = () => {
+    setTitle("");
+    setCompany("");
+    setLocation("");
+    setType("");
+    setJobGroup("");
+    setSalaryMin(undefined);
+    setSalaryMax(undefined);
+    setSalaryType("");
+    setDescription("");
+    setRequirements("");
+    setStartDate(todayStr);
+    setEndDate("");
+    setProperties([]);
+    setSections([]);
+    setSelectedImages([]);
+    setErrors({});
+    try {
+      sessionStorage.removeItem("admin_job_create_draft");
+      sessionStorage.removeItem("job_preview_data");
+    } catch {}
+    navigate("/dashboard");
+  };
 
-      <AppShell.Main bg="gray.0">
-        <Container size="lg" py="xl">
-          <Paper shadow="sm" radius="md" withBorder p="lg">
+  return (
+    <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
+      {/* Navigation matching Admin Dashboard */}
+      <AdminSiteHeader />
+
+      <Container size="md" py={28} style={{ maxWidth: 840 }}>
+        <Title order={3} fw={700} c="#1E293B" mb={20} style={{ fontSize: "1.25rem" }}>
+          Post New Job
+        </Title>
+
+        <Stack gap="xl">
+          {/* Card 1: Basic Details */}
+          <Paper withBorder radius="md" p="xl" bg="#FFFFFF" style={{ borderColor: "#E2E8F0" }}>
+            <Text fw={700} size="lg" c="#1E293B" mb="lg">
+              Basic Details
+            </Text>
+
             <Stack gap="md">
               <TextInput
+                id="field-title"
                 label="Job Title"
+                placeholder="Senior Software Engineer"
                 value={title}
                 onChange={(e) => {
                   setTitle(e.currentTarget.value);
@@ -407,17 +679,28 @@ function AdminJobCreate() {
                 }}
                 error={errors.title}
                 required
+                radius="md"
               />
-              <TextInput label="Company" value={companyName || "Loading..."} disabled />
+
+              <TextInput
+                id="field-company"
+                label="Company"
+                value={companyName || "Loading..."}
+                disabled
+                radius="md"
+                styles={{ input: { backgroundColor: "#F8FAFC", color: "#64748B" } }}
+              />
+
               <Select
+                id="field-location"
                 label="Location"
                 placeholder="Select a branch location"
                 data={companyLocations.map((loc, index) => {
-                  const title = loc.title || `Branch ${index + 1}`;
+                  const bTitle = loc.title || `Branch ${index + 1}`;
                   const address = loc.displayAddress || loc.address || "No address specified";
                   return {
-                    value: `${title}, ${address}`,
-                    label: `${title} - ${address}`
+                    value: `${bTitle}, ${address}`,
+                    label: `${bTitle} - ${address}`,
                   };
                 })}
                 value={location || null}
@@ -428,36 +711,45 @@ function AdminJobCreate() {
                 error={errors.location}
                 searchable
                 required
-              />
-              <Select
-                label="Employment Type"
-                placeholder="Select type"
-                data={["Full-time", "Part-time", "Contract", "Internship", "Freelance"]}
-                value={type || null}
-                onChange={(val) => {
-                  setType(val ?? "");
-                  if (errors.type) setErrors({ ...errors, type: null });
-                }}
-                error={errors.type}
-                required
+                radius="md"
               />
 
-              <Select
-                label="Job Group"
-                placeholder={companyJobGroups.length ? "Select group" : "No job groups available"}
-                data={companyJobGroups}
-                value={jobGroup || null}
-                onChange={(val) => {
-                  setJobGroup(val ?? "");
-                  if (errors.jobGroup) setErrors({ ...errors, jobGroup: null });
-                }}
-                searchable
-                disabled={companyJobGroups.length === 0}
-                error={errors.jobGroup}
-                required
-              />
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+                <Select
+                  id="field-type"
+                  label="Employment Type"
+                  placeholder="Select type"
+                  data={["Full-time", "Part-time", "Contract", "Internship", "Freelance"]}
+                  value={type || null}
+                  onChange={(val) => {
+                    setType(val ?? "");
+                    if (errors.type) setErrors({ ...errors, type: null });
+                  }}
+                  error={errors.type}
+                  required
+                  radius="md"
+                />
+
+                <Select
+                  id="field-jobGroup"
+                  label="Job Group"
+                  placeholder={companyJobGroups.length ? "Select group" : "No job groups available"}
+                  data={companyJobGroups}
+                  value={jobGroup || null}
+                  onChange={(val) => {
+                    setJobGroup(val ?? "");
+                    if (errors.jobGroup) setErrors({ ...errors, jobGroup: null });
+                  }}
+                  searchable
+                  disabled={companyJobGroups.length === 0}
+                  error={errors.jobGroup}
+                  required
+                  radius="md"
+                />
+              </SimpleGrid>
 
               <Select
+                id="field-salaryType"
                 label="Salary Type"
                 placeholder="Select salary type"
                 data={["Hourly", "Monthly", "Yearly", "Negotiable"]}
@@ -468,17 +760,24 @@ function AdminJobCreate() {
                   if (newType === "Negotiable") {
                     setSalaryMin(undefined);
                     setSalaryMax(undefined);
-                    setErrors((prev) => ({ ...prev, salaryType: null, salaryMin: null, salaryMax: null }));
+                    setErrors((prev) => ({
+                      ...prev,
+                      salaryType: null,
+                      salaryMin: null,
+                      salaryMax: null,
+                    }));
                   } else {
                     if (errors.salaryType) setErrors({ ...errors, salaryType: null });
                   }
                 }}
                 error={errors.salaryType}
                 required
+                radius="md"
               />
 
-              <Group grow align="flex-start">
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
                 <TextInput
+                  id="field-startDate"
                   type="date"
                   label="Start Date"
                   value={startDate}
@@ -491,35 +790,44 @@ function AdminJobCreate() {
                   }}
                   error={errors.startDate}
                   required
+                  radius="md"
                 />
                 <TextInput
+                  id="field-endDate"
                   type="date"
                   label="End Date"
                   value={endDate}
                   min={startDate || todayStr}
                   onChange={(e) => {
-                    setEndDate(e.currentTarget.value);
+                    const val = e.currentTarget.value;
+                    setEndDate(val);
                     if (errors.endDate) setErrors({ ...errors, endDate: null });
                   }}
                   error={errors.endDate}
                   required
+                  radius="md"
                 />
-              </Group>
+              </SimpleGrid>
 
-              <Group grow align="flex-start">
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
                 <NumberInput
+                  id="field-salaryMin"
                   label="Salary Min"
                   value={salaryMin}
                   onChange={(val) => {
                     setSalaryMin(typeof val === "number" ? val : undefined);
-                    if (errors.salaryMin) setErrors({ ...errors, salaryMin: null });
+                    if (errors.salaryMin || errors.salaryMax) {
+                      setErrors((prev) => ({ ...prev, salaryMin: null, salaryMax: null }));
+                    }
                   }}
                   error={errors.salaryMin}
                   disabled={salaryType === "Negotiable"}
-                  placeholder={salaryType === "Negotiable" ? "Negotiable" : undefined}
+                  placeholder={salaryType === "Negotiable" ? "Disabled (Negotiable)" : "e.g. 50000"}
                   required={salaryType !== "Negotiable"}
+                  radius="md"
                 />
                 <NumberInput
+                  id="field-salaryMax"
                   label="Salary Max"
                   value={salaryMax}
                   onChange={(val) => {
@@ -528,26 +836,42 @@ function AdminJobCreate() {
                   }}
                   error={errors.salaryMax}
                   disabled={salaryType === "Negotiable"}
-                  placeholder={salaryType === "Negotiable" ? "Negotiable" : undefined}
+                  placeholder={salaryType === "Negotiable" ? "Disabled (Negotiable)" : "e.g. 80000"}
                   required={salaryType !== "Negotiable"}
+                  radius="md"
                 />
-              </Group>
+              </SimpleGrid>
 
-              <Textarea
-                label="Description"
-                autosize
-                minRows={3}
+              <RichTextarea
+                id="field-description"
+                label="Job Description"
+                minRows={4}
+                placeholder="Enter the job description here..."
                 value={description}
-                onChange={(e) => {
-                  setDescription(e.currentTarget.value);
+                onChange={(val) => {
+                  setDescription(val);
                   if (errors.description) setErrors({ ...errors, description: null });
                 }}
                 error={errors.description}
                 required
               />
 
-              <Stack gap="xs">
-                <Text size="sm" fw={500}>Job Images</Text>
+              <RichTextarea
+                id="field-requirements"
+                label="Job Requirements"
+                minRows={4}
+                placeholder="Enter the job requirements here..."
+                value={requirements}
+                onChange={(val) => {
+                  setRequirements(val);
+                  if (errors.requirements) setErrors({ ...errors, requirements: null });
+                }}
+                error={errors.requirements}
+                required
+              />
+
+              <Stack gap="xs" mt="xs">
+                <Text size="sm" fw={500} c="#1E293B">Job Images</Text>
                 <Text size="xs" c="dimmed">
                   Choose photos from your company gallery to feature on this job post.
                 </Text>
@@ -585,12 +909,12 @@ function AdminJobCreate() {
                 )}
 
                 <Button
-                  variant="light"
-                  color="green"
+                  variant="default"
                   leftSection={<IconPhoto size={16} />}
                   onClick={() => setPickerOpened(true)}
                   disabled={selectedImages.length >= 6}
-                  style={{ alignSelf: "flex-start" }}
+                  style={{ alignSelf: "flex-start", borderColor: "#CBD5E1" }}
+                  radius="md"
                 >
                   {selectedImages.length >= 6
                     ? "Maximum 6 photos selected"
@@ -608,48 +932,112 @@ function AdminJobCreate() {
             </Stack>
           </Paper>
 
-          {/* Job Detail Sections */}
-          <Paper p="xl" radius="md" withBorder bg="white" mt="xl">
-            <Group justify="space-between" mb="md">
-              <Title order={3}>Job Details Sections</Title>
-              <Button size="xs" variant="light" leftSection={<IconPlus size={14} />} onClick={addProperty}>
-                Add Section
-              </Button>
-            </Group>
+          {/* Card 2: Job Details Sections */}
+          <Paper withBorder radius="md" p="xl" bg="#FFFFFF" style={{ borderColor: "#E2E8F0" }}>
+            <Box mb="md">
+              <Text fw={700} size="lg" c="#1E293B">
+                Job Details Sections
+              </Text>
+              <Text size="sm" c="dimmed" mt={2}>
+                Add custom sections like Requirements, Benefits, etc.
+              </Text>
+            </Box>
 
             <Stack gap="md">
               {properties.map((prop) => (
-                <Card key={prop.tempId} shadow="xs" padding="md" radius="md" withBorder>
-                  <Group justify="space-between" align="flex-start" mb="xs">
+                <Paper
+                  key={prop.tempId}
+                  withBorder
+                  p="md"
+                  radius="md"
+                  bg="#FFFFFF"
+                  style={{ borderColor: "#E2E8F0" }}
+                >
+                  <Group justify="space-between" align="center" mb="xs">
                     <TextInput
                       placeholder="Section title (e.g. Requirements)"
                       value={prop.jobPropertyKey}
-                      onChange={(e) => updateProperty(prop.tempId, "jobPropertyKey", e.currentTarget.value)}
-                      flex={1}
-                      mr="sm"
+                      onChange={(e) =>
+                        updateProperty(prop.tempId, "jobPropertyKey", e.currentTarget.value)
+                      }
+                      style={{ flex: 1 }}
+                      radius="md"
                     />
-                    <ActionIcon color="red" variant="subtle" onClick={() => removeProperty(prop.tempId)}>
-                      <IconTrash size={16} />
+                    <ActionIcon
+                      className="delete-outline-btn"
+                      size="sm"
+                      radius="md"
+                      onClick={() => removeProperty(prop.tempId)}
+                      title="Remove section"
+                    >
+                      <IconTrash size={15} />
                     </ActionIcon>
                   </Group>
-                  <Textarea
-                    placeholder="Content"
-                    autosize
-                    minRows={2}
+                  <RichTextarea
+                    placeholder="Content (responsibilities, requirements, benefits...)"
+                    minRows={3}
                     value={prop.body}
-                    onChange={(e) => updateProperty(prop.tempId, "body", e.currentTarget.value)}
+                    onChange={(val) => updateProperty(prop.tempId, "body", val)}
                   />
-                </Card>
+                </Paper>
               ))}
-              {properties.length === 0 && (
-                <Text size="sm" c="dimmed">No sections yet. Click "Add Section" to create one.</Text>
-              )}
+
+              <Menu
+                position="bottom"
+                middlewares={{ flip: false, shift: true }}
+                shadow="md"
+                width="target"
+              >
+                <Menu.Target>
+                  <Button
+                    variant="outline"
+                    color="green"
+                    fullWidth
+                    style={{
+                      borderColor: "#86EFAC",
+                      color: "#16A34A",
+                      height: 42,
+                      backgroundColor: "#FFFFFF",
+                    }}
+                    leftSection={<IconPlus size={14} />}
+                    radius="md"
+                    styles={{
+                      root: {
+                        "&:hover": {
+                          backgroundColor: "#F0FDF4",
+                          borderColor: "#16A34A",
+                        },
+                      },
+                    }}
+                  >
+                    Add Section
+                  </Button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  {availableSectionTitles.map((title) => (
+                    <Menu.Item key={title} onClick={() => addProperty(title)}>
+                      {title}
+                    </Menu.Item>
+                  ))}
+                  {availableSectionTitles.length > 0 && <Menu.Divider />}
+                  <Menu.Item onClick={() => addProperty("")} style={{ color: "#64748B" }}>
+                    + Custom Section
+                  </Menu.Item>
+                </Menu.Dropdown>
+              </Menu>
             </Stack>
           </Paper>
 
-          {/* Skills — grouped by category, one section per category */}
-          <Paper p="xl" radius="md" withBorder bg="white" mt="xl">
-            <Title order={3} mb="md">Required Skills</Title>
+          {/* Card 3: Required Skills */}
+          <Paper withBorder radius="md" p="xl" bg="#FFFFFF" style={{ borderColor: "#E2E8F0" }}>
+            <Box mb="md">
+              <Text fw={700} size="lg" c="#1E293B">
+                Required Skills
+              </Text>
+              <Text size="sm" c="dimmed" mt={2}>
+                Define the technical requirements for this role.
+              </Text>
+            </Box>
 
             {loadingSkills ? (
               <Loader size="sm" />
@@ -661,96 +1049,298 @@ function AdminJobCreate() {
                   const usedKeyIds = section.skills.map((sk) => sk.skillKeyId);
 
                   return (
-                    <Card key={section.tempId} shadow="xs" padding="md" radius="md" withBorder>
+                    <Paper
+                      key={section.tempId}
+                      withBorder
+                      p="md"
+                      radius="md"
+                      bg="#FFFFFF"
+                      style={{ borderColor: "#E2E8F0" }}
+                    >
                       <Group justify="space-between" align="center" mb="sm">
-                        <Text fw={600}>{category?.name ?? "Unknown category"}</Text>
+                        <Text fw={700} size="sm" c="#334155">
+                          {category?.name ?? "Unknown category"}
+                        </Text>
                         <ActionIcon
-                          color="red"
-                          variant="subtle"
+                          className="delete-outline-btn"
                           size="sm"
+                          radius="md"
                           onClick={() => removeCategorySection(section.tempId)}
+                          title="Remove category"
                         >
-                          <IconTrash size={16} />
+                          <IconTrash size={15} />
                         </ActionIcon>
                       </Group>
 
+                      {section.skills.length > 0 && (
+                        <Grid gap="md" mb={6}>
+                          <Grid.Col span={{ base: 12, sm: 6 }}>
+                            <Text size="xs" fw={700} c="#475569" style={{ letterSpacing: "0.05em" }}>
+                              SKILL NAME
+                            </Text>
+                          </Grid.Col>
+                          <Grid.Col span={{ base: 12, sm: 6 }}>
+                            <Text size="xs" fw={700} c="#475569" style={{ letterSpacing: "0.05em" }}>
+                              IMPORTANCE LEVEL
+                            </Text>
+                          </Grid.Col>
+                        </Grid>
+                      )}
+
                       <Stack gap="xs">
                         {section.skills.map((skillRow) => (
-                          <Group key={skillRow.tempId} grow align="flex-end">
-                            <Select
-                              label="Skill"
-                              placeholder="Select skill"
-                              data={categoryKeys
-                                .filter(
-                                  (k) => k.id === skillRow.skillKeyId || !usedKeyIds.includes(k.id)
-                                )
-                                .map((k) => ({ value: String(k.id), label: k.name }))}
-                              value={skillRow.skillKeyId ? String(skillRow.skillKeyId) : null}
-                              onChange={(val) =>
-                                updateSkillRow(section.tempId, skillRow.tempId, {
-                                  skillKeyId: val ? Number(val) : null,
-                                })
-                              }
-                            />
-                            <Select
-                              label="Importance"
-                              placeholder="Select importance"
-                              data={[
-                                { value: "Required", label: "Required" },
-                                { value: "Preferred", label: "Preferred" },
-
-                              ]}
-                              value={skillRow.importanceLevel || null}
-                              onChange={(val) =>
-                                updateSkillRow(section.tempId, skillRow.tempId, {
-                                  importanceLevel: val ?? "",
-                                })
-                              }
-                            />
-                            <ActionIcon
-                              color="red"
-                              variant="subtle"
-                              onClick={() => removeSkillRow(section.tempId, skillRow.tempId)}
-                            >
-                              <IconTrash size={16} />
-                            </ActionIcon>
-                          </Group>
+                          <Grid gap="md" align="center" key={skillRow.tempId}>
+                            <Grid.Col span={{ base: 12, sm: 6 }}>
+                              <Select
+                                placeholder="Select skill"
+                                data={categoryKeys
+                                  .filter(
+                                    (k) => k.id === skillRow.skillKeyId || !usedKeyIds.includes(k.id)
+                                  )
+                                  .map((k) => ({ value: String(k.id), label: k.name }))}
+                                value={skillRow.skillKeyId ? String(skillRow.skillKeyId) : null}
+                                onChange={(val) =>
+                                  updateSkillRow(section.tempId, skillRow.tempId, {
+                                    skillKeyId: val ? Number(val) : null,
+                                  })
+                                }
+                                searchable
+                                radius="md"
+                              />
+                            </Grid.Col>
+                            <Grid.Col span={{ base: 12, sm: 6 }}>
+                              <Group gap="xs" wrap="nowrap" align="center">
+                                <Select
+                                  placeholder="Select importance..."
+                                  data={[
+                                    { value: "Required", label: "Required" },
+                                    { value: "Preferred", label: "Preferred" },
+                                  ]}
+                                  value={skillRow.importanceLevel || null}
+                                  onChange={(val) =>
+                                    updateSkillRow(section.tempId, skillRow.tempId, {
+                                      importanceLevel: val ?? "",
+                                    })
+                                  }
+                                  radius="md"
+                                  style={{ flex: 1 }}
+                                />
+                                <ActionIcon
+                                  className="delete-outline-btn"
+                                  size="sm"
+                                  radius="md"
+                                  onClick={() => removeSkillRow(section.tempId, skillRow.tempId)}
+                                  title="Remove skill"
+                                >
+                                  <IconTrash size={15} />
+                                </ActionIcon>
+                              </Group>
+                            </Grid.Col>
+                          </Grid>
                         ))}
                       </Stack>
 
                       <Button
-                        variant="light"
-                        size="xs"
+                        variant="outline"
+                        fullWidth
                         mt="sm"
                         leftSection={<IconPlus size={14} />}
                         onClick={() => addSkillRow(section.tempId)}
-                        disabled={categoryKeys.length === 0 || 
-                        categoryKeys.every((k) => usedKeyIds.includes(k.id))
+                        disabled={
+                          categoryKeys.length === 0 ||
+                          categoryKeys.every((k) => usedKeyIds.includes(k.id))
                         }
+                        style={{
+                          borderStyle: "dashed",
+                          borderColor: "#CBD5E1",
+                          color: "#64748B",
+                          backgroundColor: "transparent",
+                          height: 38,
+                        }}
+                        radius="md"
                       >
                         Add Skill
                       </Button>
-                    </Card>
+                    </Paper>
                   );
                 })}
 
-                {sections.length === 0 && (
-                  <Text size="sm" c="dimmed">No skill categories added yet.</Text>
+                {availableCategories.length > 0 ? (
+                  <Menu
+                    position="bottom"
+                    middlewares={{ flip: false, shift: true }}
+                    shadow="md"
+                    width="target"
+                  >
+                    <Menu.Target>
+                      <Button
+                        variant="outline"
+                        color="green"
+                        fullWidth
+                        style={{
+                          borderColor: "#86EFAC",
+                          color: "#16A34A",
+                          height: 42,
+                          backgroundColor: "#FFFFFF",
+                        }}
+                        leftSection={<IconPlus size={14} />}
+                        radius="md"
+                        styles={{
+                          root: {
+                            "&:hover": {
+                              backgroundColor: "#F0FDF4",
+                              borderColor: "#16A34A",
+                            },
+                          },
+                        }}
+                      >
+                        Add New Category
+                      </Button>
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                      {availableCategories.map((c) => (
+                        <Menu.Item key={c.id} onClick={() => addCategorySection(c.id)}>
+                          {c.name}
+                        </Menu.Item>
+                      ))}
+                    </Menu.Dropdown>
+                  </Menu>
+                ) : (
+                  sections.length === 0 && (
+                    <Text size="sm" c="dimmed">
+                      No skill categories available.
+                    </Text>
+                  )
                 )}
-
-                <Select
-                  placeholder="+ Add Category"
-                  data={availableCategories.map((c) => ({ value: String(c.id), label: c.name }))}
-                  value={null}
-                  onChange={(val) => val && addCategorySection(Number(val))}
-                  disabled={availableCategories.length === 0}
-                />
               </Stack>
             )}
           </Paper>
-        </Container>
-      </AppShell.Main>
-    </AppShell>
+
+          {/* Action buttons at the bottom of the page */}
+          <Group justify="flex-end" gap="md" mt="xl" pb="xl">
+            <Button
+              variant="outline"
+              size="md"
+              radius="md"
+              style={{
+                borderColor: "#EF4444",
+                color: "#EF4444",
+                backgroundColor: "#FFFFFF",
+              }}
+              styles={{
+                root: {
+                  "&:hover": {
+                    backgroundColor: "#FEF2F2",
+                    borderColor: "#DC2626",
+                    color: "#DC2626",
+                  },
+                },
+              }}
+              onClick={handleCancel}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="outline"
+              color="green"
+              size="md"
+              radius="md"
+              leftSection={<IconEye size={16} />}
+              style={{
+                borderColor: "#16A34A",
+                color: "#16A34A",
+                backgroundColor: "#FFFFFF",
+              }}
+              styles={{
+                root: {
+                  "&:hover": {
+                    backgroundColor: "#F0FDF4",
+                    borderColor: "#15803D",
+                  },
+                },
+              }}
+              onClick={handlePreview}
+            >
+              Preview
+            </Button>
+            <Button
+              color="green"
+              size="md"
+              radius="md"
+              loading={saving}
+              onClick={handleSave}
+            >
+              Publish Job
+            </Button>
+          </Group>
+        </Stack>
+      </Container>
+
+      {/* Floating scroll up / down buttons */}
+      <Stack
+        gap={8}
+        style={{
+          position: "fixed",
+          bottom: 32,
+          right: 32,
+          zIndex: 999,
+        }}
+      >
+        <ActionIcon
+          size="lg"
+          radius="xl"
+          variant="default"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          title="Scroll to Top"
+          style={{
+            backgroundColor: "#FFFFFF",
+            borderColor: "#CBD5E1",
+            color: "#1E293B",
+            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.12)",
+          }}
+          styles={{
+            root: {
+              "&:hover": {
+                backgroundColor: "#F8FAFC",
+                color: "#16A34A",
+                borderColor: "#16A34A",
+              },
+            },
+          }}
+        >
+          <IconArrowUp size={18} />
+        </ActionIcon>
+        <ActionIcon
+          size="lg"
+          radius="xl"
+          variant="default"
+          onClick={() =>
+            window.scrollTo({
+              top: document.documentElement.scrollHeight,
+              behavior: "smooth",
+            })
+          }
+          title="Scroll to Bottom"
+          style={{
+            backgroundColor: "#FFFFFF",
+            borderColor: "#CBD5E1",
+            color: "#1E293B",
+            boxShadow: "0 4px 12px rgba(0, 0, 0, 0.12)",
+          }}
+          styles={{
+            root: {
+              "&:hover": {
+                backgroundColor: "#F8FAFC",
+                color: "#16A34A",
+                borderColor: "#16A34A",
+              },
+            },
+          }}
+        >
+          <IconArrowDown size={18} />
+        </ActionIcon>
+      </Stack>
+    </Box>
   );
 }
 

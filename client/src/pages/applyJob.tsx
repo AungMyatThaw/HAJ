@@ -367,7 +367,7 @@ function ApplyJob() {
                 onClose={() => setTermsOpen(false)}
                 title={<Title order={4}>Terms and Conditions</Title>}
                 styles={{
-                  title: { width: '100%', textAlign: 'center' },
+                  title: { width: '100%', textAlign: 'left' },
                 }}
               >
 
@@ -400,7 +400,7 @@ function ApplyJob() {
                     order={4}
                     style={{
                       width: "100%",
-                      textAlign: "center",
+                      textAlign: "left",
                     }}
                   >
                     Privacy Policy

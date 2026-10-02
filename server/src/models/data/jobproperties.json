@@ -384,7 +384,7 @@
     "id": 82,
     "jobPostId": 31,
     "jobPropertyKey": "title",
-    "body": "Doctors"
+    "body": "Civil Engineer"
   },
   {
     "id": 83,
@@ -396,7 +396,7 @@
     "id": 85,
     "jobPostId": 32,
     "jobPropertyKey": "title",
-    "body": "Developers"
+    "body": "Mechanical Engineer"
   },
   {
     "id": 86,
@@ -549,12 +549,6 @@
     "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
   },
   {
-    "id": 113,
-    "jobPostId": 32,
-    "jobPropertyKey": "Requirement",
-    "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
-  },
-  {
     "id": 114,
     "jobPostId": 33,
     "jobPropertyKey": "title",
@@ -702,7 +696,7 @@
     "id": 141,
     "jobPostId": 43,
     "jobPropertyKey": "title",
-    "body": "Developers"
+    "body": "Full Stack Developer"
   },
   {
     "id": 142,
@@ -723,6 +717,18 @@
     "body": "Car Driver"
   },
   {
+    "id": 145,
+    "jobPostId": 45,
+    "jobPropertyKey": "title",
+    "body": "dsdsdfas"
+  },
+  {
+    "id": 146,
+    "jobPostId": 45,
+    "jobPropertyKey": "description",
+    "body": "sss"
+  },
+  {
     "id": 84,
     "jobPostId": 31,
     "jobPropertyKey": "Bonus",
@@ -735,177 +741,81 @@
     "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
   },
   {
-    "id": 145,
-    "jobPostId": 45,
-    "jobPropertyKey": "title",
-    "body": "Dental"
-  },
-  {
-    "id": 146,
-    "jobPostId": 45,
-    "jobPropertyKey": "description",
-    "body": "Swimmer"
+    "id": 113,
+    "jobPostId": 32,
+    "jobPropertyKey": "Requirement",
+    "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
   },
   {
     "id": 147,
     "jobPostId": 46,
     "jobPropertyKey": "title",
-    "body": "Construction Worker"
+    "body": "IT Support Specialist"
   },
   {
     "id": 148,
     "jobPostId": 46,
     "jobPropertyKey": "description",
-    "body": "This is an example!"
-  },
-  {
-    "id": 149,
-    "jobPostId": 46,
-    "jobPropertyKey": "Bonus",
-    "body": "- Extra Holidays"
+    "body": "Provide technical support to employees, troubleshoot hardware and software issues, install and configure computers and applications, and maintain IT equipment. Respond to user requests and resolve technical problems in a timely manner."
   },
   {
     "id": 150,
-    "jobPostId": 46,
-    "jobPropertyKey": "Insurance",
-    "body": "- Health"
+    "jobPostId": 47,
+    "jobPropertyKey": "title",
+    "body": "Network Administrator"
   },
   {
     "id": 151,
-    "jobPostId": 46,
-    "jobPropertyKey": "Language Requirements",
-    "body": " N2"
-  },
-  {
-    "id": 152,
     "jobPostId": 47,
-    "jobPropertyKey": "title",
-    "body": "Bridge Building"
+    "jobPropertyKey": "description",
+    "body": "<ul><li>Manage and maintain the company’s network infrastructure, including routers, switches, Wi-Fi, and firewalls.&nbsp;</li><li>Monitor network performance, troubleshoot connectivity issues, and ensure reliable&nbsp;</li><li>secure network operations.</li></ul>this is texting&nbsp;"
   },
   {
     "id": 153,
-    "jobPostId": 47,
-    "jobPropertyKey": "description",
-    "body": "This is an example!"
+    "jobPostId": 48,
+    "jobPropertyKey": "title",
+    "body": "System Administrator"
   },
   {
     "id": 154,
     "jobPostId": 48,
-    "jobPropertyKey": "title",
-    "body": "Manager"
+    "jobPropertyKey": "description",
+    "body": "Install, configure, maintain, and monitor servers and IT systems. Manage user accounts, system security, backups, and software updates while ensuring that company systems remain secure and available."
   },
   {
-    "id": 155,
-    "jobPostId": 48,
-    "jobPropertyKey": "description",
-    "body": "This is an example!"
+    "id": 149,
+    "jobPostId": 46,
+    "jobPropertyKey": "Requirements:",
+    "body": "- Diploma or degree in IT, Computer Science, or related field\n- Basic knowledge of Windows, hardware, and networking\n- Good troubleshooting and communication skills\n- 1–2 years of IT support experience is preferred"
+  },
+  {
+    "id": 152,
+    "jobPostId": 47,
+    "jobPropertyKey": "Requirements:",
+    "body": "<ul><li>Bachelor’s degree in IT, Computer Science, or related field&nbsp;</li><li>Knowledge of TCP/IP, LAN/WAN, DNS, and DHCP&nbsp;</li><li>Experience with network devices and troubleshooting&nbsp;</li><li>Network certifications such as CCNA are an advantage</li></ul>"
   },
   {
     "id": 156,
-    "jobPostId": 49,
-    "jobPropertyKey": "title",
-    "body": "This is a new one"
+    "jobPostId": 48,
+    "jobPropertyKey": "Requirement",
+    "body": "qwe"
   },
   {
     "id": 157,
     "jobPostId": 49,
-    "jobPropertyKey": "description",
-    "body": "This"
+    "jobPropertyKey": "title",
+    "body": "dd"
   },
   {
     "id": 158,
-    "jobPostId": 50,
-    "jobPropertyKey": "title",
-    "body": "Driver"
+    "jobPostId": 49,
+    "jobPropertyKey": "description",
+    "body": "2"
   },
   {
     "id": 159,
-    "jobPostId": 50,
-    "jobPropertyKey": "description",
-    "body": "Here’s a sample paragraph-style job post example you can use as inspiration. It’s written to be engaging, human, and specific—ideal for attracting top talent:\n\nWe’re looking for a Creative Marketing Manager to join our growing team and help shape the voice of our brand across digital channels. In this role, you’ll lead campaigns that inspire, engage, and convert—whether that’s crafting compelling social media stories, launching targeted email sequences, or collaborating with our design team to produce eye-catching visuals. You’ll have the freedom to experiment, the data to guide your decisions, and the support of a passionate team that values bold ideas and measurable results. If you’re a strategic thinker with a flair for storytelling, a knack for analytics, and a love for turning concepts into campaigns that move people, we’d love to hear from you."
-  },
-  {
-    "id": 160,
-    "jobPostId": 51,
-    "jobPropertyKey": "title",
-    "body": "Building designer"
-  },
-  {
-    "id": 161,
-    "jobPostId": 51,
-    "jobPropertyKey": "description",
-    "body": "We’re looking for a skilled Building Design Engineer to join our growing construction team and help bring architectural concepts to life. In this role, you’ll work closely with architects, engineers, contractors, and clients to develop practical and reliable building designs, review technical drawings, and ensure projects meet safety and quality standards. You’ll have the opportunity to contribute to projects from the early design stage through construction, while solving real-world challenges and coordinating with different teams on site. If you’re a detail-oriented professional with a strong understanding of building design, construction methods, and technical planning, we’d love to hear from you.\n"
-  },
-  {
-    "id": 162,
-    "jobPostId": 52,
-    "jobPropertyKey": "title",
-    "body": "Construction Worker"
-  },
-  {
-    "id": 163,
-    "jobPostId": 52,
-    "jobPropertyKey": "description",
-    "body": "We’re looking for a skilled Building Design Engineer to join our growing construction team and help bring architectural concepts to life. In this role, you’ll work closely with architects, engineers, contractors, and clients to develop practical and reliable building designs, review technical drawings, and ensure projects meet safety and quality standards. You’ll have the opportunity to contribute to projects from the early design stage through construction, while solving real-world challenges and coordinating with different teams on site. If you’re a detail-oriented professional with a strong understanding of building design, construction methods, and technical planning, we’d love to hear from you.\n"
-  },
-  {
-    "id": 164,
-    "jobPostId": 53,
-    "jobPropertyKey": "title",
-    "body": "Construction Worker"
-  },
-  {
-    "id": 165,
-    "jobPostId": 53,
-    "jobPropertyKey": "description",
-    "body": "We’re looking for a skilled Building Design Engineer to join our growing construction team and help bring architectural concepts to life. In this role, you’ll work closely with architects, engineers, contractors, and clients to develop practical and reliable building designs, review technical drawings, and ensure projects meet safety and quality standards. You’ll have the opportunity to contribute to projects from the early design stage through construction, while solving real-world challenges and coordinating with different teams on site. If you’re a detail-oriented professional with a strong understanding of building design, construction methods, and technical planning, we’d love to hear from you."
-  },
-  {
-    "id": 166,
-    "jobPostId": 54,
-    "jobPropertyKey": "title",
-    "body": "Programmer"
-  },
-  {
-    "id": 167,
-    "jobPostId": 54,
-    "jobPropertyKey": "description",
-    "body": "This is an example!"
-  },
-  {
-    "id": 168,
-    "jobPostId": 55,
-    "jobPropertyKey": "title",
-    "body": "Mortar"
-  },
-  {
-    "id": 169,
-    "jobPostId": 55,
-    "jobPropertyKey": "description",
-    "body": "m"
-  },
-  {
-    "id": 170,
-    "jobPostId": 56,
-    "jobPropertyKey": "title",
-    "body": "Job Posts"
-  },
-  {
-    "id": 171,
-    "jobPostId": 56,
-    "jobPropertyKey": "description",
-    "body": "ii"
-  },
-  {
-    "id": 172,
-    "jobPostId": 57,
-    "jobPropertyKey": "title",
-    "body": "67"
-  },
-  {
-    "id": 173,
-    "jobPostId": 57,
-    "jobPropertyKey": "description",
-    "body": "This is an example of it!"
+    "jobPostId": 49,
+    "jobPropertyKey": "Requirement",
+    "body": "2"
   }
 ]

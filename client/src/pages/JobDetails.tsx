@@ -1,5 +1,4 @@
 import {
-  Card,
   Text,
   Title,
   Loader,
@@ -22,32 +21,65 @@ import {
 } from "@mantine/core";
 
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 // Added icons for location, salary & phone number from @tabler/icons-react
-import { IconMapPin, IconCurrencyDollar, IconPhone, IconX, IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
+import { IconMapPin, IconCurrencyDollar, IconPhone, IconX, IconChevronLeft, IconChevronRight, IconArrowLeft, IconCheck } from "@tabler/icons-react";
 
 // Import from types/job.ts
 import { JobDetail } from "../types/job";
+import "../components/RichTextarea.css";
 import ClientSiteHeader from "../components/ClientSiteHeader";
 import { getCurrentAdmin } from "../utils/auth";
 
-function JobDetails() {
+export interface JobDetailsProps {
+  isPreview?: boolean;
+}
+
+function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const admin = getCurrentAdmin();
+
+  const previewState = location.state as {
+    previewJob?: JobDetail;
+    returnUrl?: string;
+    isEdit?: boolean;
+    jobId?: number | string;
+    draftPayload?: any;
+    editDraft?: any;
+  } | null;
+
+  const isPreview = Boolean(isPreviewProp || previewState?.previewJob);
 
   // Use JobDetail type in useState
   const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [publishing, setPublishing] = useState<boolean>(false);
 
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
   useEffect(() => {
+    if (isPreview) {
+      if (previewState?.previewJob) {
+        setJob(previewState.previewJob);
+        setLoading(false);
+      } else {
+        try {
+          const cached = sessionStorage.getItem("job_preview_data");
+          if (cached) {
+            setJob(JSON.parse(cached));
+          }
+        } catch {}
+        setLoading(false);
+      }
+      return;
+    }
+
     if (!id) return;
 
     fetch(`http://localhost:5000/api/jobs/${id}`)
@@ -57,7 +89,62 @@ function JobDetails() {
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, [id]);
+  }, [id, isPreview]);
+
+  const handleBackToEdit = () => {
+    const defaultUrl = previewState?.isEdit
+      ? `/admin/jobs/${previewState.jobId}/edit`
+      : "/admin/jobs/new";
+    const returnUrl = previewState?.returnUrl || defaultUrl;
+    navigate(returnUrl, {
+      state: {
+        draft: previewState?.editDraft || previewState?.draftPayload,
+        fromPreview: true,
+      },
+    });
+  };
+
+  const handleConfirmPublish = async () => {
+    if (!previewState?.draftPayload) {
+      handleBackToEdit();
+      return;
+    }
+
+    setPublishing(true);
+    try {
+      if (previewState.isEdit && previewState.jobId) {
+        const res = await fetch(`http://localhost:5000/api/jobs/${previewState.jobId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(previewState.draftPayload),
+        });
+        if (!res.ok) throw new Error("Save failed");
+        try {
+          sessionStorage.removeItem(`admin_job_edit_draft_${previewState.jobId}`);
+          sessionStorage.removeItem("job_preview_data");
+        } catch {}
+        navigate("/dashboard", { state: { highlightId: Number(previewState.jobId) } });
+      } else {
+        const res = await fetch("http://localhost:5000/api/jobs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(previewState.draftPayload),
+        });
+        if (!res.ok) throw new Error("Create failed");
+        const createdJob = await res.json().catch(() => null);
+        try {
+          sessionStorage.removeItem("admin_job_create_draft");
+          sessionStorage.removeItem("job_preview_data");
+        } catch {}
+        navigate("/dashboard", { state: { highlightId: createdJob?.id } });
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Failed to publish job. Please try again.");
+    } finally {
+      setPublishing(false);
+    }
+  };
 
   if (loading)
     return (
@@ -70,10 +157,10 @@ function JobDetails() {
     return (
       <Container size="lg" py={100}>
         <Text size="xl" fw={700}>
-          Job not found
+          {isPreview ? "No preview data available" : "Job not found"}
         </Text>
-        <Button mt="md" color="green" onClick={() => navigate("/")}>
-          Back to Jobs
+        <Button mt="md" color="green" onClick={() => (isPreview ? handleBackToEdit() : navigate("/"))}>
+          {isPreview ? "Back to Edit" : "Back to Jobs"}
         </Button>
       </Container>
     );
@@ -86,64 +173,134 @@ function JobDetails() {
       footer={{ height: "auto" }}
       padding="md"
     >
-      <ClientSiteHeader />
+      <ClientSiteHeader
+        showJobGroups={false}
+        showBackButton={false}
+        rightAction={
+          !admin && (
+            <Button
+              size="sm"
+              color="green"
+              className="btn-primary"
+              radius="md"
+              disabled={isPreview}
+              title={isPreview ? "Disabled in preview mode" : undefined}
+              onClick={() => !isPreview && navigate(`/jobs/${id}/apply`)}
+            >
+              {isPreview ? "Apply Now (Preview)" : "Apply Now"}
+            </Button>
+          )
+        }
+      />
+
+      {/* --- PREVIEW BANNER --- */}
+      {isPreview && (
+        <Paper
+          bg="#15803d"
+          c="white"
+          py="xs"
+          px="md"
+          radius={0}
+          shadow="sm"
+          style={{
+            position: "sticky",
+            top: 60,
+            zIndex: 100,
+            borderBottom: "1px solid #166534",
+          }}
+        >
+          <Container size="lg">
+            <Group justify="space-between" align="center" wrap="wrap" gap="sm">
+              <Group gap="xs">
+                <Badge color="white" c="#15803d" variant="filled" size="md">
+                  PREVIEW MODE
+                </Badge>
+                <Text size="sm" fw={500} c="white">
+                  This is a live preview of how this job post will look to applicants.
+                </Text>
+              </Group>
+              <Group gap="xs">
+                <Button
+                  variant="white"
+                  color="dark"
+                  size="xs"
+                  leftSection={<IconArrowLeft size={14} />}
+                  onClick={handleBackToEdit}
+                >
+                  Back to Edit
+                </Button>
+                <Button
+                  variant="filled"
+                  color="gray.0"
+                  c="#15803d"
+                  size="xs"
+                  fw={700}
+                  leftSection={<IconCheck size={14} />}
+                  loading={publishing}
+                  onClick={handleConfirmPublish}
+                >
+                  {previewState?.isEdit ? "Confirm & Save Changes" : "Confirm & Add Job Post"}
+                </Button>
+              </Group>
+            </Group>
+          </Container>
+        </Paper>
+      )}
 
       {/* --- MAIN CONTENT --- */}
       <AppShell.Main bg="gray.0">
         <Container size="lg" py="xl">
-          <Anchor
-            component="button"
-            size="sm"
-            c="#16A34A"
-            fw={600}
-            mb="md"
-            onClick={() => {
-              if (window.history.length > 1) {
-                navigate(-1);
-              } else {
-                navigate("/");
-              }
-            }}
-          >
-            ← Back to Jobs
-          </Anchor>
+          <Group justify="flex-end" mb="md">
+            <Anchor
+              component="button"
+              size="sm"
+              c="#16A34A"
+              fw={600}
+              onClick={() => {
+                if (isPreview) {
+                  handleBackToEdit();
+                } else if (window.history.length > 1) {
+                  navigate(-1);
+                } else {
+                  navigate("/");
+                }
+              }}
+            >
+              {isPreview ? "← Back to Edit" : "← Back to Jobs"}
+            </Anchor>
+          </Group>
 
           {/* Header row: job info Paper + separate About Company Paper */}
           <Grid align="stretch" gap="md">
             {/* Job title / location / salary */}
             <Grid.Col span={{ base: 12, md: 8 }}>
               <Paper shadow="sm" radius="md" withBorder className="card-paper" h="100%">
-                <Group justify="space-between" align="flex-start" wrap="nowrap">
-                  <Title order={1}>{job.title}</Title>
-                  {!admin && (
-                    <Button size="sm" color="green" radius="md" onClick={() => navigate(`/jobs/${id}/apply`)}>
-                      Apply Now
-                    </Button>
-                  )}
-                </Group>
+                <Title order={1}>{job.title}</Title>
 
                 <Stack gap="xs" mt="md">
                   <Group gap="xs">
-                    <IconMapPin size={16} color="var(--mantine-color-dimmed)" />
-                    <Text size="sm" c="dimmed">
+                    <IconMapPin size={16} color="#000000" />
+                    <Text size="sm" c="black" style={{ color: "#000000" }}>
                       {job.location?.replace(/^Branch \d+,\s*/i, "") || "N/A"}
                     </Text>
                   </Group>
 
                   <Group gap="xs">
-                    <IconCurrencyDollar size={16} color="var(--mantine-color-dark-4)" />
+                    <IconCurrencyDollar size={16} color="#000000" />
                     {job.salaryType === "Negotiable" ? (
-                      <Text size="sm" fw={600} c="dark">
+                      <Text size="sm" fw={600} c="black" style={{ color: "#000000" }}>
                         Negotiable
                       </Text>
                     ) : (
                       <>
-                        <Text size="sm" fw={600} c="dark">
+                        <Text size="sm" fw={600} c="black" style={{ color: "#000000" }}>
                           ${job.salaryMin?.toLocaleString() ?? "N/A"} - ${job.salaryMax?.toLocaleString() ?? "N/A"}
                         </Text>
-                        <Text size="xs" c="dimmed">
-                          {job.type === "Full-time" ? "/ year" : "/ hour"}
-                        </Text>
+                        {job.salaryType && (
+                          <Text size="xs" c="black" style={{ color: "#000000" }}>
+                            ({job.salaryType})
+                          </Text>
+                        )}
                       </>
                     )}
                   </Group>
@@ -154,7 +311,7 @@ function JobDetails() {
             {/* About Company - now its own Paper, outside the job info Paper */}
             <Grid.Col span={{ base: 12, md: 4 }}>
               <Paper shadow="sm" radius="md" withBorder className="card-paper" h="100%">
-                <Title order={4}>About Company</Title>
+                <Title order={3}>About Company</Title>
                 <Divider my="sm" />
 
                 <Group gap="sm" mb="md" wrap="nowrap">
@@ -175,14 +332,14 @@ function JobDetails() {
                   </Avatar>
 
                   <div>
-                    <Text fw={600} size="md">
+                    <Text fw={600} size="md" c="black" style={{ color: "#000000" }}>
                       {companyName}
                     </Text>
 
                     {job.companyPhone && (
                       <Group gap={4} wrap="nowrap">
-                        <IconPhone size={14} color="var(--mantine-color-dimmed)" />
-                        <Text size="xs" c="dimmed">
+                        <IconPhone size={14} color="#000000" />
+                        <Text size="xs" c="black" style={{ color: "#000000" }}>
                           {job.companyPhone}
                         </Text>
                       </Group>
@@ -190,7 +347,7 @@ function JobDetails() {
                   </div>
                 </Group>
 
-                <Text size="sm" c="dimmed">
+                <Text size="sm" style={{ color: "#3d3d3dff" }}>
                   Post duration:{" "}
                   {job.startDate
                     ? new Date(job.startDate).toLocaleDateString()
@@ -208,11 +365,14 @@ function JobDetails() {
 
           <Stack gap="xl" mt="xl">
             <Paper p="xl" radius="md" withBorder bg="white">
-              <Title order={2} mb="sm">Job Description</Title>
+              <Title order={3} mb="sm">Job Description</Title>
               {job.description ? (
-                <Text c="dimmed" style={{whiteSpace: "pre-line"}}>
-                  {job.description}
-                </Text>
+                <Box
+                  className="rich-content-display"
+                  c="black"
+                  style={{ whiteSpace: "pre-wrap", lineHeight: 1.6, color: "#000000" }}
+                  dangerouslySetInnerHTML={{ __html: job.description }}
+                />
               ) : (
                 <Text c="dimmed" fs="italic">
                   No description provided for this position
@@ -220,39 +380,52 @@ function JobDetails() {
               )}
             </Paper>
 
+            {job.requirements && (
+              <Paper p="xl" radius="md" withBorder bg="white">
+                <Title order={3} mb="sm">Job Requirements</Title>
+                <Box
+                  className="rich-content-display"
+                  c="black"
+                  style={{ whiteSpace: "pre-wrap", lineHeight: 1.6, color: "#000000" }}
+                  dangerouslySetInnerHTML={{ __html: job.requirements }}
+                />
+              </Paper>
+            )}
+
             {job.properties && job.properties.length > 0 && (
-              <Stack gap="md">
-                {job.properties.map((prop) => (
-                  <Card key={prop.id} shadow="xs" padding="md" radius="md" withBorder bg="white">
-                    <Title order={4}>{prop.jobPropertyKey}</Title>
-                    <Text mt="xs" c="dimmed">
-                      {prop.body}
-                    </Text>
-                  </Card>
-                ))}
-              </Stack>
+              job.properties.map((prop) => (
+                <Paper key={prop.id} p="xl" radius="md" withBorder bg="white">
+                  <Title order={3} mb="sm">{prop.jobPropertyKey}</Title>
+                  <Box
+                    c="black"
+                    className="rich-content-display"
+                    style={{ whiteSpace: "pre-wrap", lineHeight: 1.6, color: "#000000" }}
+                    dangerouslySetInnerHTML={{ __html: prop.body }}
+                  />
+                </Paper>
+              ))
             )}
           </Stack>
 
           {job.skillsByCategory && job.skillsByCategory.length > 0 && (
             <Paper p="xl" radius="md" withBorder bg="white" mt="xl">
-              <Title order={2} mb="sm">Required Skills</Title>
-              <Table striped>
+              <Title order={3} mb="sm">Required Skills</Title>
+              <Table striped style={{ color: "#000000" }}>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>Category</Table.Th>
-                    <Table.Th>Required</Table.Th>
-                    <Table.Th>Preferred</Table.Th>
+                    <Table.Th style={{ color: "#000000" }}>Category</Table.Th>
+                    <Table.Th style={{ color: "#000000" }}>Required</Table.Th>
+                    <Table.Th style={{ color: "#000000" }}>Preferred</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
                   {job.skillsByCategory.map((row) => (
                     <Table.Tr key={row.category}>
-                      <Table.Td fw={600}>{row.category}</Table.Td>
-                      <Table.Td>
+                      <Table.Td fw={600} style={{ color: "#000000" }}>{row.category}</Table.Td>
+                      <Table.Td style={{ color: "#000000" }}>
                         {row.required.length > 0 ? row.required.join(", ") : "—"}
                       </Table.Td>
-                      <Table.Td>
+                      <Table.Td style={{ color: "#000000" }}>
                         {row.preferred.length > 0 ? row.preferred.join(", ") : "—"}
                       </Table.Td>
                     </Table.Tr>

@@ -40,6 +40,10 @@ function AppRoutes() {
           element={<Jobs />}
         />
         <Route
+          path="/jobs/preview"
+          element={<JobDetails isPreview />}
+        />
+        <Route
           path="/jobs/:id"
           element={<JobDetails />}
         />

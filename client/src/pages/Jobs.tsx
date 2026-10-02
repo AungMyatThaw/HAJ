@@ -6,6 +6,7 @@ import {
   Button,
   Box,
   TextInput,
+  Autocomplete,
   SimpleGrid,
   Center,
   Pagination,
@@ -21,6 +22,7 @@ import {
   Popover,
   Avatar,
   ScrollArea,
+  Menu,
 } from "@mantine/core";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { JobListItem } from "../types/job";
@@ -28,8 +30,24 @@ import ClientSiteHeader from "../components/ClientSiteHeader";
 import ClientSiteFooter from "../components/ClientSiteFooter";
 import "./Jobs.css";
 // Added icons for location, salary & phone number from @tabler/icons-react
-import { IconMapPin, IconCurrencyDollar, IconCalendar, IconFilter, IconX, IconBuilding, IconSearch } from "@tabler/icons-react";
+import { IconMapPin, IconCurrencyDollar, IconCalendar, IconFilter, IconX, IconBuilding, IconSearch, IconChevronDown, IconCheck } from "@tabler/icons-react";
 const PAGE_SIZE = 9;
+
+type SearchScope = "all" | "titles" | "categories" | "skills";
+
+const scopeLabels: Record<SearchScope, string> = {
+  all: "All",
+  titles: "Job Titles",
+  categories: "Skill Categories",
+  skills: "Skills",
+};
+
+const scopePlaceholders: Record<SearchScope, string> = {
+  all: "Search by title, skill, or category...",
+  titles: "Search by job title...",
+  categories: "Search by skill category...",
+  skills: "Search by skill...",
+};
 
 function cleanLocation(location?: string | null, company?: string | null) {
   if (!location) return "N/A";
@@ -46,6 +64,7 @@ function Jobs() {
 
   const [jobs, setJobs] = useState<JobListItem[]>([]);
   const [search, setSearch] = useState("");
+  const [searchScope, setSearchScope] = useState<SearchScope>("all");
   // Initialize page from sessionStorage so going back from details returns to the exact pagination page
   const [page, setPage] = useState<number>(() => {
     try {
@@ -110,7 +129,16 @@ function Jobs() {
   // Filter flyout state
   const [filterOpen, setFilterOpen] = useState(false);
   const [groupSearch, setGroupSearch] = useState("");
-  const [activeGroup, setActiveGroup] = useState<string | null>(null);
+  const [activeGroup, setActiveGroup] = useState<string | null>(
+    () => searchParams.get("group") || null
+  );
+
+  useEffect(() => {
+    const groupParam = searchParams.get("group");
+    if (groupParam !== null) {
+      setActiveGroup(groupParam || null);
+    }
+  }, [searchParams]);
   const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
   const filterBoxRef = useRef<HTMLDivElement>(null);
   const filterCloseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -235,20 +263,112 @@ function Jobs() {
   const clearFilters = () => {
     setActiveGroup(null);
     setActiveCompany(null);
+    setSearchScope("all");
     setPage(1);
   };
 
+  // Autocomplete options filtered by the chosen search scope
+  const autocompleteData = useMemo(() => {
+    const categorySet = new Set<string>();
+    const skillSet = new Set<string>();
+    const titleSet = new Set<string>();
+
+    jobs.forEach((job) => {
+      if (job.title && job.title.trim()) {
+        titleSet.add(job.title.trim());
+      }
+      (job.skillCategories || []).forEach((c) => {
+        if (c && c.trim()) categorySet.add(c.trim());
+      });
+      (job.skills || []).forEach((s) => {
+        if (s && s.trim()) skillSet.add(s.trim());
+      });
+    });
+
+    const categories = Array.from(categorySet).sort((a, b) => a.localeCompare(b));
+    const skills = Array.from(skillSet).sort((a, b) => a.localeCompare(b));
+    const titles = Array.from(titleSet).sort((a, b) => a.localeCompare(b));
+
+    if (searchScope === "titles") {
+      return titles;
+    }
+    if (searchScope === "categories") {
+      return categories;
+    }
+    if (searchScope === "skills") {
+      return skills;
+    }
+
+    // For "all", group them with unique values across groups
+    const groups: { group: string; items: string[] }[] = [];
+    const used = new Set<string>();
+
+    const uniqueCats = categories.filter((c) => !used.has(c.toLowerCase()));
+    uniqueCats.forEach((c) => used.add(c.toLowerCase()));
+    if (uniqueCats.length > 0) {
+      groups.push({ group: "Skill Categories", items: uniqueCats });
+    }
+
+    const uniqueSkills = skills.filter((s) => !used.has(s.toLowerCase()));
+    uniqueSkills.forEach((s) => used.add(s.toLowerCase()));
+    if (uniqueSkills.length > 0) {
+      groups.push({ group: "Skills", items: uniqueSkills });
+    }
+
+    const uniqueTitles = titles.filter((t) => !used.has(t.toLowerCase()));
+    uniqueTitles.forEach((t) => used.add(t.toLowerCase()));
+    if (uniqueTitles.length > 0) {
+      groups.push({ group: "Job Titles", items: uniqueTitles });
+    }
+
+    return groups;
+  }, [jobs, searchScope]);
+
   const filteredJobs = useMemo(() => {
+    const q = search.trim().toLowerCase();
+
     return jobs.filter((job) => {
-      const title = job.title ?? "";
-      const matchesSearch = title
-        .toLowerCase()
-        .includes(search.trim().toLowerCase());
       const matchesGroup = !activeGroup || job.jobGroup === activeGroup;
       const matchesCompany = !activeCompany || job.company === activeCompany;
-      return matchesSearch && matchesGroup && matchesCompany;
+      if (!matchesGroup || !matchesCompany) return false;
+
+      if (!q) return true;
+
+      const title = (job.title ?? "").toLowerCase();
+      const categories = (job.skillCategories ?? []).map((c) => c.toLowerCase());
+      const skills = (job.skills ?? []).map((s) => s.toLowerCase());
+
+      const checkMatch = (term: string) => {
+        if (searchScope === "titles") {
+          return title.includes(term);
+        }
+        if (searchScope === "categories") {
+          return categories.some((c) => c.includes(term));
+        }
+        if (searchScope === "skills") {
+          return skills.some((s) => s.includes(term));
+        }
+        // "all"
+        return (
+          title.includes(term) ||
+          categories.some((c) => c.includes(term)) ||
+          skills.some((s) => s.includes(term))
+        );
+      };
+
+      // 1. Direct match
+      if (checkMatch(q)) return true;
+
+      // 2. Tokenized search
+      const tokens = q.split(/\s+/).filter(Boolean);
+      if (tokens.length > 1) {
+        const allTokensMatch = tokens.every((token) => checkMatch(token));
+        if (allTokensMatch) return true;
+      }
+
+      return false;
     });
-  }, [jobs, search, activeGroup, activeCompany]);
+  }, [jobs, search, activeGroup, activeCompany, searchScope]);
 
   const typeColors: Record <string, string> = {
     "Full-time": "green",
@@ -331,7 +451,7 @@ function Jobs() {
         },
       })}
     >
-      <ClientSiteHeader showBrowseJobs={false} />
+      <ClientSiteHeader />
 
       <AppShell.Main>
         {/* Hero Section */}
@@ -363,23 +483,108 @@ function Jobs() {
 
               <Card shadow="xl" radius="lg" p={6} w="100%" maw={700} withBorder mt="md">
                 <Group wrap="nowrap" gap="xs">
-                  <TextInput
-                    placeholder="Search by job posts title"
+                  <Autocomplete
+                    placeholder={scopePlaceholders[searchScope]}
                     radius="md"
-                    size="h3"
+                    size="md"
                     flex={1}
                     variant="unstyled"
-                    px="md"
+                    px="xs"
                     value={search}
-                    onChange={(e) => {
-                      setSearch(e.currentTarget.value);
+                    onChange={(val) => {
+                      setSearch(val);
                       setPage(1);
                     }}
+                    data={autocompleteData}
+                    limit={10}
+                    maxDropdownHeight={280}
+                    leftSection={<IconSearch size={18} color="var(--mantine-color-gray-5)" />}
+                    rightSection={
+                      search ? (
+                        <ActionIcon
+                          size="sm"
+                          variant="subtle"
+                          color="gray"
+                          onClick={() => {
+                            setSearch("");
+                            setPage(1);
+                          }}
+                        >
+                          <IconX size={14} />
+                        </ActionIcon>
+                      ) : null
+                    }
                   />
                   <Divider orientation="vertical" />
-                  <Button color="green" radius="md" size="sm" px="lg">
-                    Search
-                  </Button>
+                  <Menu shadow="md" width={180} position="bottom-end">
+                    <Menu.Target>
+                      <Button
+                        variant="subtle"
+                        color="dark"
+                        size="sm"
+                        px="xs"
+                        rightSection={<IconChevronDown size={14} style={{ color: "#64748b" }} />}
+                        style={{
+                          fontWeight: 600,
+                          color: "#334155",
+                          fontSize: "0.85rem",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {scopeLabels[searchScope]}
+                      </Button>
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                      <Menu.Item
+                        onClick={() => {
+                          setSearchScope("all");
+                          setPage(1);
+                        }}
+                        rightSection={searchScope === "all" ? <IconCheck size={14} color="#16a34a" /> : null}
+                      >
+                        All
+                      </Menu.Item>
+                      <Menu.Item
+                        onClick={() => {
+                          setSearchScope("titles");
+                          setPage(1);
+                        }}
+                        rightSection={searchScope === "titles" ? <IconCheck size={14} color="#16a34a" /> : null}
+                      >
+                        Job Titles
+                      </Menu.Item>
+                      <Menu.Item
+                        onClick={() => {
+                          setSearchScope("categories");
+                          setPage(1);
+                        }}
+                        rightSection={searchScope === "categories" ? <IconCheck size={14} color="#16a34a" /> : null}
+                      >
+                        Skill Categories
+                      </Menu.Item>
+                      <Menu.Item
+                        onClick={() => {
+                          setSearchScope("skills");
+                          setPage(1);
+                        }}
+                        rightSection={searchScope === "skills" ? <IconCheck size={14} color="#16a34a" /> : null}
+                      >
+                        Skills
+                      </Menu.Item>
+                    </Menu.Dropdown>
+                  </Menu>
+                  <Divider orientation="vertical" />
+                  <ActionIcon
+                    color="green"
+                    radius="md"
+                    size={36}
+                    variant="filled"
+                    onClick={() => setPage(1)}
+                    title="Search"
+                    aria-label="Search"
+                  >
+                    <IconSearch size={18} />
+                  </ActionIcon>
                 </Group>
               </Card>
             </Stack>
@@ -585,8 +790,53 @@ function Jobs() {
           </Group>
 
           {/* Applied filters chip row */}
-          {(activeGroup || activeCompany) && (
+          {(activeGroup || activeCompany || search.trim() || searchScope !== "all") && (
             <Group gap="xs" mb="lg">
+              {search.trim() && (
+                <Badge
+                  color="green"
+                  variant="light"
+                  leftSection={<IconSearch size={12} />}
+                  rightSection={
+                    <ActionIcon
+                      size="xs"
+                      color="green"
+                      radius="xl"
+                      variant="transparent"
+                      onClick={() => {
+                        setSearch("");
+                        setPage(1);
+                      }}
+                    >
+                      <IconX size={12} />
+                    </ActionIcon>
+                  }
+                >
+                  {scopeLabels[searchScope]}: "{search.trim()}"
+                </Badge>
+              )}
+              {!search.trim() && searchScope !== "all" && (
+                <Badge
+                  color="green"
+                  variant="light"
+                  rightSection={
+                    <ActionIcon
+                      size="xs"
+                      color="green"
+                      radius="xl"
+                      variant="transparent"
+                      onClick={() => {
+                        setSearchScope("all");
+                        setPage(1);
+                      }}
+                    >
+                      <IconX size={12} />
+                    </ActionIcon>
+                  }
+                >
+                  Filter: {scopeLabels[searchScope]}
+                </Badge>
+              )}
               {activeGroup && (
                 <Badge
                   color="green"
@@ -626,7 +876,15 @@ function Jobs() {
                   {activeCompany}
                 </Badge>
               )}
-              <Button variant="subtle" color="gray" size="xs" onClick={clearFilters}>
+              <Button
+                variant="subtle"
+                color="gray"
+                size="xs"
+                onClick={() => {
+                  setSearch("");
+                  clearFilters();
+                }}
+              >
                 Clear all
               </Button>
             </Group>
@@ -687,13 +945,15 @@ function Jobs() {
 
                         <Avatar
                           src={job.logo || undefined}
-                          name={job.company}
+                          name={job.company || undefined}
                           color="initials"
                           allowedInitialsColors={["blue"]}
-                          alt="Company Logo"
+                          alt={job.company || "Company Logo"}
                           radius="md"
                           size="lg"
-                        />
+                        >
+                          {(job.company || "CO").slice(0, 2).toUpperCase()}
+                        </Avatar>
                       </Group>
 
                       <Group mb="md">
@@ -742,9 +1002,11 @@ function Jobs() {
                               <Text size="sm" fw={600} className="text-heading-primary">
                                 ${job.salaryMin?.toLocaleString() ?? "N/A"} - ${job.salaryMax?.toLocaleString() ?? "N/A"}
                               </Text>
-                              <Text size="xs" className="text-dimmed">
-                                {job.type === "Full-time" ? "/ year" : "/ hour"}
-                              </Text>
+                              {job.salaryType && (
+                                <Text size="xs" className="text-dimmed">
+                                  ({job.salaryType})
+                                </Text>
+                              )}
                             </>
                           )}
                         </Group>

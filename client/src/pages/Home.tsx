@@ -233,7 +233,8 @@ export default function Home() {
                               </Text>
                             ) : job.salaryMin && job.salaryMax ? (
                               <Text size="xs" fw={700} c="dimmed">
-                                ${job.salaryMin.toLocaleString()} - ${job.salaryMax.toLocaleString()}
+                                ${job.salaryMin.toLocaleString()} - ${job.salaryMax.toLocaleString()}{" "}
+                                {job.salaryType ? `(${job.salaryType})` : ""}
                               </Text>
                             ) : null}
                           </Group>
