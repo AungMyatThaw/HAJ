@@ -308,7 +308,7 @@
   {
     "jobPostId": 55,
     "salaryMin": 9000,
-    "salaryMax": 1000,
+    "salaryMax": 10000,
     "salaryType": "Monthly"
   },
   {
@@ -319,8 +319,8 @@
   },
   {
     "jobPostId": 57,
-    "salaryMin": 7,
-    "salaryMax": 8,
+    "salaryMin": 700,
+    "salaryMax": 800,
     "salaryType": "Monthly"
   }
 ]

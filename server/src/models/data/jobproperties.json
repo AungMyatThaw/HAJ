@@ -876,7 +876,7 @@
     "id": 168,
     "jobPostId": 55,
     "jobPropertyKey": "title",
-    "body": "m"
+    "body": "Mortar"
   },
   {
     "id": 169,
@@ -888,7 +888,7 @@
     "id": 170,
     "jobPostId": 56,
     "jobPropertyKey": "title",
-    "body": "iii"
+    "body": "Job Posts"
   },
   {
     "id": 171,
@@ -900,12 +900,12 @@
     "id": 172,
     "jobPostId": 57,
     "jobPropertyKey": "title",
-    "body": "77"
+    "body": "67"
   },
   {
     "id": 173,
     "jobPostId": 57,
     "jobPropertyKey": "description",
-    "body": "77"
+    "body": "This is an example of it!"
   }
 ]

@@ -576,76 +576,63 @@
     "updatedAt": "2026-09-30T08:40:27.910Z"
   },
   {
-    "id": 69,
+    "id": 75,
     "companyId": 15,
     "title": "",
-    "displayAddress": "Japan",
+    "displayAddress": "日本、〒060-0016 北海道札幌市中央区北１６条西１６丁目１−１",
     "postalCodes": "",
     "country": "",
-    "latitude": 43.05792763132674,
-    "longitude": 141.34846955537796,
-    "createdAt": "2026-10-01T06:32:32.902Z",
-    "updatedAt": "2026-10-01T06:32:32.902Z"
+    "latitude": 43.07741256467088,
+    "longitude": 141.32675470982022,
+    "createdAt": "2026-10-01T10:08:12.384Z",
+    "updatedAt": "2026-10-01T10:08:12.384Z"
   },
   {
-    "id": 70,
+    "id": 76,
     "companyId": 15,
     "title": "",
-    "displayAddress": "Sapporo",
+    "displayAddress": "日本、〒651-0058 兵庫県神戸市中央区葺合町山郡１−６",
     "postalCodes": "",
     "country": "",
-    "latitude": 43.11551260140073,
-    "longitude": 141.3736367225647,
-    "createdAt": "2026-10-01T06:34:02.694Z",
-    "updatedAt": "2026-10-01T06:34:02.694Z"
+    "latitude": 34.71135854419153,
+    "longitude": 135.18906891345978,
+    "createdAt": "2026-10-02T03:24:49.963Z",
+    "updatedAt": "2026-10-02T03:24:49.963Z"
   },
   {
-    "id": 71,
+    "id": 77,
     "companyId": 15,
     "title": "",
-    "displayAddress": "日本、〒060-0906 北海道札幌市東区北６条東２丁目２−５",
+    "displayAddress": "R4PP+RF Yangon, Myanmar (Burma)",
     "postalCodes": "",
     "country": "",
-    "latitude": 43.070071056865686,
-    "longitude": 141.3575319022277,
-    "createdAt": "2026-10-01T07:12:31.494Z",
-    "updatedAt": "2026-10-01T07:12:31.494Z"
+    "latitude": 16.83699997519393,
+    "longitude": 96.13616872292354,
+    "createdAt": "2026-10-02T03:25:58.666Z",
+    "updatedAt": "2026-10-02T03:25:58.666Z"
   },
   {
-    "id": 72,
+    "id": 78,
     "companyId": 15,
     "title": "",
-    "displayAddress": "日本、〒061-3208 北海道石狩市花川南８条５丁目１−１",
+    "displayAddress": "日本、〒060-0061 北海道札幌市中央区南１条西６丁目１１",
     "postalCodes": "",
     "country": "",
-    "latitude": 43.138494635679535,
-    "longitude": 141.2904741615057,
-    "createdAt": "2026-10-01T07:20:41.176Z",
-    "updatedAt": "2026-10-01T07:20:41.176Z"
+    "latitude": 43.058897721214706,
+    "longitude": 141.34894162416458,
+    "createdAt": "2026-10-02T03:27:14.278Z",
+    "updatedAt": "2026-10-02T03:27:14.278Z"
   },
   {
-    "id": 73,
+    "id": 79,
     "companyId": 15,
     "title": "",
-    "displayAddress": "San Pya Market, Yangon, Myanmar (Burma)",
-    "postalCodes": "",
-    "country": "",
-    "latitude": 16.842662000414833,
-    "longitude": 96.20418548583984,
-    "createdAt": "2026-10-01T07:23:46.293Z",
-    "updatedAt": "2026-10-01T07:23:46.293Z"
-  },
-  {
-    "id": 74,
-    "companyId": 15,
-    "title": "Branch 3, Japan",
-    "displayAddress": "Branch 3, Japan",
-    "address": "Branch 3, Japan",
+    "displayAddress": "Myay Nu Street, Yangon",
     "postalCodes": "",
     "country": "",
     "latitude": 0,
     "longitude": 0,
-    "createdAt": "2026-10-01T09:32:44.137Z",
-    "updatedAt": "2026-10-01T09:32:44.137Z"
+    "createdAt": "2026-10-02T03:35:34.488Z",
+    "updatedAt": "2026-10-02T03:35:34.488Z"
   }
 ]

@@ -500,8 +500,8 @@
     "startDate": "2026-09-30",
     "endDate": "2026-10-01",
     "createdAt": "2026-09-30T06:12:25.635Z",
-    "location": "Branch 3, Japan",
-    "updatedAt": "2026-10-01T09:59:42.432Z"
+    "location": "Myay Nu Street, Yangon",
+    "updatedAt": "2026-10-02T03:35:59.862Z"
   },
   {
     "id": 54,
@@ -523,7 +523,7 @@
     "endDate": "2026-10-16",
     "createdAt": "2026-10-01T02:52:10.093Z",
     "location": "Branch 1, Mandalay",
-    "updatedAt": "2026-10-01T02:53:30.998Z"
+    "updatedAt": "2026-10-02T03:16:07.554Z"
   },
   {
     "id": 56,
@@ -532,7 +532,9 @@
     "jobGroup": "Architecture & Design",
     "startDate": "2026-10-01",
     "endDate": "2026-10-23",
-    "createdAt": "2026-10-01T09:04:42.190Z"
+    "createdAt": "2026-10-01T09:04:42.190Z",
+    "location": "Branch 1, Mandalay",
+    "updatedAt": "2026-10-02T03:16:28.724Z"
   },
   {
     "id": 57,
@@ -541,6 +543,8 @@
     "jobGroup": "Administration & Office Support",
     "startDate": "2026-10-01",
     "endDate": "2026-10-09",
-    "createdAt": "2026-10-01T09:32:44.137Z"
+    "createdAt": "2026-10-01T09:32:44.137Z",
+    "location": "日本、〒060-0016 北海道札幌市中央区北１６条西１６丁目１−１",
+    "updatedAt": "2026-10-02T03:17:00.569Z"
   }
 ]
