@@ -495,5 +495,17 @@
     "longitude": 0,
     "createdAt": "2026-09-23T07:51:25.563Z",
     "updatedAt": "2026-09-23T07:51:25.563Z"
+  },
+  {
+    "id": 54,
+    "companyId": 15,
+    "title": "",
+    "displayAddress": "284 Waizayandar Rd, Yangon, Myanmar (Burma)",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 16.830866065970667,
+    "longitude": 96.17954629109151,
+    "createdAt": "2026-10-02T04:51:12.485Z",
+    "updatedAt": "2026-10-02T04:51:12.485Z"
   }
 ]

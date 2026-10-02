@@ -389,7 +389,7 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
                 description="This is what job seekers will see. Include building, floor, and room details."
                 placeholder="e.g. Building 6, Floor 2, Room 101, Myay Nu Condo, Yangon, Myanmar"
                 value={loc.displayAddress}
-                disabled={!isNew}
+                
                 onChange={(e) => updateLocationText(i, e.currentTarget.value)}
               />
 
