@@ -29,6 +29,7 @@ import { IconMapPin, IconCurrencyDollar, IconPhone, IconX, IconChevronLeft, Icon
 import { JobDetail } from "../types/job";
 import "../components/RichTextarea.css";
 import ClientSiteHeader from "../components/ClientSiteHeader";
+import ClientSiteFooter from "../components/ClientSiteFooter";
 import { getCurrentAdmin } from "../utils/auth";
 
 export interface JobDetailsProps {
