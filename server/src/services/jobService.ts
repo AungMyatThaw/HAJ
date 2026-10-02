@@ -932,3 +932,4 @@ export async function deleteJob(id: string | number): Promise<{ success: boolean
     deletedApplicantsCount: relatedApps.length,
   };
 }
+

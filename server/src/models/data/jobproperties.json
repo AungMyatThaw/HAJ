@@ -720,13 +720,13 @@
     "id": 145,
     "jobPostId": 45,
     "jobPropertyKey": "title",
-    "body": "dsdsdfas"
+    "body": "Doctors"
   },
   {
     "id": 146,
     "jobPostId": 45,
     "jobPropertyKey": "description",
-    "body": "sss"
+    "body": "Sample"
   },
   {
     "id": 84,
@@ -817,5 +817,17 @@
     "jobPostId": 49,
     "jobPropertyKey": "Requirement",
     "body": "2"
+  },
+  {
+    "id": 160,
+    "jobPostId": 45,
+    "jobPropertyKey": "Requirement",
+    "body": "<div>Example</div>"
+  },
+  {
+    "id": 161,
+    "jobPostId": 45,
+    "jobPropertyKey": "Requirement",
+    "body": "<div>Example</div>"
   }
 ]

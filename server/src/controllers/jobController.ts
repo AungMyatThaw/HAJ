@@ -64,8 +64,6 @@ export async function getJobOverview(req: Request, res: Response) {
   }
 }
 
-
-
 export async function getJob(req: Request, res: Response) {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
@@ -79,13 +77,13 @@ export async function getJob(req: Request, res: Response) {
     handleError(res, error);
   }
 }
+
 /// For creating new job post
-export async function createJobController(req: Request, res: Response){
-  try{
+export async function createJobController(req: Request, res: Response) {
+  try {
     const created = await createJob(req.body);
     res.status(201).json(created);
-  }
-  catch(error){
+  } catch (error) {
     handleError(res, error);
   }
 }

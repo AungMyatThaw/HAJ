@@ -77,6 +77,8 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
 
   // The typed address and the map pin are independent: typing never touches
   // the coordinates, and clicking the map never touches the typed text.
+  // For saved rows (id > 0) this only changes local state; the edit is sent
+  // to the server when "Save Changes" is pressed (see handleSave).
   function updateLocationText(index: number, value: string) {
     setLocations((prev) =>
       prev.map((loc, i) => (i === index ? { ...loc, displayAddress: value } : loc))
@@ -267,6 +269,52 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
     }
   }
 
+  // Sends edited display addresses of already-saved locations to the server.
+  // "Edited" means the text differs from the version in the `company` prop
+  // (what the server gave us when the modal opened). Returns the full list
+  // with the server's updated rows swapped in, or null if anything failed.
+  async function persistEditedLocations(current: LocationRow[]): Promise<LocationRow[] | null> {
+    const originals = new Map(company.locations.map((l) => [l.id, l]));
+    const edited = current.filter((loc) => {
+      if (loc.id === 0) return false;
+      const original = originals.get(loc.id);
+      return !!original && original.displayAddress !== loc.displayAddress;
+    });
+
+    if (edited.length === 0) return current;
+
+    if (edited.some((loc) => !loc.displayAddress.trim())) {
+      alert("A saved location can't have an empty address.");
+      return null;
+    }
+
+    try {
+      const results = await Promise.all(
+        edited.map(async (loc) => {
+          const res = await fetch(
+            `http://localhost:5000/api/companies/${company.id}/locations/${loc.id}`,
+            {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ displayAddress: loc.displayAddress }),
+            }
+          );
+          if (!res.ok) throw new Error("update failed");
+          const updatedRow: LocationRow = await res.json();
+          return updatedRow;
+        })
+      );
+
+      const updatedById = new Map(results.map((row) => [row.id, row]));
+      const merged = current.map((loc) => updatedById.get(loc.id) ?? loc);
+      setLocations(merged);
+      return merged;
+    } catch {
+      alert("Failed to update one or more location addresses.");
+      return null;
+    }
+  }
+
   // Entry point for the "Save Changes" button. If there's an unsaved draft
   // location sitting in the form, we stop and ask the admin what to do with
   // it via a modal (instead of silently discarding it, or blocking with a
@@ -280,7 +328,9 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
     handleSave();
   }
 
-  // Name / phone / logo only — locations save and delete immediately, above.
+  // Saves edited addresses of persisted locations, then name / phone / logo.
+  // New locations still save immediately via the Save Location button, and
+  // deletes happen immediately too.
   // Only ever sends persisted locations (id !== 0) up to the parent, so a
   // draft that was never saved can't leak into onSaved and "look" saved
   // until refresh reveals it never actually was.
@@ -292,6 +342,11 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
   async function handleSave(overrideLocations?: LocationRow[]) {
     setSaving(true);
     try {
+      // Location edits first: if one fails we stop here and keep the modal
+      // open, so the admin's typed changes aren't lost.
+      const withUpdates = await persistEditedLocations(overrideLocations ?? locations);
+      if (!withUpdates) return;
+
       const formData = new FormData();
       formData.append("name", name);
       formData.append("companyPhone", phone);
@@ -310,7 +365,7 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
       }
 
       const updated = await res.json();
-      const persistedLocations = (overrideLocations ?? locations).filter((loc) => loc.id !== 0);
+      const persistedLocations = withUpdates.filter((loc) => loc.id !== 0);
       onSaved({ ...updated, locations: persistedLocations, images });
       onClose();
     } catch {
@@ -321,12 +376,15 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
   }
 
   // "Discard & Continue" from the unsaved-draft modal: drop the draft row
-  // locally, then proceed with the normal Save Changes flow.
+  // locally, then proceed with the normal Save Changes flow. We build the
+  // filtered array here and pass it in, because `locations` state won't
+  // reflect the removal yet inside this same call.
   async function discardDraftAndSave() {
     if (!unsavedDraftWarning) return;
-    setLocations((prev) => prev.filter((_, i) => i !== unsavedDraftWarning.index));
+    const remaining = locations.filter((_, i) => i !== unsavedDraftWarning.index);
+    setLocations(remaining);
     setUnsavedDraftWarning(null);
-    await handleSave();
+    await handleSave(remaining);
   }
 
   // "Save Location & Continue" from the unsaved-draft modal: persist the
@@ -389,7 +447,6 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
                 description="This is what job seekers will see. Include building, floor, and room details."
                 placeholder="e.g. Building 6, Floor 2, Room 101, Myay Nu Condo, Yangon, Myanmar"
                 value={loc.displayAddress}
-                
                 onChange={(e) => updateLocationText(i, e.currentTarget.value)}
               />
 

@@ -476,7 +476,7 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
           )}
 
           {/* Category List */}
-          <Stack gap={8} mb={16} style={{ minHeight: 280 }}>
+          <Stack gap={8} mb={16} style={{ minHeight: 180 }}>
             {paginatedCategories.length > 0 ? (
               paginatedCategories.map((cat) => {
                 const isSelected = selectedCategoryId === cat.id;
@@ -620,9 +620,18 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
                 );
               })
             ) : (
-              <Box p="lg" style={{ textAlign: "center", color: "#94A3B8" }}>
-                <Text size="sm">No categories found.</Text>
-              </Box>
+            <Box
+              style={{
+                width: "100%",
+                minHeight: 180,
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                color: "#94A3B8",
+              }}
+            >
+              <Text size="sm">No categories found.</Text>
+            </Box>
             )}
           </Stack>
 
@@ -673,7 +682,14 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
         </Paper>
 
         {/* ── RIGHT CARD: Skills ──────────────────────── */}
-        <Paper withBorder radius="md" p="lg" bg="#FFFFFF" style={{ borderColor: "#E2E8F0" }}>
+        {/* flex column so the list area can grow to the card's (stretched) height */}
+        <Paper
+          withBorder
+          radius="md"
+          p="lg"
+          bg="#FFFFFF"
+          style={{ borderColor: "#E2E8F0", display: "flex", flexDirection: "column" }}
+        >
           <Text fw={700} size="lg" c="#1E293B">
             Skills
           </Text>
@@ -766,10 +782,20 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
             </Alert>
           )}
 
-          {/* Skills List */}
-          <Stack gap={8} mb={16} style={{ minHeight: 280 }}>
+          {/* Skills List: flex 1 fills the space between the input row and the footer */}
+          <Stack gap={8} mb={16} style={{ flex: 1, minHeight: 180 }}>
             {!selectedCategory ? (
-              <Box p="lg" style={{ textAlign: "center", color: "#94A3B8" }}>
+              <Box
+                p="lg"
+                style={{
+                  flex: 1,
+                  width: "100%",
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  color: "#94A3B8",
+                }}
+              >
                 <Text size="sm">Please select a category on the left to view skills.</Text>
               </Box>
             ) : paginatedSkills.length > 0 ? (
@@ -905,7 +931,18 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
                 );
               })
             ) : (
-              <Box p="lg" style={{ textAlign: "center", color: "#94A3B8" }}>
+              <Box
+                p="lg"
+                style={{
+                  flex: 1,
+                  width: "100%",
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  textAlign: "center",
+                  color: "#94A3B8",
+                }}
+              >
                 <Text size="sm">No skills found in this category.</Text>
               </Box>
             )}

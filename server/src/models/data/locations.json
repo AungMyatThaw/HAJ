@@ -447,18 +447,6 @@
     "updatedAt": "2026-09-21T07:53:57.686Z"
   },
   {
-    "id": 50,
-    "companyId": 16,
-    "title": "",
-    "displayAddress": "Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jonishi, 6 Chome−20-1 ジョブキタ Bldg.",
-    "postalCodes": "",
-    "country": "",
-    "latitude": 0,
-    "longitude": 0,
-    "createdAt": "2026-09-21T08:11:54.590Z",
-    "updatedAt": "2026-09-21T08:11:54.590Z"
-  },
-  {
     "id": 51,
     "companyId": 28,
     "title": "",
@@ -471,32 +459,6 @@
     "updatedAt": "2026-09-21T08:15:01.231Z"
   },
   {
-    "id": 52,
-    "companyId": 16,
-    "title": "Branch 1, yangon",
-    "displayAddress": "Branch 1, yangon",
-    "address": "Branch 1, yangon",
-    "postalCodes": "",
-    "country": "",
-    "latitude": 0,
-    "longitude": 0,
-    "createdAt": "2026-09-23T06:08:12.508Z",
-    "updatedAt": "2026-09-23T06:08:12.508Z"
-  },
-  {
-    "id": 53,
-    "companyId": 16,
-    "title": "Branch 2, Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jonishi, 6 Chome−20-1 ジョブキタ Bldg.",
-    "displayAddress": "Branch 2, Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jonishi, 6 Chome−20-1 ジョブキタ Bldg.",
-    "address": "Branch 2, Japan, 〒060-0061 Hokkaido, Sapporo, Chuo Ward, Minami 1 Jonishi, 6 Chome−20-1 ジョブキタ Bldg.",
-    "postalCodes": "",
-    "country": "",
-    "latitude": 0,
-    "longitude": 0,
-    "createdAt": "2026-09-23T07:51:25.563Z",
-    "updatedAt": "2026-09-23T07:51:25.563Z"
-  },
-  {
     "id": 54,
     "companyId": 15,
     "title": "",
@@ -507,5 +469,53 @@
     "longitude": 96.17954629109151,
     "createdAt": "2026-10-02T04:51:12.485Z",
     "updatedAt": "2026-10-02T04:51:12.485Z"
+  },
+  {
+    "id": 55,
+    "companyId": 15,
+    "title": "",
+    "displayAddress": "V539+VHG Parami Bus Station, Yangon, Myanmar (Burma)",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 16.8546116526066,
+    "longitude": 96.16905587826766,
+    "createdAt": "2026-10-02T07:03:52.784Z",
+    "updatedAt": "2026-10-02T07:03:52.784Z"
+  },
+  {
+    "id": 56,
+    "companyId": 16,
+    "title": "",
+    "displayAddress": "Hlaing Township, Yangon, Myanmar (Burma)",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 16.844078709948025,
+    "longitude": 96.16135018513448,
+    "createdAt": "2026-10-02T08:06:25.703Z",
+    "updatedAt": "2026-10-02T08:14:09.964Z"
+  },
+  {
+    "id": 57,
+    "companyId": 16,
+    "title": "",
+    "displayAddress": "ဉီး ပေါ် ဉီး Mandalay, Myanmar (Burma)",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 21.91147557602139,
+    "longitude": 96.075439453125,
+    "createdAt": "2026-10-02T08:25:17.856Z",
+    "updatedAt": "2026-10-02T08:25:17.856Z"
+  },
+  {
+    "id": 58,
+    "companyId": 16,
+    "title": "",
+    "displayAddress": "日本、〒060-0061 北海道札幌市中央区南１条西６丁目９",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 43.05792665143021,
+    "longitude": 141.34846955537796,
+    "createdAt": "2026-10-02T08:59:33.294Z",
+    "updatedAt": "2026-10-02T08:59:33.294Z"
   }
 ]

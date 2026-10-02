@@ -6,6 +6,7 @@ import {
   addCompanyLocation,
   deleteCompanyLocation,
 } from "../services/companyService.js";
+import { updateLocationAddress } from "../services/locationService.js";
 
 function getLogoPathFromFile(file?: Express.Multer.File): string | undefined {
   return file ? `/images/${file.filename}` : undefined;
@@ -88,6 +89,29 @@ export async function addLocation(req: Request, res: Response) {
     return res.status(500).json({
       error: "Failed to add company location.",
     });
+  }
+}
+
+export async function updateLocation(req: Request, res: Response) {
+  try {
+    const companyId = parseInt(String(req.params.id), 10);
+    const locationId = parseInt(String(req.params.locationId), 10);
+    const displayAddress =
+      typeof req.body.displayAddress === "string" ? req.body.displayAddress.trim() : "";
+
+    if (!displayAddress) {
+      return res.status(400).json({ error: "displayAddress is required." });
+    }
+
+    const updated = await updateLocationAddress(companyId, locationId, displayAddress);
+    if (!updated) {
+      return res.status(404).json({ error: "Location not found." });
+    }
+
+    return res.json(updated);
+  } catch (error) {
+    console.error("updateLocation error:", error);
+    return res.status(500).json({ error: "Failed to update company location." });
   }
 }
 
