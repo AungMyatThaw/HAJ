@@ -213,9 +213,9 @@ function AdminJobDetails() {
       .then((data: JobDetail) => {
         const activeDraft = draftRef.current;
         if (activeDraft) {
-          applyDraftData(activeDraft, data);
+          applyDraftData(activeDraft, { ...data, currency: data.currency || "MMK" });
         } else {
-          setJob(data);
+          setJob({ ...data, currency: data.currency || "MMK" });
           setRequirements(data.requirements || "");
         }
         setLoading(false);
@@ -598,7 +598,7 @@ function AdminJobDetails() {
         sessionStorage.removeItem(`admin_job_edit_draft_${id}`);
         sessionStorage.removeItem("job_preview_data");
       } catch {}
-      navigate("/dashboard", { state: { highlightId: job.id } });
+      navigate("/dashboard", { state: { highlightId: job.id, successType: "edit", jobTitle: job.title } });
     } catch (err) {
       console.log(err);
     } finally {
@@ -760,11 +760,12 @@ function AdminJobDetails() {
                   value={job.endDate ? job.endDate.slice(0, 10) : ""}
                   onChange={(e) => updateField("endDate", e.currentTarget.value)}
                   error={errors.endDate}
+                  required
                   radius="md"
                 />
               </SimpleGrid>
 
-              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+              <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
                 <NumberInput
                   id="field-salaryMin"
                   label="Salary Min"
@@ -796,6 +797,18 @@ function AdminJobDetails() {
                   }
                   required={job.salaryType !== "Negotiable"}
                   radius="md"
+                />
+                <Select
+                  id="field-currency"
+                  label="Currency"
+                  placeholder="Select currency"
+                  data={["MMK", "YEN"]}
+                  value={job.currency || "MMK"}
+                  onChange={(val) => updateField("currency", val || "MMK")}
+                  disabled={job.salaryType === "Negotiable"}
+                  required={job.salaryType !== "Negotiable"}
+                  radius="md"
+                  allowDeselect={false}
                 />
               </SimpleGrid>
 

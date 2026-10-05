@@ -37,6 +37,24 @@ interface ApplicationRow {
   [key: string]: unknown;
 }
 
+function isRequirementKey(key?: string): boolean {
+  if (!key) return false;
+  const normalized = key.trim().toLowerCase().replace(/:$/, "");
+  return normalized === "requirement" || normalized === "requirements";
+}
+
+function isTitleKey(key?: string): boolean {
+  if (!key) return false;
+  const normalized = key.trim().toLowerCase().replace(/:$/, "");
+  return normalized === "title";
+}
+
+function isDescriptionKey(key?: string): boolean {
+  if (!key) return false;
+  const normalized = key.trim().toLowerCase().replace(/:$/, "");
+  return normalized === "description";
+}
+
 // Shared helper: resolve the unique skill category names used by a given job,
 // via skillSets -> skillKeys -> skillCategories. Used by both getJobs and getJobById
 
@@ -165,11 +183,27 @@ export async function updateJob(
       : 1;
 
   function upsertProperty(key: string, body: string) {
-    const existing = jobproperties.find(
-      (p) => p.jobPostId === jobId && p.jobPropertyKey.toLowerCase() === key
-    );
-    if (existing) {
-      existing.body = body;
+    const isReq = isRequirementKey(key);
+    const isDesc = isDescriptionKey(key);
+    const isTitle = isTitleKey(key);
+
+    const matches = jobproperties.filter((p) => {
+      if (p.jobPostId !== jobId) return false;
+      if (isReq) return isRequirementKey(p.jobPropertyKey);
+      if (isDesc) return isDescriptionKey(p.jobPropertyKey);
+      if (isTitle) return isTitleKey(p.jobPropertyKey);
+      return p.jobPropertyKey.trim().toLowerCase() === key.trim().toLowerCase();
+    });
+
+    if (matches.length > 0) {
+      matches[0].body = body;
+      matches[0].jobPropertyKey = key;
+      if (matches.length > 1) {
+        const duplicateIds = new Set(matches.slice(1).map((m) => m.id));
+        const filtered = jobproperties.filter((p) => !duplicateIds.has(p.id));
+        jobproperties.length = 0;
+        jobproperties.push(...filtered);
+      }
     } else {
       jobproperties.push({
         id: nextPropertyId(),
@@ -192,10 +226,9 @@ export async function updateJob(
     const kept = jobproperties.filter(
       (p) =>
         p.jobPostId !== jobId ||
-        p.jobPropertyKey.toLowerCase() === "title" ||
-        p.jobPropertyKey.toLowerCase() === "description" ||
-        p.jobPropertyKey.toLowerCase() === "requirement" ||
-        p.jobPropertyKey.toLowerCase() === "requirements"
+        isTitleKey(p.jobPropertyKey) ||
+        isDescriptionKey(p.jobPropertyKey) ||
+        isRequirementKey(p.jobPropertyKey)
     );
     const incoming = data.properties.map((p) => ({
       ...p,
@@ -215,19 +248,22 @@ export async function updateJob(
   if (
     data.salaryMin !== undefined ||
     data.salaryMax !== undefined ||
-    data.salaryType !== undefined
+    data.salaryType !== undefined ||
+    data.currency !== undefined
   ) {
     const salaryRow = jobsalaries.find((s) => s.jobPostId === jobId);
     if (salaryRow) {
-      if (data.salaryMin !== undefined) salaryRow.salaryMin = data.salaryMin ?? salaryRow.salaryMin;
-      if (data.salaryMax !== undefined) salaryRow.salaryMax = data.salaryMax ?? salaryRow.salaryMax;
+      if (data.salaryMin !== undefined) salaryRow.salaryMin = data.salaryMin !== null ? data.salaryMin : 0;
+      if (data.salaryMax !== undefined) salaryRow.salaryMax = data.salaryMax !== null ? data.salaryMax : 0;
       if (data.salaryType !== undefined) salaryRow.salaryType = data.salaryType ?? salaryRow.salaryType;
+      if (data.currency !== undefined) salaryRow.currency = data.currency || salaryRow.currency || "MMK";
     } else {
       jobsalaries.push({
         jobPostId: jobId,
         salaryMin: data.salaryMin ?? 0,
         salaryMax: data.salaryMax ?? 0,
         salaryType: data.salaryType ?? "",
+        currency: data.currency ?? "MMK",
       });
     }
   }
@@ -352,9 +388,11 @@ export async function getJobs(
       return manualActive && !isDateExpired(jp.endDate);
     });
 
-  // Sort: most-recently-updated first; fall back to createdAt for posts that
-  // have never been edited so newly created jobs also float to the top.
+  // Sort: startDate latest first; fall back to updatedAt / createdAt
   const sortedPosts = [...visiblePosts].sort((a, b) => {
+    const aStart = a.startDate ? new Date(a.startDate).getTime() : 0;
+    const bStart = b.startDate ? new Date(b.startDate).getTime() : 0;
+    if (bStart !== aStart) return bStart - aStart;
     const aTime = a.updatedAt ?? a.createdAt;
     const bTime = b.updatedAt ?? b.createdAt;
     return bTime.localeCompare(aTime);
@@ -398,6 +436,7 @@ export async function getJobs(
       salaryMin: salary?.salaryMin ?? null,
       salaryMax: salary?.salaryMax ?? null,
       salaryType: salary?.salaryType ?? null,
+      currency: salary?.currency ?? "MMK",
       type: employmentType?.name ?? null,
       createdAt: jp.createdAt,
       startDate: jp.startDate ?? undefined,
@@ -479,19 +518,10 @@ export async function getJobById(id: string | number, includeInactive = false): 
     .filter((p) => p.jobPostId === jobId)
     .sort((a, b) => a.id - b.id);
 
-  const titleRow = propertyRows.find(
-    (p) => p.jobPropertyKey.toLowerCase() === "title"
-  );
-
-  const descriptionRow = propertyRows.find(
-    (p) => p.jobPropertyKey.toLowerCase() === 'description'
-  );
-
-  const requirementsRow = propertyRows.find(
-    (p) =>
-      p.jobPropertyKey.toLowerCase() === 'requirement' ||
-      p.jobPropertyKey.toLowerCase() === 'requirements'
-  );
+  const titleRow = propertyRows.find((p) => isTitleKey(p.jobPropertyKey));
+  const descriptionRow = propertyRows.find((p) => isDescriptionKey(p.jobPropertyKey));
+  const reqRows = propertyRows.filter((p) => isRequirementKey(p.jobPropertyKey));
+  const requirementsRow = reqRows.length > 0 ? reqRows[reqRows.length - 1] : undefined;
   // Added logo and companyPhone to the returned object
 
   return {
@@ -508,6 +538,7 @@ export async function getJobById(id: string | number, includeInactive = false): 
     salaryMin: salary?.salaryMin ?? null,
     salaryMax: salary?.salaryMax ?? null,
     salaryType: salary?.salaryType ?? null,
+    currency: salary?.currency ?? "MMK",
     type: employmentType?.name ?? null,
     createdAt: jp.createdAt,
     startDate: jp.startDate ?? undefined,
@@ -518,10 +549,9 @@ export async function getJobById(id: string | number, includeInactive = false): 
     images: jp.images ?? [],
     properties: propertyRows.filter(
       (p) =>
-        p.jobPropertyKey.toLowerCase() !== "title" &&
-        p.jobPropertyKey.toLowerCase() !== "description" &&
-        p.jobPropertyKey.toLowerCase() !== "requirement" &&
-        p.jobPropertyKey.toLowerCase() !== "requirements"
+        !isTitleKey(p.jobPropertyKey) &&
+        !isDescriptionKey(p.jobPropertyKey) &&
+        !isRequirementKey(p.jobPropertyKey)
     ),
   };
 }
@@ -609,6 +639,7 @@ export interface CreateJobPayload {
   salaryMin: number | null;
   salaryMax: number | null;
   salaryType: string;
+  currency?: string;
   description: string;
   requirements?: string;
   startDate: string;
@@ -751,6 +782,7 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     salaryMin: data.salaryMin ?? 0,
     salaryMax: data.salaryMax ?? 0,
     salaryType: data.salaryType,
+    currency: data.currency || "MMK",
   });
 
   // 6. Employment type

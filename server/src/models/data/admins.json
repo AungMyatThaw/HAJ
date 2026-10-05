@@ -35,18 +35,6 @@
     ]
   },
   {
-    "id": 4,
-    "companyId": 1,
-    "name": "TI-admin003",
-    "username": "TI-admin003",
-    "email": "ti-admin003@company.com",
-    "passwordHash": "12345678",
-    "role": "admin",
-    "assignedJobGroups": [
-      "Marketing, PR & Communications"
-    ]
-  },
-  {
     "id": 5,
     "companyId": 2,
     "name": "chiefAdmin002",
@@ -683,7 +671,8 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": [
-      "Supply Chain, Logistics, Warehousing & Port"
+      "Supply Chain, Logistics, Warehousing & Port",
+      "Accounting, Finance & Audit"
     ]
   },
   {
@@ -739,6 +728,16 @@
     "username": "floa-admin003",
     "email": "floa-admin003@company.com",
     "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 65,
+    "companyId": 1,
+    "name": "TI-admin003",
+    "username": "TI-admin003",
+    "email": "ti-admin003@company.com",
+    "passwordHash": "qwert",
     "role": "admin",
     "assignedJobGroups": []
   }

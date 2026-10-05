@@ -62,6 +62,7 @@ interface JobFormValues {
   jobGroup: string;
   salaryMin: number | undefined;
   salaryMax: number | undefined;
+  currency?: string;
   startDate: string;
   endDate: string;
   salaryType: string;
@@ -195,6 +196,7 @@ function AdminJobCreate() {
   const [allJobs, setAllJobs] = useState<{ company: string | null; jobGroup: string | null }[]>([]);
   const [salaryMin, setSalaryMin] = useState<number | undefined>();
   const [salaryMax, setSalaryMax] = useState<number | undefined>();
+  const [currency, setCurrency] = useState("MMK");
   const [salaryType, setSalaryType] = useState("");
   const [description, setDescription] = useState("");
   const [requirements, setRequirements] = useState("");
@@ -399,6 +401,7 @@ function AdminJobCreate() {
         if (draft.jobGroup !== undefined) setJobGroup(draft.jobGroup);
         if (draft.salaryMin !== undefined) setSalaryMin(draft.salaryMin);
         if (draft.salaryMax !== undefined) setSalaryMax(draft.salaryMax);
+        if (draft.currency !== undefined) setCurrency(draft.currency);
         if (draft.salaryType !== undefined) setSalaryType(draft.salaryType);
         if (draft.startDate !== undefined) setStartDate(draft.startDate);
         if (draft.endDate !== undefined) setEndDate(draft.endDate);
@@ -420,6 +423,7 @@ function AdminJobCreate() {
       jobGroup,
       salaryMin,
       salaryMax,
+      currency,
       salaryType,
       description,
       requirements,
@@ -455,6 +459,7 @@ function AdminJobCreate() {
       endDate,
       salaryMin: salaryType === "Negotiable" ? null : (salaryMin ?? null),
       salaryMax: salaryType === "Negotiable" ? null : (salaryMax ?? null),
+      currency,
       salaryType,
       description,
       requirements,
@@ -596,6 +601,7 @@ function AdminJobCreate() {
         endDate,
         salaryMin: salaryType === "Negotiable" ? null : (salaryMin ?? null),
         salaryMax: salaryType === "Negotiable" ? null : (salaryMax ?? null),
+        currency,
         salaryType,
         description,
         requirements,
@@ -614,11 +620,12 @@ function AdminJobCreate() {
       });
 
       if (!res.ok) throw new Error("Create failed");
+      const created = await res.json();
       try {
         sessionStorage.removeItem("admin_job_create_draft");
         sessionStorage.removeItem("job_preview_data");
       } catch {}
-      navigate("/dashboard");
+      navigate("/dashboard", { state: { highlightId: created.id, successType: "create", jobTitle: title } });
     } catch (err) {
       console.log(err);
     } finally {
@@ -809,7 +816,7 @@ function AdminJobCreate() {
                 />
               </SimpleGrid>
 
-              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+              <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
                 <NumberInput
                   id="field-salaryMin"
                   label="Salary Min"
@@ -839,6 +846,18 @@ function AdminJobCreate() {
                   placeholder={salaryType === "Negotiable" ? "Disabled (Negotiable)" : "e.g. 80000"}
                   required={salaryType !== "Negotiable"}
                   radius="md"
+                />
+                <Select
+                  id="field-currency"
+                  label="Currency"
+                  placeholder="Select currency"
+                  data={["MMK", "YEN"]}
+                  value={currency}
+                  onChange={(val) => setCurrency(val || "MMK")}
+                  disabled={salaryType === "Negotiable"}
+                  required={salaryType !== "Negotiable"}
+                  radius="md"
+                  allowDeselect={false}
                 />
               </SimpleGrid>
 

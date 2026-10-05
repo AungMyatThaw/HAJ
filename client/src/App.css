@@ -750,4 +750,34 @@ html, body {
   border-color: #fa5252 !important;
   box-shadow: 0 0 0 2px rgba(250, 82, 82, 0.2) !important;
   outline: none !important;
-}
+}
+
+/* ==========================================================================
+   Table Row Highlight (Green border outline for post-create / post-edit)
+   ========================================================================== */
+.highlighted-job-row,
+.highlighted-admin-row {
+  outline: 1px solid #16A34A !important;
+  outline-offset: -1px;
+}
+
+.highlighted-job-row td,
+.highlighted-admin-row td {
+  border-top: 1px solid #16A34A !important;
+  border-bottom: 1px solid #16A34A !important;
+  box-shadow: inset 0 1px 0 0 #16A34A, inset 0 -1px 0 0 #16A34A;
+}
+
+.highlighted-job-row td:first-of-type,
+.highlighted-admin-row td:first-of-type {
+  border-left: 1px solid #16A34A !important;
+  box-shadow: inset 1px 1px 0 0 #16A34A, inset 0 -1px 0 0 #16A34A;
+}
+
+.highlighted-job-row td:last-of-type,
+.highlighted-admin-row td:last-of-type {
+  border-right: 1px solid #16A34A !important;
+  box-shadow: inset -1px 1px 0 0 #16A34A, inset 0 -1px 0 0 #16A34A;
+}
+
+

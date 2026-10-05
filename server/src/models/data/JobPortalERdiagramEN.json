@@ -73,7 +73,8 @@
           { "name": "jobPostId", "key": "FK", "type": "INTEGER" },
           { "name": "salaryMin", "type": "NUMERIC" },
           { "name": "salaryMax", "type": "NUMERIC" },
-          { "name": "salaryType", "type": "VARCHAR(50)" }
+          { "name": "salaryType", "type": "VARCHAR(50)" },
+          { "name": "currency", "type": "VARCHAR(10)" }
         ]
       },
       {
