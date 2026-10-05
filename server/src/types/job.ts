@@ -3,11 +3,17 @@ export interface JobPostRow {
   images: string[];
   companyId: number;
   location?: string | null;
+  countryCode?: string | null;
   jobGroup?: string;
   startDate?: string;
   endDate?: string;
   createdAt: string;
   updatedAt?: string;
+}
+
+export interface CountryCode {
+  code: string;
+  name: string;
 }
 
 export interface CompanyRow {

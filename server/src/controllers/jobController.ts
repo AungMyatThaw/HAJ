@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
-import { getJobs, getJobById, getAdminJobOverview, updateJob, createJob, updateJobStatus, deleteJob } from "../services/jobService.js";
+import { getJobs, getJobById, getAdminJobOverview, updateJob, createJob, updateJobStatus, deleteJob, getCountries } from "../services/jobService.js";
 
 
 export async function toggleJobStatusController(req: Request, res: Response) {
@@ -40,7 +40,7 @@ export async function updateJobController(req: Request, res: Response) {
 export async function getAllJobs(req: Request, res: Response) {
   try {
     const includeInactive = req.query.admin === "true" || req.query.all === "true";
-    const companyId = req.query.companyId ? parseInt(String(req.query.companyId), 10) : undefined;
+  const companyId = req.query.companyId ? parseInt(String(req.query.companyId), 10) : undefined;
     const assignedGroups = req.query.assignedGroups
       ? String(req.query.assignedGroups).split(",").map((s) => s.trim()).filter(Boolean)
       : undefined;
@@ -94,6 +94,17 @@ export async function deleteJobController(req: Request, res: Response) {
     const result = await deleteJob(id);
     res.json(result);
   } catch (error) {
+    handleError(res, error);
+  }
+}
+
+///Country list for create/job post
+export async function getCountriesController (_req: Request, res: Response) {
+  try {
+    const countries = await getCountries();
+    res.json(countries);
+  }
+  catch (error){
     handleError(res, error);
   }
 }

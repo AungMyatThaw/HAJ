@@ -388,19 +388,38 @@ export default function Home() {
             </Container>
 
             {/* Contact us */}
-            <Box id="contact" className={classes.contactSection}>
+            <Box
+              id="contact"
+              className={classes.contactSection}
+              style={{
+                minHeight: "100vh",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
               <Container size="xl">
-                <Text className={classes.eyebrowDark}>SECTION04 · Get in touch</Text>
+                <Text className={classes.eyebrowDark}>
+                  SECTION04 · Get in touch
+                </Text>
+
                 <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl">
-                  <Stack gap="xs">
+                  <Stack gap="xs" align="center" ta="center">
                     <Title order={2} className={classes.sectionTitle}>
                       Questions before you apply — or post?
                     </Title>
+
                     <Text className={classes.bodyText}>
                       Reach out and we'll get back to you within one business day.
                     </Text>
-                    <Text className={classes.bodyText}>hello@yourjobportal.com</Text>
-                    <Text className={classes.bodyText}>+95 000 000 000</Text>
+
+                    <Text className={classes.bodyText}>
+                      hello@yourjobportal.com
+                    </Text>
+
+                    <Text className={classes.bodyText}>
+                      +95 000 000 000
+                    </Text>
                   </Stack>
                   <Card className={classes.contactCard}>
                     <Stack gap="md">

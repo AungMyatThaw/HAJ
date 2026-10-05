@@ -25,12 +25,12 @@ import {
   Menu,
 } from "@mantine/core";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import type { JobListItem } from "../types/job";
+import type { JobListItem, CountryRow } from "../types/job";
 import ClientSiteHeader from "../components/ClientSiteHeader";
 import ClientSiteFooter from "../components/ClientSiteFooter";
 import "./Jobs.css";
 // Added icons for location, salary & phone number from @tabler/icons-react
-import { IconMapPin, IconCash, IconCalendar, IconFilter, IconX, IconBuilding, IconSearch, IconChevronDown, IconCheck } from "@tabler/icons-react";
+import { IconMapPin, IconCash, IconCalendar, IconFilter, IconX, IconBuilding, IconSearch, IconChevronDown, IconCheck, IconWorld } from "@tabler/icons-react";
 const PAGE_SIZE = 9;
 
 type SearchScope = "all" | "titles" | "categories" | "skills";
@@ -63,6 +63,7 @@ function Jobs() {
   const rawTargetJobId = searchParams.get("jobId") || searchParams.get("highlight");
 
   const [jobs, setJobs] = useState<JobListItem[]>([]);
+  const [countries, setCountries] = useState<CountryRow[]>([]);
   const [search, setSearch] = useState("");
   const [searchScope, setSearchScope] = useState<SearchScope>("all");
   // Initialize page from sessionStorage so going back from details returns to the exact pagination page
@@ -181,10 +182,33 @@ function Jobs() {
     }, 150);
   };
 
+  // Country filter state (activeCountry holds the country CODE, e.g. "JP")
+  const [countryFilterOpen, setCountryFilterOpen] = useState(false);
+  const [countrySearch, setCountrySearch] = useState("");
+  const [activeCountry, setActiveCountry] = useState<string | null>(null);
+  const countryCloseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleCountryMouseEnter = () => {
+    if (countryCloseTimeoutRef.current) {
+      clearTimeout(countryCloseTimeoutRef.current);
+      countryCloseTimeoutRef.current = null;
+    }
+  };
+
+  const handleCountryMouseLeave = () => {
+    if (countryCloseTimeoutRef.current) {
+      clearTimeout(countryCloseTimeoutRef.current);
+    }
+    countryCloseTimeoutRef.current = setTimeout(() => {
+      setCountryFilterOpen(false);
+    }, 150);
+  };
+
   useEffect(() => {
     return () => {
       if (filterCloseTimeoutRef.current) clearTimeout(filterCloseTimeoutRef.current);
       if (companyCloseTimeoutRef.current) clearTimeout(companyCloseTimeoutRef.current);
+      if (countryCloseTimeoutRef.current) clearTimeout(countryCloseTimeoutRef.current);
     };
   }, []);
 
@@ -193,6 +217,14 @@ function Jobs() {
     fetch("http://localhost:5000/api/jobs")
       .then((response) => response.json())
       .then((data: JobListItem[]) => setJobs(data))
+      .catch((error) => console.log(error));
+  }, []);
+
+  // Country list, used to turn a job's country code into a country name
+  useEffect(() => {
+    fetch("http://localhost:5000/api/jobs/countries")
+      .then((response) => response.json())
+      .then((data: CountryRow[]) => setCountries(data))
       .catch((error) => console.log(error));
   }, []);
 
@@ -234,6 +266,35 @@ function Jobs() {
     });
   }, [allCompanies, companySearch]);
 
+  // Only the countries that at least one job actually uses, as { code, name }, A -> Z
+  const allCountries = useMemo(() => {
+    const usedCodes = new Set<string>();
+    jobs.forEach((job) => {
+      if (job.countryCode) usedCodes.add(job.countryCode);
+    });
+    return Array.from(usedCodes)
+      .map((code) => ({
+        code,
+        name: countries.find((c) => c.code === code)?.name ?? code,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [jobs, countries]);
+
+  // Countries filtered by the search box inside the dropdown
+  const filteredCountryOptions = useMemo(() => {
+    const q = countrySearch.trim().toLowerCase();
+    if (!q) return allCountries;
+    return allCountries.filter((c) => {
+      const nLower = c.name.toLowerCase().trim();
+      return nLower.startsWith(q) || nLower.split(/\s+/).some((w) => w.startsWith(q));
+    });
+  }, [allCountries, countrySearch]);
+
+  const activeCountryName = useMemo(() => {
+    if (!activeCountry) return null;
+    return countries.find((c) => c.code === activeCountry)?.name ?? activeCountry;
+  }, [activeCountry, countries]);
+
   const handleSelectGroup = (group: string) => {
     setActiveGroup(group === activeGroup ? null : group);
     setFilterOpen(false);
@@ -249,9 +310,22 @@ function Jobs() {
     setPage(1);
   };
 
+  const handleSelectCountry = (code: string) => {
+    setActiveCountry(code);
+    setCountryFilterOpen(false);
+    setCountrySearch("");
+    setPage(1);
+  };
+
   const clearCompanyFilter = () => {
     setActiveCompany(null);
     setCompanySearch("");
+    setPage(1);
+  };
+
+  const clearCountryFilter = () => {
+    setActiveCountry(null);
+    setCountrySearch("");
     setPage(1);
   };
 
@@ -263,6 +337,7 @@ function Jobs() {
   const clearFilters = () => {
     setActiveGroup(null);
     setActiveCompany(null);
+    setActiveCountry(null);
     setSearchScope("all");
     setPage(1);
   };
@@ -330,7 +405,8 @@ function Jobs() {
     const filtered = jobs.filter((job) => {
       const matchesGroup = !activeGroup || job.jobGroup === activeGroup;
       const matchesCompany = !activeCompany || job.company === activeCompany;
-      if (!matchesGroup || !matchesCompany) return false;
+      const matchesCountry = !activeCountry || job.countryCode === activeCountry;
+      if (!matchesGroup || !matchesCompany || !matchesCountry) return false;
 
       if (!q) return true;
 
@@ -379,7 +455,7 @@ function Jobs() {
       if (createdB !== createdA) return createdB - createdA;
       return Number(b.id) - Number(a.id);
     });
-  }, [jobs, search, activeGroup, activeCompany, searchScope]);
+  }, [jobs, search, activeGroup, activeCompany, activeCountry, searchScope]);
 
   const typeColors: Record <string, string> = {
     "Full-time": "green",
@@ -410,6 +486,7 @@ function Jobs() {
         setSearch("");
         setActiveGroup(null);
         setActiveCompany(null);
+        setActiveCountry(null);
       }
       return;
     }
@@ -797,11 +874,98 @@ function Jobs() {
                   </Stack>
                 </Popover.Dropdown>
               </Popover>
+
+              {/* Country filter (only countries that at least one job uses) */}
+              <Popover
+                opened={countryFilterOpen}
+                onChange={(o) => {
+                  setCountryFilterOpen(o);
+                  if (!o) setCountrySearch("");
+                }}
+                position="bottom-end"
+                shadow="md"
+                withArrow
+                trapFocus={false}
+                returnFocus={false}
+                middlewares={{ flip: false, shift: true }}
+              >
+                <Popover.Target>
+                  <Button
+                    variant={activeCountry ? "filled" : "light"}
+                    color="violet"
+                    leftSection={<IconWorld size={16} />}
+                    onClick={() => {
+                      if (countryCloseTimeoutRef.current) {
+                        clearTimeout(countryCloseTimeoutRef.current);
+                        countryCloseTimeoutRef.current = null;
+                      }
+                      setCountryFilterOpen((o) => !o);
+                    }}
+                    onMouseEnter={handleCountryMouseEnter}
+                    onMouseLeave={() => {
+                      if (countryFilterOpen) {
+                        handleCountryMouseLeave();
+                      }
+                    }}
+                  >
+                    Country
+                  </Button>
+                </Popover.Target>
+
+                <Popover.Dropdown
+                  p="xs"
+                  miw={240}
+                  onMouseEnter={handleCountryMouseEnter}
+                  onMouseLeave={handleCountryMouseLeave}
+                >
+                  <Stack gap={6}>
+                    <TextInput
+                      placeholder="Search countries..."
+                      size="sm"
+                      leftSection={<IconSearch size={14} />}
+                      value={countrySearch}
+                      onChange={(e) => setCountrySearch(e.currentTarget.value)}
+                    />
+
+                    <ScrollArea.Autosize mah={260} type="auto">
+                      <Stack gap={0}>
+                        {filteredCountryOptions.length === 0 && (
+                          <Text size="sm" c="dimmed" px="xs" py={6}>
+                            No countries found.
+                          </Text>
+                        )}
+                        {filteredCountryOptions.map((country) => (
+                          <UnstyledButton
+                            key={country.code}
+                            onClick={() => handleSelectCountry(country.code)}
+                            style={{
+                              padding: "8px 10px",
+                              borderRadius: 6,
+                              fontSize: "0.875rem",
+                              fontWeight: 500,
+                              backgroundColor:
+                                activeCountry === country.code
+                                  ? "var(--mantine-color-violet-0)"
+                                  : "transparent",
+                              color:
+                                activeCountry === country.code
+                                  ? "var(--mantine-color-violet-8)"
+                                  : "#334155",
+                            }}
+                          >
+                            {country.name}
+                          </UnstyledButton>
+                        ))}
+                      </Stack>
+                    </ScrollArea.Autosize>
+                  </Stack>
+                </Popover.Dropdown>
+              </Popover>
             </Group>
           </Group>
 
           {/* Applied filters chip row */}
-          {(activeGroup || activeCompany || search.trim() || searchScope !== "all") && (
+          {(activeGroup || activeCompany || activeCountry || search.trim() || searchScope !== "all") && (
             <Group gap="xs" mb="lg">
               {search.trim() && (
                 <Badge
@@ -885,6 +1049,26 @@ function Jobs() {
                   }
                 >
                   {activeCompany}
+                </Badge>
+              )}
+              {activeCountry && (
+                <Badge
+                  color="violet"
+                  variant="light"
+                  leftSection={<IconWorld size={12} />}
+                  rightSection={
+                    <ActionIcon
+                      size="xs"
+                      color="violet"
+                      radius="xl"
+                      variant="transparent"
+                      onClick={clearCountryFilter}
+                    >
+                      <IconX size={12} />
+                    </ActionIcon>
+                  }
+                >
+                  {activeCountryName}
                 </Badge>
               )}
               <Button

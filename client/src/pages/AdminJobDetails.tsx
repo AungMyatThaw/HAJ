@@ -30,9 +30,10 @@ import { useRequireAdmin } from "../utils/adminCheck";
 import { getJobGroups } from "../services/authService";
 import AdminSiteHeader from "../components/AdminSiteHeader";
 import CompanyImagePicker from "../components/CompanyImagePicker";
+import CountrySelect from "../components/CountrySelect";
 import RichTextarea from "../components/RichTextarea";
 import defaultSectionTitles from "../data/jobSectionTitles.json";
-import type { JobDetail, JobPropertyRow } from "../types/job";
+import type { JobDetail, JobPropertyRow, CountryRow } from "../types/job";
 
 interface SkillCategoryWithKeys {
   id: number;
@@ -55,6 +56,7 @@ interface CategorySection {
 interface JobFormErrors {
   title?: string | null;
   location?: string | null;
+  countryCode?: string | null;
   type?: string | null;
   jobGroup?: string | null;
   salaryMin?: string | null;
@@ -71,6 +73,7 @@ function validateEditJobForm(job: JobDetail, requirements: string): JobFormError
 
   if (!job.title?.trim()) errors.title = "Job title is required.";
   if (!job.location?.trim()) errors.location = "Location is required.";
+  if (!job.countryCode) errors.countryCode = "Country is required.";
   if (!job.type) errors.type = "Employment type is required.";
   if (!job.salaryType) errors.salaryType = "Salary type is required.";
 
@@ -105,6 +108,7 @@ function scrollToFirstError(clientErrors: JobFormErrors) {
   const FIELD_ORDER: (keyof JobFormErrors)[] = [
     "title",
     "location",
+    "countryCode",
     "type",
     "jobGroup",
     "salaryType",
@@ -157,6 +161,7 @@ function AdminJobDetails() {
   const [companyURL, setCompanyURL] = useState<string | null>(null);
   const [pickerOpened, setPickerOpened] = useState(false);
   const [dbJobGroups, setDbJobGroups] = useState<string[]>([]);
+  const [countries, setCountries] = useState<CountryRow[]>([]);
 
   // Grouped skill sections, same shape as AdminJobCreate
   const [sections, setSections] = useState<CategorySection[]>([]);
@@ -248,6 +253,14 @@ function AdminJobDetails() {
       .then((groups) => setDbJobGroups(groups))
       .catch((err) => console.log(err));
   }, [admin?.companyId]);
+
+  // Country list for the Country dropdown (loaded once)
+  useEffect(() => {
+    fetch("http://localhost:5000/api/jobs/countries")
+      .then((res) => res.json())
+      .then((data: CountryRow[]) => setCountries(data))
+      .catch((err) => console.log(err));
+  }, []);
 
   // Load skill categories
   useEffect(() => {
@@ -689,6 +702,15 @@ function AdminJobDetails() {
                 searchable
                 required
                 radius="md"
+              />
+
+              <CountrySelect
+                id="field-countryCode"
+                countries={countries}
+                value={job.countryCode ?? null}
+                onChange={(code) => updateField("countryCode", code)}
+                error={errors.countryCode}
+                required
               />
 
               <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">

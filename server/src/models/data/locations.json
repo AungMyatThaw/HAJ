@@ -462,25 +462,25 @@
     "id": 54,
     "companyId": 15,
     "title": "",
-    "displayAddress": "284 Waizayandar Rd, Yangon, Myanmar (Burma)",
+    "displayAddress": "2855 Waizayandar Rd, Yangon, Myanmar (Burma)",
     "postalCodes": "",
     "country": "",
     "latitude": 16.830866065970667,
     "longitude": 96.17954629109151,
     "createdAt": "2026-10-02T04:51:12.485Z",
-    "updatedAt": "2026-10-02T04:51:12.485Z"
+    "updatedAt": "2026-10-05T03:10:26.631Z"
   },
   {
     "id": 55,
     "companyId": 15,
     "title": "",
-    "displayAddress": "V539+VHG Parami Bus Station, Yangon, Myanmar (Burma)",
+    "displayAddress": "Parami Bus Station, Yangon, Myanmar (Burma)",
     "postalCodes": "",
     "country": "",
     "latitude": 16.8546116526066,
     "longitude": 96.16905587826766,
     "createdAt": "2026-10-02T07:03:52.784Z",
-    "updatedAt": "2026-10-02T07:03:52.784Z"
+    "updatedAt": "2026-10-05T03:07:55.827Z"
   },
   {
     "id": 56,

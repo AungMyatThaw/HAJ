@@ -2,6 +2,7 @@ import { readTable, writeTable } from "../utils/jsonDB.js";
 import type {
   JobPostRow,
   CompanyRow,
+  CountryRow,
   LocationRow,
   JobLocationRow,
   JobSalaryRow,
@@ -53,6 +54,25 @@ function isDescriptionKey(key?: string): boolean {
   if (!key) return false;
   const normalized = key.trim().toLowerCase().replace(/:$/, "");
   return normalized === "description";
+}
+
+// Country list for the create/edit job dropdown (reads countries.json)
+export async function getCountries(): Promise<CountryRow[]> {
+  return readTable<CountryRow>("countries");
+}
+
+// Checks a country code against countries.json so a typo or made-up code can
+// never be saved. Empty/missing means "no country" and becomes null.
+async function resolveCountryCode(
+  code: string | null | undefined
+): Promise<string | null> {
+  if (!code || !code.trim()) return null;
+  const normalized = code.trim().toUpperCase();
+  const countries = await getCountries();
+  if (!countries.some((c) => c.code === normalized)) {
+    throw new Error(`Country code "${code}" is not valid.`);
+  }
+  return normalized;
 }
 
 // Shared helper: resolve the unique skill category names used by a given job,
@@ -282,6 +302,10 @@ export async function updateJob(
   if (data.location !== undefined) {
     jp.location = data.location;
   }
+  // 5b. Country — validated against countries.json; an empty value clears it
+  if (data.countryCode !== undefined) {
+    jp.countryCode = await resolveCountryCode(data.countryCode);
+  }
   if (data.startDate !== undefined) {
     jp.startDate = data.startDate;
   }
@@ -430,6 +454,7 @@ export async function getJobs(
       company: company?.name ?? null,
       logo: company?.logo ?? null,
       location: location?.address ?? null,
+      countryCode: jp.countryCode ?? null,
       jobGroup: jp.jobGroup ?? null,
       skillCategories,
       skills,
@@ -530,6 +555,7 @@ export async function getJobById(id: string | number, includeInactive = false): 
     logo: company?.logo ?? null,
     companyPhone: company?.companyPhone ?? null,
     location: jp.location?? (location?.address ?? null),
+    countryCode: jp.countryCode ?? null,
     jobGroup: jp.jobGroup ?? null,
     skillCategories,
     skills,
@@ -634,6 +660,7 @@ export interface CreateJobPayload {
   title: string;
   company: string;
   location: string;
+  countryCode?: string | null; // optional for now; the create page will enforce it
   type: string;
   jobGroup: string;
   salaryMin: number | null;
@@ -756,6 +783,9 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     );
   }
 
+  // 2b. Validate the country code against countries.json (null if not sent)
+  const countryCode = await resolveCountryCode(data.countryCode);
+
   // 3. Create jobposts row. `location` is stored as the branch's bare
   // displayAddress, the same format the edit page uses for its dropdown values
   // and that updateJob writes, so create and edit stay consistent.
@@ -767,6 +797,7 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     companyId: companyRow.id,
     jobGroup: data.jobGroup,
     location: locationRow.displayAddress || locationRow.address || "",
+    countryCode,
     startDate: data.startDate,
     endDate: data.endDate,
     createdAt: new Date().toISOString(),
@@ -964,4 +995,3 @@ export async function deleteJob(id: string | number): Promise<{ success: boolean
     deletedApplicantsCount: relatedApps.length,
   };
 }
-
