@@ -451,5 +451,16 @@
     "startDate": "2026-10-02",
     "endDate": "2026-10-29",
     "createdAt": "2026-10-02T04:11:50.973Z"
+  },
+  {
+    "id": 50,
+    "images": [],
+    "companyId": 16,
+    "jobGroup": "Agriculture & Farming",
+    "location": "ဉီး ပေါ် ဉီး Mandalay, Myanmar (Burma)",
+    "startDate": "2026-10-02",
+    "endDate": "2026-10-22",
+    "createdAt": "2026-10-02T09:45:28.276Z",
+    "updatedAt": "2026-10-02T09:45:47.587Z"
   }
 ]

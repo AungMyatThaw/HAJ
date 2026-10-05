@@ -829,5 +829,29 @@
     "jobPostId": 45,
     "jobPropertyKey": "Requirement",
     "body": "<div>Example</div>"
+  },
+  {
+    "id": 162,
+    "jobPostId": 50,
+    "jobPropertyKey": "title",
+    "body": "Doctors"
+  },
+  {
+    "id": 163,
+    "jobPostId": 50,
+    "jobPropertyKey": "description",
+    "body": "This"
+  },
+  {
+    "id": 164,
+    "jobPostId": 50,
+    "jobPropertyKey": "Requirement",
+    "body": "Example!"
+  },
+  {
+    "id": 165,
+    "jobPostId": 50,
+    "jobPropertyKey": "Requirement",
+    "body": "Example!"
   }
 ]
