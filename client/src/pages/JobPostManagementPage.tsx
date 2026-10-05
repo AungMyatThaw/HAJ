@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState, useMemo, useRef, useCallback } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   Container,
   Title,
@@ -43,6 +43,7 @@ import { getCompanyById, isCompanyProfileComplete } from "../services/companySer
 import AdminSiteHeader from "../components/AdminSiteHeader";
 import AdminTabs from "../components/AdminTabs";
 import DateFilterInput from "../components/DateFilterInput";
+import { NotificationToast, useNotificationToast } from "../components/NotificationToast";
 import SkillCategoryManager from "../components/SkillCategoryManager";
 import type { AdminUser } from "../services/authService";
 import { getJobGroups } from "../services/authService";
@@ -72,6 +73,7 @@ const getTodayStr = () => {
 
 export default function JobPostManagementPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [admin, setAdmin] = useState<AdminUser | null>(null);
   const [viewMode, setViewMode] = useState<"jobs" | "skills">("jobs");
 
@@ -86,7 +88,9 @@ export default function JobPostManagementPage() {
 
   // ── Pagination state ──────────────────────────────────
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState("10");
+  const [pageSize, setPageSize] = useState<string>(() => {
+    try { return localStorage.getItem("jkt_dashboard_pageSize") || "10"; } catch { return "10"; }
+  });
   const [goToInput, setGoToInput] = useState("");
 
   // ── Delete confirmation (Job) ─────────────────────────
@@ -104,6 +108,11 @@ export default function JobPostManagementPage() {
   const [selectedEndDate, setSelectedEndDate] = useState("");
   const [savingEndDate, setSavingEndDate] = useState(false);
   const [endDateError, setEndDateError] = useState<string | null>(null);
+
+  // ── Notification and row highlight state ─────────────────
+  const [highlightedId, setHighlightedId] = useState<number | null>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { toast, progress, showToast, dismissToast } = useNotificationToast();
 
   const isChiefAdmin = useMemo(() => {
     if (!admin) return false;
@@ -175,7 +184,7 @@ export default function JobPostManagementPage() {
 
     setAdmin(currentAdmin);
     fetchJobData(currentAdmin);
-  }, [navigate]);
+  }, [navigate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Unique job groups for dashboard filter dropdown ───
   const groupOptions = useMemo(() => {
@@ -288,6 +297,45 @@ export default function JobPostManagementPage() {
     setSortField("startDate");
     setSortOrder("desc");
   };
+
+  // ── Handle incoming navigate state (post-create / post-edit) ─────────────
+  useEffect(() => {
+    const state = location.state as { highlightId?: number; successType?: "create" | "edit"; jobTitle?: string } | null;
+    if (!state?.highlightId) return;
+
+    const highlightId = state.highlightId;
+    const successType = state.successType || "edit";
+    const jobTitle = state.jobTitle;
+
+    // Clear the location state so refresh doesn't re-trigger
+    window.history.replaceState({}, "");
+
+    // Wait for jobPosts to be loaded before jumping
+    if (jobPosts.length === 0) return;
+
+    // Find the index of the job in sortedJobs
+    const globalIdx = sortedJobs.findIndex((j) => j.id === highlightId);
+    if (globalIdx !== -1) {
+      const targetPage = Math.floor(globalIdx / pageSizeNum) + 1;
+      setPage(targetPage);
+    }
+
+    // Show notification
+    showToast({
+      type: successType,
+      title: successType === "create" ? "Job Post Created!" : "Job Post Updated!",
+      message: jobTitle
+        ? `"${jobTitle}" has been ${successType === "create" ? "published" : "saved"} successfully.`
+        : undefined,
+    });
+
+    // Highlight the row for 3s
+    setHighlightedId(highlightId);
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = setTimeout(() => {
+      setHighlightedId(null);
+    }, 3000);
+  }, [location.state, jobPosts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Start Date Click & Edit Modal Handlers ───────────────
   const handleOpenStartDateModal = (job: AdminJobOverviewItem) => {
@@ -403,10 +451,18 @@ export default function JobPostManagementPage() {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
+      const deletedTitle = deleteTarget.title;
       await deleteJobPost(deleteTarget.id);
       setJobPosts((prev) => prev.filter((jp) => jp.id !== deleteTarget.id));
       setDeleteTarget(null);
       setCvDownloaded(false);
+
+      // Red delete notification
+      showToast({
+        type: "delete",
+        title: "Job Post Deleted!",
+        message: `"${deletedTitle}" has been deleted successfully.`,
+      });
     } catch (err: any) {
       console.error("Failed to delete job:", err);
       alert(err.message || "Failed to delete job post.");
@@ -430,6 +486,9 @@ export default function JobPostManagementPage() {
   return (
     <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
       <AdminSiteHeader />
+
+      {/* ── Notification Toast (Success / Delete) ───────────────────────── */}
+      <NotificationToast toast={toast} progress={progress} onDismiss={dismissToast} />
 
       <Container size="xl" py={32}>
         <Title order={2} fw={700} c="#1E293B" mb={16}>
@@ -565,7 +624,7 @@ export default function JobPostManagementPage() {
 
           {/* ── Table ──────────────────────────────────── */}
           <Table.ScrollContainer minWidth={800}>
-            <Table withTableBorder withColumnBorders style={{ backgroundColor: "#FFFFFF" }}>
+            <Table withTableBorder withColumnBorders style={{ backgroundColor: "#FFFFFF" }} styles={{ tr: { "&:hover": { backgroundColor: "transparent" } } }}>
               <Table.Thead style={{ backgroundColor: "#16A34A" }}>
                 <Table.Tr>
                   {[
@@ -630,6 +689,7 @@ export default function JobPostManagementPage() {
                   paginatedJobs.map((job, idx) => (
                     <Table.Tr
                       key={job.id}
+                      className={job.id === highlightedId ? "highlighted-job-row" : undefined}
                       style={{
                         backgroundColor: idx % 2 === 0 ? "#FFFFFF" : "#F8FAFC",
                       }}
@@ -733,7 +793,7 @@ export default function JobPostManagementPage() {
                             variant="outline"
                             color="dark"
                             radius="sm"
-                            style={{ borderColor: "#1a1a1a", color: "#1a1a1a" }}
+                            style={{ borderColor: "#CBD5E1", color: "#1E293B" }}
                             onClick={() => navigate(`/admin/jobs/${job.id}/edit`)}
                           >
                             Edit
@@ -748,8 +808,13 @@ export default function JobPostManagementPage() {
                             title={job.isActive ? "Deactivate the job before deleting" : "Delete this job"}
                             style={
                               job.isActive
-                                ? undefined
-                                : { borderColor: "#1a1a1a", color: "#1a1a1a" }
+                                ? {
+                                    backgroundColor: "#E2E8F0",
+                                    borderColor: "#CBD5E1",
+                                    color: "#94A3B8",
+                                    cursor: "not-allowed",
+                                  }
+                                : { borderColor: "#CBD5E1", color: "#1E293B" }
                             }
                           >
                             Delete
@@ -840,7 +905,11 @@ export default function JobPostManagementPage() {
                 <Select
                   data={PAGE_SIZE_OPTIONS}
                   value={pageSize}
-                  onChange={(val) => val && setPageSize(val)}
+                  onChange={(val) => {
+                    if (!val) return;
+                    setPageSize(val);
+                    try { localStorage.setItem("jkt_dashboard_pageSize", val); } catch {}
+                  }}
                   size="sm"
                   radius="sm"
                   w={72}

@@ -23,7 +23,7 @@ import {
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 // Added icons for location, salary & phone number from @tabler/icons-react
-import { IconMapPin, IconCurrencyDollar, IconPhone, IconX, IconChevronLeft, IconChevronRight, IconArrowLeft, IconCheck } from "@tabler/icons-react";
+import { IconMapPin, IconCash, IconPhone, IconX, IconChevronLeft, IconChevronRight, IconArrowLeft, IconCheck } from "@tabler/icons-react";
 
 // Import from types/job.ts
 import { JobDetail } from "../types/job";
@@ -124,7 +124,13 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
           sessionStorage.removeItem(`admin_job_edit_draft_${previewState.jobId}`);
           sessionStorage.removeItem("job_preview_data");
         } catch {}
-        navigate("/dashboard", { state: { highlightId: Number(previewState.jobId) } });
+        navigate("/dashboard", {
+          state: {
+            highlightId: Number(previewState.jobId),
+            successType: "edit",
+            jobTitle: previewState.draftPayload?.title || "",
+          },
+        });
       } else {
         const res = await fetch("http://localhost:5000/api/jobs", {
           method: "POST",
@@ -137,7 +143,13 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
           sessionStorage.removeItem("admin_job_create_draft");
           sessionStorage.removeItem("job_preview_data");
         } catch {}
-        navigate("/dashboard", { state: { highlightId: createdJob?.id } });
+        navigate("/dashboard", {
+          state: {
+            highlightId: createdJob?.id,
+            successType: "create",
+            jobTitle: previewState.draftPayload?.title || "",
+          },
+        });
       }
     } catch (err) {
       console.error(err);
@@ -287,7 +299,7 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
                   </Group>
 
                   <Group gap="xs">
-                    <IconCurrencyDollar size={16} color="#000000" />
+                    <IconCash size={16} color="#000000" />
                     {job.salaryType === "Negotiable" ? (
                       <Text size="sm" fw={600} c="black" style={{ color: "#000000" }}>
                         Negotiable
@@ -295,7 +307,7 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
                     ) : (
                       <>
                         <Text size="sm" fw={600} c="black" style={{ color: "#000000" }}>
-                          ${job.salaryMin?.toLocaleString() ?? "N/A"} - ${job.salaryMax?.toLocaleString() ?? "N/A"}
+                          {job.salaryMin !== null && job.salaryMin !== undefined ? job.salaryMin.toLocaleString() : "N/A"} {job.currency || "MMK"} - {job.salaryMax !== null && job.salaryMax !== undefined ? job.salaryMax.toLocaleString() : "N/A"} {job.currency || "MMK"}
                         </Text>
                         {job.salaryType && (
                           <Text size="xs" c="black" style={{ color: "#000000" }}>

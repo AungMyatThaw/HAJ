@@ -381,18 +381,6 @@
     "body": "This is a test"
   },
   {
-    "id": 82,
-    "jobPostId": 31,
-    "jobPropertyKey": "title",
-    "body": "Civil Engineer"
-  },
-  {
-    "id": 83,
-    "jobPostId": 31,
-    "jobPropertyKey": "description",
-    "body": "Hello"
-  },
-  {
     "id": 85,
     "jobPostId": 32,
     "jobPropertyKey": "title",
@@ -402,7 +390,7 @@
     "id": 86,
     "jobPostId": 32,
     "jobPropertyKey": "description",
-    "body": "We need a full stuck developer !"
+    "body": "We need a full stuck developerq"
   },
   {
     "id": 87,
@@ -702,7 +690,7 @@
     "id": 142,
     "jobPostId": 43,
     "jobPropertyKey": "description",
-    "body": "Chief"
+    "body": "Chiefdfds"
   },
   {
     "id": 143,
@@ -729,18 +717,6 @@
     "body": "sss"
   },
   {
-    "id": 84,
-    "jobPostId": 31,
-    "jobPropertyKey": "Bonus",
-    "body": "Hi"
-  },
-  {
-    "id": 112,
-    "jobPostId": 31,
-    "jobPropertyKey": "Requirement",
-    "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
-  },
-  {
     "id": 113,
     "jobPostId": 32,
     "jobPropertyKey": "Requirement",
@@ -756,7 +732,7 @@
     "id": 148,
     "jobPostId": 46,
     "jobPropertyKey": "description",
-    "body": "Provide technical support to employees, troubleshoot hardware and software issues, install and configure computers and applications, and maintain IT equipment. Respond to user requests and resolve technical problems in a timely manner."
+    "body": "Provide technical support to employees, troubleshoot hardware and software issues, install and configure computers and applications, and maintain IT equipment. Respond to user requests and resolve technical problems in a timely manner.assad"
   },
   {
     "id": 150,
@@ -783,10 +759,16 @@
     "body": "Install, configure, maintain, and monitor servers and IT systems. Manage user accounts, system security, backups, and software updates while ensuring that company systems remain secure and available."
   },
   {
-    "id": 149,
-    "jobPostId": 46,
-    "jobPropertyKey": "Requirements:",
-    "body": "- Diploma or degree in IT, Computer Science, or related field\n- Basic knowledge of Windows, hardware, and networking\n- Good troubleshooting and communication skills\n- 1–2 years of IT support experience is preferred"
+    "id": 156,
+    "jobPostId": 48,
+    "jobPropertyKey": "Requirement",
+    "body": "Bachelor degree in Computer Science or related fields"
+  },
+  {
+    "id": 164,
+    "jobPostId": 43,
+    "jobPropertyKey": "Requirement",
+    "body": "1qwess"
   },
   {
     "id": 152,
@@ -795,27 +777,33 @@
     "body": "<ul><li>Bachelor’s degree in IT, Computer Science, or related field&nbsp;</li><li>Knowledge of TCP/IP, LAN/WAN, DNS, and DHCP&nbsp;</li><li>Experience with network devices and troubleshooting&nbsp;</li><li>Network certifications such as CCNA are an advantage</li></ul>"
   },
   {
-    "id": 156,
-    "jobPostId": 48,
+    "id": 149,
+    "jobPostId": 46,
     "jobPropertyKey": "Requirement",
-    "body": "qwe"
+    "body": "- Diploma or degree in IT, Computer Science, or related field\n- Basic knowledge of Windows, hardware, and networking\n- Good troubleshooting and communication skills\n- 1–2 years of IT support experience is preferredq"
   },
   {
-    "id": 157,
+    "id": 180,
+    "jobPostId": 43,
+    "jobPropertyKey": "Workplace Type",
+    "body": "sdfs"
+  },
+  {
+    "id": 181,
     "jobPostId": 49,
     "jobPropertyKey": "title",
-    "body": "dd"
+    "body": "Administration "
   },
   {
-    "id": 158,
+    "id": 182,
     "jobPostId": 49,
     "jobPropertyKey": "description",
-    "body": "2"
+    "body": "gg"
   },
   {
-    "id": 159,
+    "id": 183,
     "jobPostId": 49,
     "jobPropertyKey": "Requirement",
-    "body": "2"
+    "body": "gg"
   }
 ]

@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Container,
@@ -38,6 +38,7 @@ import { isChiefAdminUser } from "../utils/adminCheck";
 import { getCompanyById, isCompanyProfileComplete } from "../services/companyService";
 import AdminSiteHeader from "../components/AdminSiteHeader";
 import AdminTabs from "../components/AdminTabs";
+import { NotificationToast, useNotificationToast } from "../components/NotificationToast";
 import {
   getAdmins,
   getJobGroups,
@@ -79,6 +80,11 @@ export default function ManageAdminsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState("10");
   const [goToInput, setGoToInput] = useState("");
+
+  // ── Notification & highlight state ────────────────────
+  const [highlightedId, setHighlightedId] = useState<number | string | null>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { toast, progress, showToast, dismissToast } = useNotificationToast();
 
   // Modals state
   const [createAdminOpened, setCreateAdminOpened] = useState(false);
@@ -266,8 +272,40 @@ export default function ManageAdminsPage() {
         assignedJobGroups: newAdminGroups,
         companyId: admin?.companyId,
       });
-      setAdminsList((prev) => [...prev, result.admin]);
+      const newAdmin = result.admin;
+      setAdminsList((prev) => [...prev, newAdmin]);
       setCreateAdminOpened(false);
+
+      // If active filter wouldn't show the new admin, clear the filter
+      if (
+        adminFilterJobGroups.length > 0 &&
+        (!newAdmin.assignedJobGroups ||
+          !newAdmin.assignedJobGroups.some((g) => adminFilterJobGroups.includes(g)))
+      ) {
+        setAdminFilterJobGroups([]);
+        setSelectedAdminFilterGroup(null);
+      }
+
+      // Calculate target page so new admin is in view
+      const totalCount = adminsList.filter(
+        (a) => a.role !== "chief" && a.username?.toLowerCase() !== "chiefadmin"
+      ).length + 1;
+      const targetPage = Math.max(1, Math.ceil(totalCount / pageSizeNum));
+      setPage(targetPage);
+
+      // Highlight new admin row for 3s
+      setHighlightedId(newAdmin.id);
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = setTimeout(() => {
+        setHighlightedId(null);
+      }, 3000);
+
+      // Success notification (green)
+      showToast({
+        type: "create",
+        title: "Admin Created!",
+        message: `Admin "${newAdmin.username}" has been created successfully.`,
+      });
     } catch (err: any) {
       setCreateAdminError(err.message || "Failed to create admin account.");
     } finally {
@@ -299,15 +337,31 @@ export default function ManageAdminsPage() {
     setSavingAssignedGroups(true);
     try {
       await updateAdminJobGroups(selectedAdminForGroups.id, editingAssignedGroups);
+      const targetId = selectedAdminForGroups.id;
+      const targetUsername = selectedAdminForGroups.username;
       setAdminsList((prev) =>
         prev.map((a) =>
-          a.id === selectedAdminForGroups.id
+          a.id === targetId
             ? { ...a, assignedJobGroups: editingAssignedGroups }
             : a
         )
       );
       setAssignedGroupsOpened(false);
       setSelectedAdminForGroups(null);
+
+      // Highlight updated admin row for 3s
+      setHighlightedId(targetId);
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = setTimeout(() => {
+        setHighlightedId(null);
+      }, 3000);
+
+      // Success notification (green)
+      showToast({
+        type: "edit",
+        title: "Job Groups Assigned!",
+        message: `Assigned groups for "${targetUsername}" have been updated successfully.`,
+      });
     } catch (err) {
       console.error("Failed to update assigned job groups:", err);
     } finally {
@@ -353,10 +407,18 @@ export default function ManageAdminsPage() {
     if (!selectedAdminForDelete) return;
     setDeletingAdminUser(true);
     try {
+      const deletedUsername = selectedAdminForDelete.username;
       await deleteAdminUser(selectedAdminForDelete.id);
       setAdminsList((prev) => prev.filter((a) => a.id !== selectedAdminForDelete.id));
       setDeleteAdminOpened(false);
       setSelectedAdminForDelete(null);
+
+      // Red delete notification
+      showToast({
+        type: "delete",
+        title: "Admin Deleted!",
+        message: `Admin "${deletedUsername}" has been deleted successfully.`,
+      });
     } catch (err) {
       console.error("Failed to delete admin:", err);
     } finally {
@@ -381,6 +443,9 @@ export default function ManageAdminsPage() {
   return (
     <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
       <AdminSiteHeader />
+
+      {/* ── Notification Toast (Success / Delete) ───────────────────────── */}
+      <NotificationToast toast={toast} progress={progress} onDismiss={dismissToast} />
 
       <Container size="xl" py={32}>
         <Title order={2} fw={700} c="#1E293B" mb={16}>
@@ -489,7 +554,12 @@ export default function ManageAdminsPage() {
 
           {/* Admins Table */}
           <Table.ScrollContainer minWidth={700}>
-            <Table withTableBorder withColumnBorders style={{ backgroundColor: "#FFFFFF" }}>
+            <Table
+              withTableBorder
+              withColumnBorders
+              style={{ backgroundColor: "#FFFFFF" }}
+              styles={{ tr: { "&:hover": { backgroundColor: "transparent" } } }}
+            >
               <Table.Thead style={{ backgroundColor: "#16A34A" }}>
                 <Table.Tr>
                   <Table.Th
@@ -549,6 +619,7 @@ export default function ManageAdminsPage() {
                   paginatedAdmins.map((ad, idx) => (
                     <Table.Tr
                       key={ad.id}
+                      className={ad.id === highlightedId ? "highlighted-admin-row" : undefined}
                       style={{
                         backgroundColor: idx % 2 === 0 ? "#FFFFFF" : "#F8FAFC",
                       }}

@@ -30,7 +30,7 @@ import ClientSiteHeader from "../components/ClientSiteHeader";
 import ClientSiteFooter from "../components/ClientSiteFooter";
 import "./Jobs.css";
 // Added icons for location, salary & phone number from @tabler/icons-react
-import { IconMapPin, IconCurrencyDollar, IconCalendar, IconFilter, IconX, IconBuilding, IconSearch, IconChevronDown, IconCheck } from "@tabler/icons-react";
+import { IconMapPin, IconCash, IconCalendar, IconFilter, IconX, IconBuilding, IconSearch, IconChevronDown, IconCheck } from "@tabler/icons-react";
 const PAGE_SIZE = 9;
 
 type SearchScope = "all" | "titles" | "categories" | "skills";
@@ -327,7 +327,7 @@ function Jobs() {
   const filteredJobs = useMemo(() => {
     const q = search.trim().toLowerCase();
 
-    return jobs.filter((job) => {
+    const filtered = jobs.filter((job) => {
       const matchesGroup = !activeGroup || job.jobGroup === activeGroup;
       const matchesCompany = !activeCompany || job.company === activeCompany;
       if (!matchesGroup || !matchesCompany) return false;
@@ -367,6 +367,17 @@ function Jobs() {
       }
 
       return false;
+    });
+
+    // Sort by startDate latest first (same as server + Home page)
+    return filtered.sort((a, b) => {
+      const timeA = a.startDate ? new Date(a.startDate).getTime() : 0;
+      const timeB = b.startDate ? new Date(b.startDate).getTime() : 0;
+      if (timeB !== timeA) return timeB - timeA;
+      const createdA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const createdB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      if (createdB !== createdA) return createdB - createdA;
+      return Number(b.id) - Number(a.id);
     });
   }, [jobs, search, activeGroup, activeCompany, searchScope]);
 
@@ -992,7 +1003,7 @@ function Jobs() {
                         </Group>
 
                         <Group gap="xs">
-                          <IconCurrencyDollar size={16} color="var(--mantine-color-dark-4)" />
+                          <IconCash size={16} color="var(--mantine-color-dark-4)" />
                           {job.salaryType === "Negotiable" ? (
                             <Text size="sm" fw={600} className="text-heading-primary">
                               Negotiable
@@ -1000,7 +1011,7 @@ function Jobs() {
                           ) : (
                             <>
                               <Text size="sm" fw={600} className="text-heading-primary">
-                                ${job.salaryMin?.toLocaleString() ?? "N/A"} - ${job.salaryMax?.toLocaleString() ?? "N/A"}
+                                {job.salaryMin !== null && job.salaryMin !== undefined ? job.salaryMin.toLocaleString() : "N/A"} {job.currency || "MMK"} - {job.salaryMax !== null && job.salaryMax !== undefined ? job.salaryMax.toLocaleString() : "N/A"} {job.currency || "MMK"}
                               </Text>
                               {job.salaryType && (
                                 <Text size="xs" className="text-dimmed">

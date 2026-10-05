@@ -43,6 +43,7 @@ export interface JobSalaryRow {
   salaryMin: number;
   salaryMax: number;
   salaryType: string;
+  currency?: string;
 }
 
 export interface JobPropertyRow {
@@ -76,6 +77,8 @@ export interface JobListItem {
   skills: string[];
   salaryMin: number | null;
   salaryMax: number | null;
+  salaryType?: string | null;
+  currency?: string | null;
   type: string | null;
   createdAt: string;
   startDate?: string;
@@ -85,6 +88,7 @@ export interface JobListItem {
 export interface JobDetail extends Omit<JobListItem, "title"> {
   title: string;
   salaryType: string | null;
+  currency?: string | null;
   images: string[];
   skillsByCategory?: { category: string; required: string[]; preferred: string[] }[];
   skillSets?: { skillCategoryId: number; skillKeyId: number; importanceLevel: string }[];

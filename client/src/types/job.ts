@@ -42,6 +42,7 @@ export interface JobSalaryRow {
   salaryMin: number;
   salaryMax: number;
   salaryType: string;
+  currency?: string | null;
 }
 
 export interface JobPropertyRow {
@@ -71,6 +72,7 @@ export interface JobListItem {
   salaryMin: number | null;
   salaryMax: number | null;
   salaryType: string | null;
+  currency?: string | null;
   type: string | null;
   createdAt: string;
   startDate?: string | null;

@@ -15,8 +15,11 @@ import {
   Group,
   Stack,
   Box,
-  ActionIcon
+  ActionIcon,
+  Avatar,
+  Divider,
 } from "@mantine/core";
+import { IconMapPin, IconCash, IconCalendar } from "@tabler/icons-react";
 import { getCurrentAdmin } from "../utils/auth";
 import ClientSiteHeader from "../components/ClientSiteHeader";
 import { getJobs } from "../services/jobService";
@@ -51,6 +54,23 @@ const SERVICES = [
   },
 ];
 
+function cleanLocation(location?: string | null, company?: string | null) {
+  if (!location) return "N/A";
+  let result = location.replace(/^Branch \d+,\s*/i, "");
+  if (company && result.toLowerCase().startsWith(company.toLowerCase() + ", ")) {
+    result = result.slice(company.length + 2);
+  }
+  return result;
+}
+
+const typeColors: Record<string, string> = {
+  "Full-time": "green",
+  "Part-time": "blue",
+  "Contract": "orange",
+  "Internship": "grape",
+  "Freelance": "teal",
+};
+
 export default function Home() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -72,8 +92,11 @@ export default function Home() {
     getJobs()
       .then((data) => {
         setTotalOpenPositions(data.length);
-        // Sort by createdAt descending, fallback to id descending to show newest first
+        // Sort by startDate descending (same as Jobs page), fallback to createdAt then id
         const sorted = [...data].sort((a, b) => {
+          const startA = a.startDate ? new Date(a.startDate).getTime() : 0;
+          const startB = b.startDate ? new Date(b.startDate).getTime() : 0;
+          if (startB !== startA) return startB - startA;
           const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
           const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
           if (timeB !== timeA) return timeB - timeA;
@@ -210,62 +233,148 @@ export default function Home() {
                   ))}
                 </SimpleGrid>
               ) : latestJobs.length > 0 ? (
-                <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="lg">
+                <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg">
                   {latestJobs.map((job) => {
-                    const skillList = (job.skills && job.skills.length > 0
-                      ? job.skills
-                      : job.skillCategories || []
-                    ).slice(0, 3);
-
                     return (
                       <Card
                         key={job.id}
-                        className={classes.jobCard}
+                        id={`home-job-card-${job.id}`}
+                        shadow="sm"
+                        radius="md"
+                        withBorder
+                        className="card-white"
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          height: "100%",
+                          transition: "transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease",
+                          cursor: "pointer",
+                        }}
                         onClick={() => handleViewJob(job.id)}
-                        style={{ cursor: "pointer", display: "flex", flexDirection: "column", justifyContent: "space-between" }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.transform = "translateY(-5px)";
+                          e.currentTarget.style.boxShadow = "var(--mantine-shadow-md)";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.transform = "none";
+                          e.currentTarget.style.boxShadow = "var(--mantine-shadow-sm)";
+                        }}
                       >
-                        <Box>
-                          <Group justify="space-between" align="center" mb="xs">
-                            <Badge className={classes.jobBadge}>{job.type || "Full-time"}</Badge>
-                            {job.salaryType === "Negotiable" ? (
-                              <Text size="xs" fw={700} c="dimmed">
-                                Negotiable
+                        <Box style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+                          <Group justify="space-between" align="flex-start" wrap="nowrap" mb="sm">
+                            <Stack gap={4}>
+                              <Title order={3} size="h3">
+                                {job.title}
+                              </Title>
+                              <Text size="md" c="#16A34A" fw={700}>
+                                {job.company
+                                  ? job.company.charAt(0).toUpperCase() + job.company.slice(1).toLowerCase()
+                                  : "Company Name"}
                               </Text>
-                            ) : job.salaryMin && job.salaryMax ? (
-                              <Text size="xs" fw={700} c="dimmed">
-                                ${job.salaryMin.toLocaleString()} - ${job.salaryMax.toLocaleString()}{" "}
-                                {job.salaryType ? `(${job.salaryType})` : ""}
-                              </Text>
-                            ) : null}
+                            </Stack>
+
+                            <Avatar
+                              src={job.logo || undefined}
+                              name={job.company || undefined}
+                              color="initials"
+                              allowedInitialsColors={["blue"]}
+                              alt={job.company || "Company Logo"}
+                              radius="md"
+                              size="lg"
+                            >
+                              {(job.company || "CO").slice(0, 2).toUpperCase()}
+                            </Avatar>
                           </Group>
 
-                          <Title order={4} className={classes.jobTitle}>
-                            {job.title || "Untitled Position"}
-                          </Title>
+                          <Group mb="md">
+                            <Badge
+                              color={typeColors[job.type ?? ""] ?? "gray"}
+                              variant="light"
+                              radius="sm"
+                              style={{ textTransform: "none" }}
+                            >
+                              {job.type
+                                ? job.type.charAt(0).toUpperCase() + job.type.slice(1).toLowerCase()
+                                : "Not specified"}
+                            </Badge>
+                          </Group>
 
-                          <Text
-                            className={classes.jobCompany}
-                            truncate="end"
-                            title={`${job.company || "Company"}${job.location ? ` · ${job.location}` : ""}`}
-                          >
-                            {job.company || "Company"} {job.location ? `· ${job.location}` : ""}
-                          </Text>
+                          <Divider mb="md" variant="dashed" />
 
-                          {skillList.length > 0 && (
-                            <Group gap="xs" className={classes.jobSkills} mt="xs">
-                              {skillList.map((skill) => (
-                                <Text key={skill} className={classes.skillTag}>
-                                  {skill}
-                                </Text>
-                              ))}
+                          <Stack gap="xs" mb="xl">
+                            <Group gap="xs" wrap="nowrap" style={{ overflow: "hidden", minWidth: 0 }}>
+                              <IconMapPin size={16} color="var(--mantine-color-dimmed)" style={{ flexShrink: 0 }} />
+                              <Text
+                                size="sm"
+                                className="text-body"
+                                truncate="end"
+                                title={cleanLocation(job.location || undefined)}
+                                style={{
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  whiteSpace: "nowrap",
+                                  flex: 1,
+                                  minWidth: 0,
+                                }}
+                              >
+                                {cleanLocation(job.location, job.company)}
+                              </Text>
                             </Group>
-                          )}
+
+                            <Group gap="xs">
+                              <IconCash size={16} color="var(--mantine-color-dark-4)" />
+                              {job.salaryType === "Negotiable" ? (
+                                <Text size="sm" fw={600} className="text-heading-primary">
+                                  Negotiable
+                                </Text>
+                              ) : (
+                                <>
+                                  <Text size="sm" fw={600} className="text-heading-primary">
+                                    {job.salaryMin !== null && job.salaryMin !== undefined ? job.salaryMin.toLocaleString() : "N/A"} {job.currency || "MMK"} - {job.salaryMax !== null && job.salaryMax !== undefined ? job.salaryMax.toLocaleString() : "N/A"} {job.currency || "MMK"}
+                                  </Text>
+                                  {job.salaryType && (
+                                    <Text size="xs" className="text-dimmed">
+                                      ({job.salaryType})
+                                    </Text>
+                                  )}
+                                </>
+                              )}
+                            </Group>
+
+                            <Group gap="xs">
+                              <IconCalendar size={16} color="var(--mantine-color-dark-4)" />
+                              <Text size="sm" fw={600} className="text-heading-primary">
+                                {job.startDate && job.endDate
+                                  ? `${new Date(job.startDate).toLocaleDateString()} - ${new Date(job.endDate).toLocaleDateString()}`
+                                  : job.endDate
+                                  ? `Deadline: ${new Date(job.endDate).toLocaleDateString()}`
+                                  : "Duration not specified"}
+                              </Text>
+                            </Group>
+                          </Stack>
                         </Box>
 
-                        <Group justify="flex-end" mt="md">
-                          <Text size="xs" c="#16A34A" fw={700}>
+                        <Group justify="flex-end" mt="auto" pt="sm">
+                          <Anchor
+                            component="button"
+                            type="button"
+                            size="sm"
+                            c="#16A34A"
+                            fw={700}
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 4,
+                              textDecoration: "none",
+                              cursor: "pointer",
+                            }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleViewJob(job.id);
+                            }}
+                          >
                             View on job board →
-                          </Text>
+                          </Anchor>
                         </Group>
                       </Card>
                     );

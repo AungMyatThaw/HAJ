@@ -26,7 +26,7 @@ import {
 } from "@mantine/core";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { JobListItem } from "../types/job";
-import { IconMapPin, IconCurrencyDollar, IconFilter, IconX, IconSearch } from "@tabler/icons-react";
+import { IconMapPin, IconCash, IconFilter, IconX, IconSearch } from "@tabler/icons-react";
 
 const PAGE_SIZE = 9;
 
@@ -409,7 +409,7 @@ function AdminJobs() {
                       </Group>
 
                       <Group gap="xs">
-                        <IconCurrencyDollar
+                        <IconCash
                           size={16}
                           color="var(--mantine-color-dark-4)"
                         />
@@ -419,8 +419,8 @@ function AdminJobs() {
                           </Text>
                         ) : (
                           <Text size="sm" fw={600}>
-                            ${job.salaryMin?.toLocaleString() ?? "N/A"} - $
-                            {job.salaryMax?.toLocaleString() ?? "N/A"}{" "}
+                            {job.salaryMin !== null && job.salaryMin !== undefined ? job.salaryMin.toLocaleString() : "N/A"} {job.currency || "MMK"} -{" "}
+                            {job.salaryMax !== null && job.salaryMax !== undefined ? job.salaryMax.toLocaleString() : "N/A"} {job.currency || "MMK"}{" "}
                             {job.salaryType && (
                               <span style={{ fontSize: "0.75rem", fontWeight: 400, color: "var(--mantine-color-dimmed)" }}>
                                 ({job.salaryType})
