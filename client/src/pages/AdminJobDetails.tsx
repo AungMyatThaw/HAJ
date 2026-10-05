@@ -751,7 +751,7 @@ function AdminJobDetails() {
                   value={job.startDate ? job.startDate.slice(0, 10) : ""}
                   onChange={(e) => updateField("startDate", e.currentTarget.value)}
                   error={errors.startDate}
-                  radius="md"
+                  radius="md" disabled
                 />
                 <TextInput
                   id="field-endDate"
@@ -761,7 +761,7 @@ function AdminJobDetails() {
                   onChange={(e) => updateField("endDate", e.currentTarget.value)}
                   error={errors.endDate}
                   required
-                  radius="md"
+                  radius="md" disabled
                 />
               </SimpleGrid>
 

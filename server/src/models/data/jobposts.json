@@ -436,8 +436,9 @@
     "jobGroup": "Administration & Office Support",
     "location": "mandalay",
     "startDate": "2026-10-02",
-    "endDate": "2026-10-29",
-    "createdAt": "2026-10-02T04:11:50.973Z"
+    "endDate": "2026-10-31",
+    "createdAt": "2026-10-02T04:11:50.973Z",
+    "updatedAt": "2026-10-05T03:03:26.191Z"
   },
   {
     "id": 50,

@@ -312,6 +312,6 @@
     "salaryMin": 700,
     "salaryMax": 1000,
     "salaryType": "Monthly",
-    "currency": "MMK"
+    "currency": "YEN"
   }
 ]

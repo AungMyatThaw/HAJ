@@ -146,5 +146,9 @@
   {
     "jobPostId": 46,
     "isActive": true
+  },
+  {
+    "jobPostId": 49,
+    "isActive": true
   }
 ]
