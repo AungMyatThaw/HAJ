@@ -320,7 +320,9 @@
       "/uploads/companies/16/company-image-1790237989874-42684752.jpg",
       "/uploads/companies/16/company-image-1790237985461-840022551.jpg"
     ],
-    "location": null
+    "location": "Branch 2, ဉီး ပေါ် ဉီး Mandalay, Myanmar (Burma)",
+    "countryCode": "BR",
+    "updatedAt": "2026-10-06T02:51:11.170Z"
   },
   {
     "id": 38,
@@ -398,7 +400,8 @@
     "endDate": "2026-09-30",
     "createdAt": "2026-09-29T06:00:11.374Z",
     "location": "Branch 4, ဉီး ပေါ် ဉီး Mandalay, Myanmar (Burma)",
-    "updatedAt": "2026-10-02T09:00:28.165Z"
+    "updatedAt": "2026-10-06T02:50:40.696Z",
+    "countryCode": "AF"
   },
   {
     "id": 46,
@@ -442,7 +445,8 @@
     "startDate": "2026-10-02",
     "endDate": "2026-10-31",
     "createdAt": "2026-10-02T04:11:50.973Z",
-    "updatedAt": "2026-10-05T03:03:26.191Z"
+    "updatedAt": "2026-10-06T02:53:51.188Z",
+    "countryCode": "MM"
   },
   {
     "id": 50,
@@ -453,6 +457,7 @@
     "startDate": "2026-10-02",
     "endDate": "2026-10-22",
     "createdAt": "2026-10-02T09:45:28.276Z",
-    "updatedAt": "2026-10-02T09:45:47.587Z"
+    "updatedAt": "2026-10-06T02:50:54.191Z",
+    "countryCode": "BO"
   }
 ]

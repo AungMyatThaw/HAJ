@@ -813,12 +813,6 @@
     "body": "<div>Example</div>"
   },
   {
-    "id": 161,
-    "jobPostId": 45,
-    "jobPropertyKey": "Requirement",
-    "body": "<div>Example</div>"
-  },
-  {
     "id": 162,
     "jobPostId": 50,
     "jobPropertyKey": "title",
@@ -837,9 +831,9 @@
     "body": "Example!"
   },
   {
-    "id": 165,
-    "jobPostId": 50,
+    "id": 184,
+    "jobPostId": 37,
     "jobPropertyKey": "Requirement",
-    "body": "Example!"
+    "body": "o"
   }
 ]

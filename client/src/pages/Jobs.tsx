@@ -1186,6 +1186,22 @@ function Jobs() {
                           </Text>
                         </Group>
 
+                        <Group gap="xs" wrap="nowrap" style={{ overflow: "hidden", minWidth: 0 }}>
+                          <IconWorld size={16} color="var(--mantine-color-dimmed)" style={{ flexShrink: 0 }} />
+                          <Text
+                            size="sm"
+                            className="text-body"
+                            truncate="end"
+                            title={job.countryName || undefined}
+                            style={{
+                              flex: 1,
+                              minWidth: 0,
+                            }}
+                          >
+                          {job.countryName ?? "N/A"}
+                          </Text>
+                        </Group>
+
                         <Group gap="xs">
                           <IconCash size={16} color="var(--mantine-color-dark-4)" />
                           {job.salaryType === "Negotiable" ? (
@@ -1216,6 +1232,8 @@ function Jobs() {
                               : "Duration not specified"}
                           </Text>
                         </Group>
+
+
                       </Stack>
                     </Box>
 

@@ -75,9 +75,11 @@ export interface JobListItem {
   description: string | null;
   company: string | null;
   logo?: string | null;
+  name?: string;
   companyPhone?: string | null;
   companyURL?: string | null;
   location: string | null;
+  countryName?: string;
   jobGroup: string | null;
   skillCategories: string[];
   skills: string[];

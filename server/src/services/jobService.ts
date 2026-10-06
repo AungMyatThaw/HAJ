@@ -367,6 +367,7 @@ export async function getJobs(
     companies,
     locations,
     joblocations,
+    countries,
     jobsalaries,
     jobproperties,
     jobemploymenttypes,
@@ -378,6 +379,7 @@ export async function getJobs(
     readTable<CompanyRow>("companies"),
     readTable<LocationRow>("locations"),
     readTable<JobLocationRow>("joblocations"),
+    readTable<CountryRow>("countries"),
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
@@ -428,6 +430,8 @@ export async function getJobs(
     const location = jobLoc
       ? locations.find((l) => l.id === jobLoc.locationId)
       : null;
+    const countryName =
+      countries.find((c) => c.code === jp.countryCode)?.name ?? null;
     const salary = jobsalaries.find((js) => js.jobPostId === jp.id);
     const titleRow = jobproperties.find(
       (p) => p.jobPostId === jp.id && p.jobPropertyKey === "title"
@@ -453,8 +457,9 @@ export async function getJobs(
       description: descRow?.body ?? null,
       company: company?.name ?? null,
       logo: company?.logo ?? null,
-      location: location?.address ?? null,
+      location: jp.location || location?.address || null,
       countryCode: jp.countryCode ?? null,
+      countryName,
       jobGroup: jp.jobGroup ?? null,
       skillCategories,
       skills,
@@ -478,6 +483,7 @@ export async function getJobById(id: string | number, includeInactive = false): 
     companies,
     locations,
     joblocations,
+    countries,
     jobsalaries,
     jobproperties,
     jobemploymenttypes,
@@ -489,6 +495,7 @@ export async function getJobById(id: string | number, includeInactive = false): 
     readTable<CompanyRow>("companies"),
     readTable<LocationRow>("locations"),
     readTable<JobLocationRow>("joblocations"),
+    readTable<CountryRow>("countries"),
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
@@ -524,6 +531,7 @@ export async function getJobById(id: string | number, includeInactive = false): 
   const location = jobLoc
     ? locations.find((l) => l.id === jobLoc.locationId)
     : null;
+  const countryName = countries.find((c) => c.code === jp.countryCode)?.name ?? null;
   const salary = jobsalaries.find((js) => js.jobPostId === jp.id);
   const employmentType = jobemploymenttypes.find(
     (et) => et.jobPostId === jp.id
@@ -556,6 +564,7 @@ export async function getJobById(id: string | number, includeInactive = false): 
     companyPhone: company?.companyPhone ?? null,
     location: jp.location?? (location?.address ?? null),
     countryCode: jp.countryCode ?? null,
+    countryName,
     jobGroup: jp.jobGroup ?? null,
     skillCategories,
     skills,
