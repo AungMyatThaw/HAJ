@@ -1016,6 +1016,8 @@ function Jobs() {
                 <Badge
                   color="green"
                   variant="light"
+                  h={30}
+                  style={{ textTransform: "none" }}
                   rightSection={
                     <ActionIcon
                       size="xs"
@@ -1036,6 +1038,8 @@ function Jobs() {
                   color="blue"
                   variant="light"
                   leftSection={<IconBuilding size={12} />}
+                  h={30}
+                  style={{ textTransform: "none" }}
                   rightSection={
                     <ActionIcon
                       size="xs"
@@ -1056,6 +1060,8 @@ function Jobs() {
                   color="violet"
                   variant="light"
                   leftSection={<IconWorld size={12} />}
+                  h={30}
+                  style={{ textTransform: "none" }}
                   rightSection={
                     <ActionIcon
                       size="xs"
