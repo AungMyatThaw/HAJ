@@ -23,7 +23,7 @@ import {
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 // Added icons for location, salary & phone number from @tabler/icons-react
-import { IconMapPin, IconCash, IconPhone, IconX, IconChevronLeft, IconChevronRight, IconArrowLeft, IconCheck } from "@tabler/icons-react";
+import { IconMapPin, IconWorld, IconCash, IconPhone, IconX, IconChevronLeft, IconChevronRight, IconArrowLeft, IconCheck } from "@tabler/icons-react";
 
 // Import from types/job.ts
 import { JobDetail } from "../types/job";
@@ -316,6 +316,13 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
                         )}
                       </>
                     )}
+                  </Group>
+
+                  <Group gap="xs">
+                    <IconWorld size={16} color="#000000" />
+                    <Text size="sm" c="black" style={{ color: "#000000" }}>
+                      {job.countryName ?? "N/A"}
+                    </Text>
                   </Group>
                 </Stack>
               </Paper>

@@ -24,9 +24,10 @@ import { useRequireAdmin, isChiefAdminUser } from "../utils/adminCheck";
 import { getJobGroups } from "../services/authService";
 import AdminSiteHeader from "../components/AdminSiteHeader";
 import CompanyImagePicker from "../components/CompanyImagePicker";
+import CountrySelect from "../components/CountrySelect";
 import RichTextarea from "../components/RichTextarea";
 import defaultSectionTitles from "../data/jobSectionTitles.json";
-import type { JobDetail } from "../types/job";
+import type { JobDetail, CountryRow } from "../types/job";
 
 interface SkillCategoryWithKeys {
   id: number;
@@ -58,6 +59,7 @@ interface JobFormValues {
   title: string;
   company: string;
   location: string;
+  countryCode: string | null;
   type: string;
   jobGroup: string;
   salaryMin: number | undefined;
@@ -74,6 +76,7 @@ interface JobFormErrors {
   title?: string | null;
   company?: string | null;
   location?: string | null;
+  countryCode?: string | null;
   type?: string | null;
   jobGroup?: string | null;
   salaryMin?: string | null;
@@ -96,6 +99,7 @@ function validateJobForm(values: JobFormValues): JobFormErrors {
   if (!values.title.trim()) errors.title = "Job title is required.";
   if (!values.company.trim()) errors.company = "Company is required.";
   if (!values.location.trim()) errors.location = "Location is required.";
+  if (!values.countryCode) errors.countryCode = "Country is required.";
   if (!values.type) errors.type = "Employment type is required.";
   if (!values.jobGroup.trim()) errors.jobGroup = "Job group is required.";
   if (!values.salaryType) errors.salaryType = "Salary type is required.";
@@ -146,6 +150,7 @@ function scrollToFirstError(clientErrors: JobFormErrors) {
     "title",
     "company",
     "location",
+    "countryCode",
     "type",
     "jobGroup",
     "salaryType",
@@ -191,6 +196,8 @@ function AdminJobCreate() {
   const [title, setTitle] = useState("");
   const [company, setCompany] = useState("");
   const [location, setLocation] = useState("");
+  const [countryCode, setCountryCode] = useState<string | null>(null);
+  const [countries, setCountries] = useState<CountryRow[]>([]);
   const [type, setType] = useState("");
   const [jobGroup, setJobGroup] = useState("");
   const [allJobs, setAllJobs] = useState<{ company: string | null; jobGroup: string | null }[]>([]);
@@ -250,6 +257,14 @@ function AdminJobCreate() {
       .then((data: { company: string | null; jobGroup: string | null }[]) =>
         setAllJobs(data.map((j) => ({ company: j.company, jobGroup: j.jobGroup })))
       )
+      .catch((err) => console.log(err));
+  }, []);
+
+  // Country list for the Country dropdown (loaded once)
+  useEffect(() => {
+    fetch("http://localhost:5000/api/jobs/countries")
+      .then((res) => res.json())
+      .then((data: CountryRow[]) => setCountries(data))
       .catch((err) => console.log(err));
   }, []);
 
@@ -397,6 +412,7 @@ function AdminJobCreate() {
       if (draft) {
         if (draft.title !== undefined) setTitle(draft.title);
         if (draft.location !== undefined) setLocation(draft.location);
+        if (draft.countryCode !== undefined) setCountryCode(draft.countryCode);
         if (draft.type !== undefined) setType(draft.type);
         if (draft.jobGroup !== undefined) setJobGroup(draft.jobGroup);
         if (draft.salaryMin !== undefined) setSalaryMin(draft.salaryMin);
@@ -419,6 +435,7 @@ function AdminJobCreate() {
       title,
       company: companyName,
       location,
+      countryCode,
       type,
       jobGroup,
       salaryMin,
@@ -453,6 +470,7 @@ function AdminJobCreate() {
       title,
       company: companyName,
       location,
+      countryCode,
       type,
       jobGroup,
       startDate,
@@ -501,6 +519,7 @@ function AdminJobCreate() {
       companyPhone: companyPhone || null,
       companyURL: companyURL || null,
       location,
+      countryCode,
       jobGroup,
       salaryMin: salaryType === "Negotiable" ? null : (salaryMin ?? null),
       salaryMax: salaryType === "Negotiable" ? null : (salaryMax ?? null),
@@ -528,6 +547,7 @@ function AdminJobCreate() {
           title,
           company: companyName,
           location,
+          countryCode,
           type,
           jobGroup,
           salaryMin,
@@ -559,6 +579,7 @@ function AdminJobCreate() {
       title,
       company: companyName,
       location,
+      countryCode,
       type,
       jobGroup,
       salaryMin,
@@ -595,6 +616,7 @@ function AdminJobCreate() {
         title,
         company: companyName,
         location,
+        countryCode,
         type,
         jobGroup,
         startDate,
@@ -637,6 +659,7 @@ function AdminJobCreate() {
     setTitle("");
     setCompany("");
     setLocation("");
+    setCountryCode(null);
     setType("");
     setJobGroup("");
     setSalaryMin(undefined);
@@ -719,6 +742,18 @@ function AdminJobCreate() {
                 searchable
                 required
                 radius="md"
+              />
+
+              <CountrySelect
+                id="field-countryCode"
+                countries={countries}
+                value={countryCode}
+                onChange={(code) => {
+                  setCountryCode(code);
+                  if (errors.countryCode) setErrors({ ...errors, countryCode: null });
+                }}
+                error={errors.countryCode}
+                required
               />
 
               <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">

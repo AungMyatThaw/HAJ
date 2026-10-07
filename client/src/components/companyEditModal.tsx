@@ -402,7 +402,15 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
   }
 
   return (
-    <Modal opened={opened} onClose={onClose} title="Edit Company Profile" size="lg" centered>
+    <Modal opened={opened} onClose={onClose} title="Edit Company Profile" size="lg" centered  styles={{
+    content: {
+      overflow: "hidden",
+    },
+    body: {
+      overflowY: "auto",
+      maxHeight: "calc(100vh - 150px)",
+    },
+  }}>
       <Stack gap="md">
         <Group>
           <Avatar src={logoPreview || undefined} radius="md" size={64} />

@@ -711,6 +711,7 @@ export default function JobPostManagementPage() {
                               cursor: "pointer",
                               color: "#16A34A",
                               display: "inline-flex",
+                    
                               alignItems: "center",
                               gap: 6,
                             }}

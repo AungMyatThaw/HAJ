@@ -2,11 +2,17 @@ export interface JobPostRow {
   id: number;
   images: string[];
   companyId: number;
+  countryCode?: string | null; // ISO code like "JP" — null/missing for old jobs
   jobGroup?: string;
   startDate?: string;
   endDate?: string;
   createdAt: string;
   updatedAt?: string;
+}
+
+export interface CountryRow {
+  code: string; // ISO 3166-1 alpha-2, e.g. "JP"
+  name: string; // English name, e.g. "Japan"
 }
 
 export interface CompanyRow {
@@ -66,6 +72,8 @@ export interface JobListItem {
   companyPhone?: string | null;
   companyURL?: string | null;
   location: string | null;
+  countryCode?: string | null;
+  countryName?: string;
   jobGroup: string | null;
   skillCategories: string[];
   skills?: string[];

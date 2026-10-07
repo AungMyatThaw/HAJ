@@ -3,11 +3,17 @@ export interface JobPostRow {
   images: string[];
   companyId: number;
   location?: string | null;
+  countryCode?: string | null;
   jobGroup?: string;
   startDate?: string;
   endDate?: string;
   createdAt: string;
   updatedAt?: string;
+}
+
+export interface CountryCode {
+  code: string;
+  name: string;
 }
 
 export interface CompanyRow {
@@ -69,9 +75,11 @@ export interface JobListItem {
   description: string | null;
   company: string | null;
   logo?: string | null;
+  name?: string;
   companyPhone?: string | null;
   companyURL?: string | null;
   location: string | null;
+  countryName?: string;
   jobGroup: string | null;
   skillCategories: string[];
   skills: string[];
