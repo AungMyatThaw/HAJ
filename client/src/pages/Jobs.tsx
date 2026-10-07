@@ -569,7 +569,7 @@ function Jobs() {
                 Browse through thousands of high-quality job openings from top-tier companies, updated every hour.
               </Text>
 
-              <Card shadow="xl" radius="lg" p={6} w="100%" maw={700} withBorder mt="md">
+              <Card shadow="xl" radius="lg" p="sm" w="100%" maw={700} withBorder mt="md">
                 <Group wrap="nowrap" gap="xs">
                   <Autocomplete
                     placeholder={scopePlaceholders[searchScope]}

@@ -184,12 +184,14 @@ export default function CompanyProfile() {
                 </Avatar>
               )}
               <Box>
-                <Title order={2} style={{ color: "#16A34A" }}>
-                  {company.name}
-                </Title>
-                <Text size="sm" c="dimmed">
-                  Phone: {company.companyPhone || "N/A"}
-                </Text>
+                <>
+                  <Title order={2} style={{ color: "#16A34A" }}>
+                    {company.name}
+                  </Title>
+                  <Text size="sm" c="dimmed">
+                    Phone: {company.companyPhone || "N/A"}
+                  </Text>
+                </>
               </Box>
             </Group>
             {isChief && (
@@ -203,15 +205,15 @@ export default function CompanyProfile() {
         {/* Branch Locations Section */}
         <Paper withBorder p="xl" radius="md" mb="lg">
           <Group justify="space-between" align="center" mb="md">
-            <Group gap="xs">
+            <Group gap="xs" style={{alignItems: "center"}}>
               <IconMapPin size={22} color="#16A34A" />
               <Title order={4}>Branch Locations</Title>
-              <Badge color="green" variant="light" size="sm">
+              <Badge color="green" variant="light" size="md" h={30}>
                 {locations.length} {locations.length === 1 ? "Branch" : "Branches"}
               </Badge>
             </Group>
             {isChief && (
-              <Button variant="subtle" size="xs" onClick={openEdit}>
+              <Button variant="subtle" size="md" onClick={openEdit}>
                 Manage Branches
               </Button>
             )}
@@ -241,11 +243,11 @@ export default function CompanyProfile() {
                   <Stack gap="xs">
                     <Group justify="space-between" align="center">
                       <Group gap="xs">
-                        <Badge variant="filled" color="green" size="sm">
+                        <Badge variant="filled" color="green" size="md" h={30}>
                           {loc.title || `Branch ${index + 1}`}
                         </Badge>
                         {loc.country && (
-                          <Badge variant="outline" color="gray" size="xs">
+                          <Badge variant="outline" color="gray" size="md" h={30} fz="10">
                             {loc.country}
                           </Badge>
                         )}
