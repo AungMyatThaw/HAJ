@@ -19,7 +19,23 @@ import {
   Avatar,
   Divider,
 } from "@mantine/core";
-import { IconMapPin, IconCash, IconCalendar } from "@tabler/icons-react";
+import {
+  IconMapPin,
+  IconCash,
+  IconCalendar,
+  IconHeart,
+  IconUsers,
+  IconWorld,
+  IconSchool,
+  IconCheck,
+  IconPhone,
+  IconMail,
+  IconCopy,
+  IconTarget,
+  IconArrowsLeftRight,
+  IconPlus,
+  IconMinus,
+} from "@tabler/icons-react";
 import { getCurrentAdmin } from "../utils/auth";
 import ClientSiteHeader from "../components/ClientSiteHeader";
 import { getJobs } from "../services/jobService";
@@ -30,27 +46,46 @@ import {
   SiTiktok,
   SiViber,
 } from "@icons-pack/react-simple-icons";
-import ClientSiteFooter from "../components/ClientSiteFooter"
-const SERVICES = [
+import ClientSiteFooter from "../components/ClientSiteFooter";
+
+const WHY_CHOOSE = [
   {
-    code: "01",
-    title: "For job seekers",
-    body: "Search openings by skill, location, and employment type, and apply straight from the listing.",
+    icon: IconHeart,
+    title: "Healthy Environment",
+    body: "Warm, supportive workplace prioritizing your well-being.",
   },
   {
-    code: "02",
-    title: "For employers",
-    body: "Post a role, manage applicants, and shortlist candidates from one admin dashboard.",
+    icon: IconUsers,
+    title: "Mentorship",
+    body: "Direct coaching from experienced senior members.",
   },
   {
-    code: "03",
-    title: "Skill matching",
-    body: "Every listing is tagged by skill set, so candidates and roles find each other faster.",
+    icon: IconWorld,
+    title: "International Exposure",
+    body: "Work directly with Japanese teams and clients.",
   },
   {
-    code: "04",
-    title: "Application tracking",
-    body: "Emplyors can track which application uploaded at what time",
+    icon: IconSchool,
+    title: "Integrated Learning",
+    body: "Improve tech & Japanese language skills in one place.",
+  },
+];
+
+const ECOSYSTEM_CARDS = [
+  {
+    title: "Japanese Language School",
+    image: "/images/japan.svg",
+    body: "In-house training to ensure candidates meet JLPT requirements (N5 to N1).",
+  },
+  {
+    title: "IT Training Center",
+    image: "/images/IT.svg",
+    body: "Practical, on-the-job training simulating real work environments.",
+  },
+  {
+    title: "Overseas Employment",
+    image: "/images/oversea.svg",
+    body: "Direct placement pathways with verified partner companies globally, providing full visa processing, career matching, and relocation support.",
   },
 ];
 
@@ -71,12 +106,50 @@ const typeColors: Record<string, string> = {
   "Freelance": "teal",
 };
 
+const FAQS = [
+  {
+    question: "Do I need to create an account or log in to apply for a job?",
+    answer:
+      "No, there is no need to register or log in. You can freely browse all job listings and apply directly. Just find the job you like, enter your contact information, upload your resume (CV), and submit immediately.",
+  },
+  {
+    question: "How do I apply for a job on JKT?",
+    answer:
+      "Applying is quick and simple: browse our job board, click on any position to view the details, click 'Apply', fill in your basic details with your resume attached, and submit. Our recruitment team will review your application and contact you directly if shortlisted.",
+  },
+  {
+    question: "What kinds of jobs can I apply for through JKT?",
+    answer:
+      "We offer career opportunities across leading enterprises in Myanmar as well as international placements (primarily in Japan and the Asia-Pacific region). Roles span software development, cloud and IT operations, technical engineering, as well as managerial and executive positions.",
+  },
+  {
+    question: "What happens after I submit my application?",
+    answer:
+      "Our hiring team screens your application against the job requirements. If your qualifications are a match, our recruiters will contact you via phone or email to schedule an initial interview and guide you through the next hiring stages.",
+  },
+  {
+    question: "How can employers post jobs or hire talent through JKT?",
+    answer:
+      "Employers can connect with our Direct Team by phone, Viber, WhatsApp, or email (partnerships@jkt-careers.com). We help you advertise open positions and match your company with pre-vetted, qualified candidates in Myanmar and abroad.",
+  },
+];
+
 export default function Home() {
   const navigate = useNavigate();
   const location = useLocation();
   const [latestJobs, setLatestJobs] = useState<JobListItem[]>([]);
-  const [totalOpenPositions, setTotalOpenPositions] = useState<number | null>(null);
+  const [, setTotalOpenPositions] = useState<number | null>(null);
   const [loadingJobs, setLoadingJobs] = useState<boolean>(true);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  const handleCopy = (text: string, field: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedField(field);
+    setTimeout(() => {
+      setCopiedField(null);
+    }, 2000);
+  };
 
   useEffect(() => {
     if (location.hash) {
@@ -143,69 +216,425 @@ export default function Home() {
             {/* Hero */}
             <Box id="hero" className={classes.hero}>
               <Container size="lg" className={classes.heroInner}>
-                <Text className={classes.eyebrow}>
-                  SECTION-00 · Open positions: {totalOpenPositions !== null ? totalOpenPositions : 67} · {" "}
-                  {new Date().toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
-                </Text>
-                <Title className={classes.heroTitle}>
-                  Find the role that hires you back.
+                <Title order={1} className={classes.heroTitle} aria-label="Find Your Next Opportunity">
+                  <span className={classes.heroTitleTop}>Find Your Next</span>
+                  <span className={classes.heroTitleMain}>
+                    <img
+                      src="/images/glass.png"
+                      alt=""
+                      aria-hidden="true"
+                      className={classes.heroGlass}
+                    />
+                    <span>pportunity</span>
+                  </span>
                 </Title>
                 <Text className={classes.heroSubtitle}>
-                  A job board built for people who'd rather scan a clean list of
-                  real openings than scroll an endless feed.
+                  Explore job opportunities and{" "}
+                  <span className={classes.heroMark}>find a role</span> that matches
+                  <br />
+                  your <span className={classes.heroUnderline}>skills and goals.</span>
                 </Text>
-                <Group className={classes.heroActions}>
-                  <Button size="md" className={classes.primaryBtn} onClick={() => navigate("/")}>
-                    Browse jobs
-                  </Button>
+              </Container>
 
-                </Group>
+              <Box className={classes.heroArt}>
+                <img
+                  src="/images/job-background.svg"
+                  alt="Hand submitting a resume from a laptop, with job location pins on a world map"
+                  className={classes.heroArtImg}
+                />
+              </Box>
+            </Box>
+
+            {/* About us / Why Choose JKT */}
+            <Box id="about" className={classes.aboutSection}>
+              <Container size="lg" className={classes.section}>
+                <Box className={classes.whyChoose}>
+                  <Title order={2} className={classes.whyTitle}>
+                    Why Choose JKT?
+                  </Title>
+                  <Text className={classes.whyIntro}>
+                    We don't just offer jobs; we offer a pathway to success in the
+                    international IT industry. Here is what makes working with us unique.
+                  </Text>
+                  <Stack component="ul" gap="lg" className={classes.whyList}>
+                    {WHY_CHOOSE.map(({ icon: Icon, title, body }) => (
+                      <Box component="li" key={title} className={classes.whyItem}>
+                        <Box className={classes.whyIcon} aria-hidden="true">
+                          <Icon size={18} stroke={2} />
+                        </Box>
+                        <Box>
+                          <Text className={classes.whyItemTitle}>{title}</Text>
+                          <Text className={classes.whyItemBody}>{body}</Text>
+                        </Box>
+                      </Box>
+                    ))}
+                  </Stack>
+                </Box>
               </Container>
             </Box>
 
-            {/* About us */}
-            <Container id="about" size="lg" className={classes.section}>
-              <Text className={classes.eyebrowDark}>SECTION01 · Who we are</Text>
-              <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl" className={classes.aboutGrid}>
-                <Title order={2} className={classes.sectionTitle}>
-                  We keep the job board honest.
+            {/* Comprehensive Support Ecosystem Section */}
+            <Box className={classes.ecosystemSection}>
+              <Container size="lg">
+                <Title order={2} className={classes.ecosystemTitle}>
+                  Comprehensive Support Ecosystem
                 </Title>
-                <Stack gap="sm">
-                  <Text className={classes.bodyText}>
-                    We started this board because most listings go slient the day
-                    they're posted. Every role here is verified against the
-                    employer's own posting, so what you see is what's still open.
-                  </Text>
-                  <Text className={classes.bodyText}>
-                    Employers get a straightforward admin panel to post, edit, and
-                    close roles — no complicated hiring suite required.
-                  </Text>
-                </Stack>
-              </SimpleGrid>
-              <Box className={classes.servicesSection}>
-                <Container size="lg">
-                  <Text className={classes.eyebrowDark}>SECTION02 · What you get</Text>
-                  <Title order={2} className={classes.sectionTitle}>
-                    Built for both sides of the listing.
-                  </Title>
-                  <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg" className={classes.servicesGrid}>
-                    {SERVICES.map((service) => (
-                      <Card key={service.code} className={classes.serviceCard}>
-                        <Text className={classes.serviceCode}>{service.code}</Text>
-                        <Title order={3} className={classes.serviceTitle}>
-                          {service.title}
+                <SimpleGrid cols={{ base: 1, md: 3 }} spacing="xl">
+                  {ECOSYSTEM_CARDS.map(({ title, body, image }) => (
+                    <Box
+                      component="article"
+                      key={title}
+                      className={classes.ecosystemCard}
+                    >
+                      <img
+                        src={image}
+                        alt=""
+                        aria-hidden="true"
+                        loading="lazy"
+                        className={classes.ecosystemCardImg}
+                      />
+                      <Box className={classes.ecosystemGlass}>
+                        <Title order={3} className={classes.ecosystemCardTitle}>
+                          {title}
                         </Title>
-                        <Text className={classes.serviceBody}>{service.body}</Text>
-                      </Card>
-                    ))}
-                  </SimpleGrid>
-                </Container>
-              </Box>
-            </Container>
+                        <Text className={classes.ecosystemCardBody}>
+                          {body}
+                        </Text>
+                      </Box>
+                    </Box>
+                  ))}
+                </SimpleGrid>
+              </Container>
+            </Box>
+
+            {/* Launch Your Career Section */}
+            <Box className={classes.careerSection}>
+              <Container size="lg">
+                <Box className={classes.careerCard}>
+                  <Box className={classes.careerContent}>
+                    <Box className={classes.careerBadge}>
+                      <IconWorld size={16} stroke={1.8} />
+                      <span>From Top Myanmar Enterprises to Worldwide Opportunities</span>
+                    </Box>
+
+                    <Title order={2} className={classes.careerTitle}>
+                      Launch Your Career <br />
+                      <span className={classes.careerTitleGreen}>Locally &amp; Globally</span>
+                    </Title>
+
+                    <Text className={classes.careerText}>
+                      Whether you want to build your career with leading{" "}
+                      <strong>domestic Myanmar companies</strong> or step onto the world
+                      stage in <strong>Japan, Asia-Pacific, and global markets</strong>, we
+                      empower candidates across multiple industries with technical skills,
+                      language training, and direct corporate recruitment.
+                    </Text>
+                  </Box>
+
+                  <Box className={classes.careerImgWrapper}>
+                    <img
+                      src="/images/career.svg"
+                      alt="Career Opportunities"
+                      className={classes.careerImg}
+                    />
+                  </Box>
+                </Box>
+              </Container>
+            </Box>
+
+            {/* Powerful Collaboration Section */}
+            <Box className={classes.collabSection}>
+              <Container size="lg">
+                <Box className={classes.collabHeader}>
+                  <Box className={classes.collabPillGroup}>
+                    <span className={classes.collabPillJkt}>JKT</span>
+                    <span className={classes.collabPillPlus}>+</span>
+                    <span className={classes.collabPillHaj}>HAJ</span>
+                  </Box>
+
+                  <Title order={2} className={classes.collabTitle}>
+                    A Powerful Collaboration
+                  </Title>
+
+                  <Text className={classes.collabSubtitle}>
+                    JKT Myanmar International Co., Ltd. aims to build a technology-based economic bridge
+                    between Japan and Myanmar. We were established in collaboration with Hokkaido Arbeit
+                    Johosha Co., Ltd. (HAJ) from Japan.
+                  </Text>
+                </Box>
+
+                <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl">
+                  {/* JKT Card (Green Theme) */}
+                  <Card className={classes.collabCardJkt}>
+                    <Box>
+                      <Group justify="space-between" align="center" mb="md">
+                        <Box className={classes.collabLogoJkt}>JKT</Box>
+                        <Badge className={classes.collabBadgeJkt} variant="light">
+                          YANGON OFFSHORE &amp; LAB
+                        </Badge>
+                      </Group>
+
+                      <Title order={3} className={classes.collabCardTitle}>
+                        JKT Myanmar Technology Co., Ltd.
+                      </Title>
+                      <Text className={classes.collabCardSubtitleJkt}>
+                        OFFSHORE ENGINEERING &amp; TALENT INCUBATION
+                      </Text>
+
+                      <Text className={classes.collabCardDesc}>
+                        Headquartered in Kamayut, Yangon, JKT Myanmar specializes in offshore web/mobile systems, cloud operations, and AI integration for Japanese enterprises. JKT uniquely pairs live software delivery with its own accredited Japanese Language and IT Training Academies.
+                      </Text>
+                    </Box>
+
+                    <Box>
+                      <Divider my="lg" color="#f1f5f9" />
+
+                      <Stack gap="sm">
+                        <Group align="flex-start" wrap="nowrap" gap="sm">
+                          <Box className={classes.collabCheckJkt}>
+                            <IconCheck size={14} stroke={2.5} />
+                          </Box>
+                          <Text className={classes.collabPointText}>
+                            Over 50+ successful production deployments for Japanese clients
+                          </Text>
+                        </Group>
+
+                        <Group align="flex-start" wrap="nowrap" gap="sm">
+                          <Box className={classes.collabCheckJkt}>
+                            <IconCheck size={14} stroke={2.5} />
+                          </Box>
+                          <Text className={classes.collabPointText}>
+                            In-house Japanese Language Academy (JLPT N5 to N1 acceleration)
+                          </Text>
+                        </Group>
+
+                        <Group align="flex-start" wrap="nowrap" gap="sm">
+                          <Box className={classes.collabCheckJkt}>
+                            <IconCheck size={14} stroke={2.5} />
+                          </Box>
+                          <Text className={classes.collabPointText}>
+                            Warm, healthy culture with strict adherence to fair overtime policies
+                          </Text>
+                        </Group>
+                      </Stack>
+                    </Box>
+                  </Card>
+
+                  {/* HAJ Card (Red Theme) */}
+                  <Card className={classes.collabCardHaj}>
+                    <Box>
+                      <Group justify="space-between" align="center" mb="md">
+                        <Box className={classes.collabLogoHaj}>HAJ</Box>
+                        <Badge className={classes.collabBadgeHaj} variant="light">
+                          JAPAN PLACEMENT PARTNER
+                        </Badge>
+                      </Group>
+
+                      <Title order={3} className={classes.collabCardTitle}>
+                        HAJ (Hokkaido / Japan Partner)
+                      </Title>
+                      <Text className={classes.collabCardSubtitleHaj}>
+                        DIRECT JAPAN ONSITE PLACEMENT &amp; RELOCATION SPONSOR
+                      </Text>
+
+                      <Text className={classes.collabCardDesc}>
+                        HAJ connects top Japanese corporations with exceptional engineering minds from Myanmar. HAJ guarantees 100% compliant work visa processing, living support in Tokyo and across Japan, and continuous career advisory.
+                      </Text>
+                    </Box>
+
+                    <Box>
+                      <Divider my="lg" color="#f1f5f9" />
+
+                      <Stack gap="sm">
+                        <Group align="flex-start" wrap="nowrap" gap="sm">
+                          <Box className={classes.collabCheckHaj}>
+                            <IconCheck size={14} stroke={2.5} />
+                          </Box>
+                          <Text className={classes.collabPointText}>
+                            Verified client network across Tokyo, Kanagawa, Osaka, &amp; Sapporo
+                          </Text>
+                        </Group>
+
+                        <Group align="flex-start" wrap="nowrap" gap="sm">
+                          <Box className={classes.collabCheckHaj}>
+                            <IconCheck size={14} stroke={2.5} />
+                          </Box>
+                          <Text className={classes.collabPointText}>
+                            Comprehensive visa sponsorship (Specialist in Humanities/International Services)
+                          </Text>
+                        </Group>
+
+                        <Group align="flex-start" wrap="nowrap" gap="sm">
+                          <Box className={classes.collabCheckHaj}>
+                            <IconCheck size={14} stroke={2.5} />
+                          </Box>
+                          <Text className={classes.collabPointText}>
+                            On-the-ground relocation assistance: apartment setup, bank accounts &amp; onboarding
+                          </Text>
+                        </Group>
+                      </Stack>
+                    </Box>
+                  </Card>
+                </SimpleGrid>
+              </Container>
+            </Box>
+
+            {/* Employer Portal Section */}
+            <Box className={classes.employerSection}>
+              <div className={classes.employerBgWrapper} aria-hidden="true">
+                <img
+                  src="/images/companies.svg"
+                  alt=""
+                  className={classes.employerBgImg}
+                />
+                <div className={classes.employerBgOverlay} />
+              </div>
+
+              <Container size="lg" className={classes.employerContainer}>
+                {/* Top Badge */}
+                <Box className={classes.employerBadge}>
+                  <span className={classes.employerBadgeDot} />
+                  <span>PARTNER WITH JKT • EMPLOYER PORTAL</span>
+                </Box>
+
+                {/* Main Heading */}
+                <Title order={2} className={classes.employerTitle}>
+                  Focused on a qualified workforce <br />
+                  <span className={classes.employerTitleGreen}>across all fields &amp; industries.</span>
+                </Title>
+
+                {/* Subtitle */}
+                <Text className={classes.employerSubtitle}>
+                  Partner with <strong>JKT</strong>. Contact us directly to advertise your open positions and connect with qualified talent across diverse industries in <strong className={classes.textHighlightGreen}>Myanmar</strong> and <strong className={classes.textHighlightGold}>abroad</strong>. Whether you are a local enterprise or a multinational hiring remotely, we empower your recruitment pipeline.
+                </Text>
+
+                {/* Two Feature Cards */}
+                <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="lg" mb="xl">
+                  <Card className={classes.employerFeatureCard}>
+                    <Group gap="xs" mb="xs" align="center">
+                      <Text fw={800} size="lg" c="#34d399">MM</Text>
+                      <IconArrowsLeftRight size={18} color="#38bdf8" />
+                      <IconWorld size={20} color="#38bdf8" />
+                    </Group>
+                    <Title order={3} className={classes.employerFeatureTitle}>
+                      Local &amp; Global Reach
+                    </Title>
+                    <Text className={classes.employerFeatureDesc}>
+                      Direct access to candidates in Myanmar and overseas international hubs.
+                    </Text>
+                  </Card>
+
+                  <Card className={classes.employerFeatureCard}>
+                    <Group gap="xs" mb="xs" align="center">
+                      <Box className={classes.employerTargetIcon}>
+                        <IconTarget size={18} color="#f43f5e" />
+                      </Box>
+                      <Text fw={800} size="lg" c="#facc15">100%</Text>
+                    </Group>
+                    <Title order={3} className={classes.employerFeatureTitle}>
+                      Pre-Vetted Talent
+                    </Title>
+                    <Text className={classes.employerFeatureDesc}>
+                      Technical, executive, engineering, and managerial professionals.
+                    </Text>
+                  </Card>
+                </SimpleGrid>
+
+                {/* Contact CTA */}
+                <Box className={classes.employerContactSection}>
+                  <Group gap="md" align="center">
+                    <Button
+                      size="md"
+                      className={classes.employerContactBtn}
+                      leftSection={<IconMail size={20} />}
+                      onClick={() => {
+                        document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+                      }}
+                    >
+                      Contact JKT Direct Team
+                    </Button>
+                  </Group>
+                </Box>
+              </Container>
+            </Box>
+
+            {/* FAQ Section */}
+            <Box id="faq" className={classes.faqSection}>
+              <Container size="lg">
+                <SimpleGrid cols={{ base: 1, md: 12 }} spacing={{ base: "xl", md: 50 }}>
+                  {/* Left Column (Sidebar) */}
+                  <Box style={{ gridColumn: "span 5" }} className={classes.faqSidebar}>
+                    <Box>
+                      <Title order={2} className={classes.faqMainTitle}>
+                        Frequently Asked <br />
+                        Questions
+                      </Title>
+                    </Box>
+
+                    <Box className={classes.faqContactPrompt}>
+                      <Title order={3} className={classes.faqPromptTitle}>
+                        Still have a question?
+                      </Title>
+                      <Text className={classes.faqPromptDesc}>
+                        Can't find the answer you're looking for? Reach out directly to our team anytime.
+                      </Text>
+                      <Button
+                        className={classes.faqContactBtn}
+                        onClick={() => {
+                          document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+                        }}
+                      >
+                        Contact Us
+                      </Button>
+                    </Box>
+                  </Box>
+
+                  {/* Right Column (FAQ Accordion List) */}
+                  <Box style={{ gridColumn: "span 7" }}>
+                    <Stack gap="md">
+                      {FAQS.map((faq, index) => {
+                        const isOpen = openFaq === index;
+                        return (
+                          <Box
+                            key={index}
+                            className={`${classes.faqItem} ${isOpen ? classes.faqItemActive : ""}`}
+                            onClick={() => setOpenFaq(isOpen ? null : index)}
+                          >
+                            <Group justify="space-between" align="center" wrap="nowrap" className={classes.faqQuestionHeader}>
+                              <Group gap="md" align="center" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+                                <Text className={classes.faqNumber}>
+                                  {String(index + 1).padStart(2, "0")}
+                                </Text>
+                                <Text className={classes.faqQuestion}>
+                                  {faq.question}
+                                </Text>
+                              </Group>
+
+                              <ActionIcon
+                                variant="subtle"
+                                color="gray"
+                                className={classes.faqToggleIcon}
+                                aria-label={isOpen ? "Collapse answer" : "Expand answer"}
+                              >
+                                {isOpen ? <IconMinus size={18} /> : <IconPlus size={18} />}
+                              </ActionIcon>
+                            </Group>
+
+                            {isOpen && (
+                              <Box className={classes.faqAnswerWrapper}>
+                                <Text className={classes.faqAnswer}>
+                                  {faq.answer}
+                                </Text>
+                              </Box>
+                            )}
+                          </Box>
+                        );
+                      })}
+                    </Stack>
+                  </Box>
+                </SimpleGrid>
+              </Container>
+            </Box>
 
             {/* Services */}
 
@@ -214,12 +643,11 @@ export default function Home() {
             <Container id="jobs" size="lg" className={classes.section}>
               <Group justify="space-between" align="flex-end" className={classes.jobsHeader}>
                 <Box>
-                  <Text className={classes.eyebrowDark}>SECTION03 · Fresh off the board</Text>
-                  <Title order={2} className={classes.sectionTitle}>
+                  <Title order={2} className={classes.ecosystemTitle} style={{ textAlign: "left", paddingBottom: 0, marginBottom: 0 }}>
                     Latest job posts
                   </Title>
                 </Box>
-                <Button variant="subtle" className={classes.textBtn} onClick={() => navigate("/")}>
+                <Button className={classes.primaryBtn} onClick={() => navigate("/")}>
                   View all jobs →
                 </Button>
               </Group>
@@ -388,94 +816,114 @@ export default function Home() {
             </Container>
 
             {/* Contact us */}
-            <Box
-              id="contact"
-              className={classes.contactSection}
-              style={{
-                minHeight: "100vh",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Container size="xl">
-                <Text className={classes.eyebrowDark}>
-                  SECTION04 · Get in touch
-                </Text>
+            <Box id="contact" className={classes.contactSection}>
+              <Box className={classes.contactInner}>
+                {/* Left — info */}
+                <Box className={classes.contactLeft}>
+                  <Title order={2} className={classes.contactTitle}>
+                    Contact JKT Direct Team
+                  </Title>
+                  <Text className={classes.contactSubtitle}>
+                    Reach out and we'll get back to you within one business day.
+                  </Text>
 
-                <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl">
-                  <Stack gap="xs" align="center" ta="center">
-                    <Title order={2} className={classes.sectionTitle}>
-                      Questions before you apply — or post?
-                    </Title>
-
-                    <Text className={classes.bodyText}>
-                      Reach out and we'll get back to you within one business day.
-                    </Text>
-
-                    <Text className={classes.bodyText}>
-                      hello@yourjobportal.com
-                    </Text>
-
-                    <Text className={classes.bodyText}>
-                      +95 000 000 000
-                    </Text>
-                  </Stack>
-                  <Card className={classes.contactCard}>
-                    <Stack gap="md">
-                      <iframe
-                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3640.3184152607596!2d96.13519257493377!3d16.808960883982913!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x30c1ebf9ab6d4faf%3A0x9d30c147ffa1904e!2sJKT%20Digital%20Institute!5e1!3m2!1sen!2smm!4v1788161607011!5m2!1sen!2smm"
-                        width="100%"
-                        height="400"
-                        style={{
-                          border: 0,
-                          borderRadius: "10px",
-                        }}
-                        loading="lazy"
-                        allowFullScreen
-                        referrerPolicy="no-referrer-when-downgrade"
-                        title="Company location"
-                      />
-
-                      <Group justify="center" gap="lg">
-                        <ActionIcon
-                          component="a"
-                          href="https://facebook.com/yourpage"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          variant="subtle"
-                          size="lg"
-                          aria-label="Facebook"
-                        >
-                          <SiFacebook size={22} />
-                        </ActionIcon>
-
-                        <ActionIcon
-                          component="a"
-                          href="https://tiktok.com/@youraccount"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          variant="subtle"
-                          size="lg"
-                          aria-label="TikTok"
-                        >
-                          <SiTiktok size={22} />
-                        </ActionIcon>
-
-                        <ActionIcon
-                          component="a"
-                          href="viber://chat?number=%2B95000000000"
-                          variant="subtle"
-                          size="lg"
-                          aria-label="Viber"
-                        >
-                          <SiViber size={22} />
-                        </ActionIcon>
+                  {/* Copy rows */}
+                  <Stack gap="md" mb="lg">
+                    {/* Phone */}
+                    <Box className={classes.contactCopyRow}>
+                      <Group gap="md" align="center" style={{ flex: 1 }}>
+                        <Box className={classes.contactPhoneIconBox}>
+                          <IconPhone size={20} color="#16a34a" />
+                        </Box>
+                        <Stack gap={2}>
+                          <Text className={classes.contactLabel}>DIRECT LINE / VIBER / WHATSAPP</Text>
+                          <Text className={classes.contactValue}>+95 (0) 9 789 123 456</Text>
+                        </Stack>
                       </Group>
-                    </Stack>
-                  </Card>
-                </SimpleGrid>
-              </Container>
+                      <Button
+                        variant="subtle"
+                        size="xs"
+                        className={classes.contactCopyBtn}
+                        onClick={() => handleCopy("+95 (0) 9 789 123 456", "phone")}
+                        leftSection={copiedField === "phone" ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                      >
+                        {copiedField === "phone" ? "Copied!" : "Copy"}
+                      </Button>
+                    </Box>
+
+                    {/* Email */}
+                    <Box className={classes.contactCopyRow}>
+                      <Group gap="md" align="center" style={{ flex: 1 }}>
+                        <Box className={classes.contactMailIconBox}>
+                          <IconMail size={20} color="#16a34a" />
+                        </Box>
+                        <Stack gap={2}>
+                          <Text className={classes.contactLabel}>CORPORATE PARTNERSHIP EMAIL</Text>
+                          <Text className={classes.contactValue}>partnerships@jkt-careers.com</Text>
+                        </Stack>
+                      </Group>
+                      <Button
+                        variant="subtle"
+                        size="xs"
+                        className={classes.contactCopyBtn}
+                        onClick={() => handleCopy("partnerships@jkt-careers.com", "email")}
+                        leftSection={copiedField === "email" ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                      >
+                        {copiedField === "email" ? "Copied!" : "Copy"}
+                      </Button>
+                    </Box>
+                  </Stack>
+
+                  {/* Social links */}
+                  <Group gap="sm">
+                    <ActionIcon
+                      component="a"
+                      href="https://facebook.com/jktdigitalinstitute"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={classes.contactSocialBtn}
+                      aria-label="Facebook"
+                      size="lg"
+                    >
+                      <SiFacebook size={20} />
+                    </ActionIcon>
+                    <ActionIcon
+                      component="a"
+                      href="viber://chat?number=%2B959789123456"
+                      className={classes.contactSocialBtn}
+                      aria-label="Viber"
+                      size="lg"
+                    >
+                      <SiViber size={20} />
+                    </ActionIcon>
+                    <ActionIcon
+                      component="a"
+                      href="https://tiktok.com/@jktdigital"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={classes.contactSocialBtn}
+                      aria-label="TikTok"
+                      size="lg"
+                    >
+                      <SiTiktok size={20} />
+                    </ActionIcon>
+                  </Group>
+                </Box>
+
+                {/* Right — map */}
+                <Box className={classes.contactMapWrapper}>
+                  <iframe
+                    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3640.3184152607596!2d96.13519257493377!3d16.808960883982913!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x30c1ebf9ab6d4faf%3A0x9d30c147ffa1904e!2sJKT%20Digital%20Institute!5e1!3m2!1sen!2smm!4v1788161607011!5m2!1sen!2smm"
+                    width="100%"
+                    height="100%"
+                    style={{ border: 0, display: "block", minHeight: "420px" }}
+                    loading="lazy"
+                    allowFullScreen
+                    referrerPolicy="no-referrer-when-downgrade"
+                    title="JKT Digital Institute location"
+                  />
+                </Box>
+              </Box>
             </Box>
           </Box>
           {/* Footer */}
