@@ -746,7 +746,6 @@ function AdminJobCreate() {
 
               <CountrySelect
                 id="field-countryCode"
-                countries={countries}
                 value={countryCode}
                 onChange={(code) => {
                   setCountryCode(code);
@@ -755,7 +754,7 @@ function AdminJobCreate() {
                 error={errors.countryCode}
                 required
               />
-
+              
               <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
                 <Select
                   id="field-type"

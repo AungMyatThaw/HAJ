@@ -12,7 +12,7 @@ import { imagesDir, cvsDir } from "./middleware/uploadMiddleware.js";
 import skillRoutes from "./routes/skillRoutes.js";
 import companyRoutes from "./routes/companyRoutes.js";
 import geocodeRoutes from "./routes/geocodeRoutes.js";
-
+import countryRoutes from "./routes/countryRoutes.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
@@ -30,6 +30,7 @@ app.use("/api", authRoutes);
 app.use("/api/companies", companyRoutes);
 app.use("/api/geocode", geocodeRoutes);
 app.use("/api/skills", skillRoutes);
+app.use("/api/countries", countryRoutes);
 app.get("/test", (_req: Request, res: Response) => {
   res.json({ cors: "working" });
 });

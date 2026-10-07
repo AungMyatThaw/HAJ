@@ -34,7 +34,7 @@ import CountrySelect from "../components/CountrySelect";
 import RichTextarea from "../components/RichTextarea";
 import defaultSectionTitles from "../data/jobSectionTitles.json";
 import type { JobDetail, JobPropertyRow, CountryRow } from "../types/job";
-
+import { countrySelect } from "../components/CountrySelect";
 interface SkillCategoryWithKeys {
   id: number;
   name: string;
@@ -706,7 +706,6 @@ function AdminJobDetails() {
 
               <CountrySelect
                 id="field-countryCode"
-                countries={countries}
                 value={job.countryCode ?? null}
                 onChange={(code) => updateField("countryCode", code)}
                 error={errors.countryCode}
