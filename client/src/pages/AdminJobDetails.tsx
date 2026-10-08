@@ -27,14 +27,15 @@ import {
   IconArrowDown,
 } from "@tabler/icons-react";
 import { useRequireAdmin } from "../utils/adminCheck";
+import { getMinimumSalary } from "../utils/salaryRules";
 import { getJobGroups } from "../services/authService";
 import AdminSiteHeader from "../components/AdminSiteHeader";
 import CompanyImagePicker from "../components/CompanyImagePicker";
 import CountrySelect from "../components/CountrySelect";
 import RichTextarea from "../components/RichTextarea";
 import defaultSectionTitles from "../data/jobSectionTitles.json";
-import type { JobDetail, JobPropertyRow, CountryRow } from "../types/job";
-import { countrySelect } from "../components/CountrySelect";
+import type { JobDetail, JobPropertyRow } from "../types/job";
+
 interface SkillCategoryWithKeys {
   id: number;
   name: string;
@@ -92,6 +93,22 @@ function validateEditJobForm(job: JobDetail, requirements: string): JobFormError
       job.salaryMin >= job.salaryMax
     ) {
       errors.salaryMax = "Maximum salary must be greater than minimum salary.";
+    }
+
+    // Minimum wage check for this currency + salary type. getMinimumSalary
+    // returns null when there is no rule (e.g. a currency we don't check yet).
+    // The message goes under Salary Min only: max must already be greater than
+    // min, so if min passes, max passes too.
+    const currency = job.currency || "MMK";
+    const salaryType = job.salaryType ?? "";
+    const minimum = getMinimumSalary(currency, salaryType);
+    if (
+      minimum !== null &&
+      job.salaryMin !== null &&
+      job.salaryMin !== undefined &&
+      job.salaryMin < minimum
+    ) {
+      errors.salaryMin = `Minimum ${salaryType.toLowerCase()} salary for ${currency} is ${minimum.toLocaleString("en-US")}.`;
     }
   }
 
@@ -151,6 +168,8 @@ function AdminJobDetails() {
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
   const [errors, setErrors] = useState<JobFormErrors>({});
+  // Error message returned by the server when saving fails
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [companyImages, setCompanyImages] = useState<string[]>([]);
   const [companyLocations, setCompanyLocations] = useState<
@@ -161,7 +180,6 @@ function AdminJobDetails() {
   const [companyURL, setCompanyURL] = useState<string | null>(null);
   const [pickerOpened, setPickerOpened] = useState(false);
   const [dbJobGroups, setDbJobGroups] = useState<string[]>([]);
-  const [countries, setCountries] = useState<CountryRow[]>([]);
 
   // Grouped skill sections, same shape as AdminJobCreate
   const [sections, setSections] = useState<CategorySection[]>([]);
@@ -253,14 +271,6 @@ function AdminJobDetails() {
       .then((groups) => setDbJobGroups(groups))
       .catch((err) => console.log(err));
   }, [admin?.companyId]);
-
-  // Country list for the Country dropdown (loaded once)
-  useEffect(() => {
-    fetch("http://localhost:5000/api/jobs/countries")
-      .then((res) => res.json())
-      .then((data: CountryRow[]) => setCountries(data))
-      .catch((err) => console.log(err));
-  }, []);
 
   // Load skill categories
   useEffect(() => {
@@ -588,6 +598,7 @@ function AdminJobDetails() {
       return;
     }
     setErrors({});
+    setSubmitError(null);
 
     setSaving(true);
     try {
@@ -606,7 +617,11 @@ function AdminJobDetails() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...job, requirements, skillSets: flattenedSkills }),
       });
-      if (!res.ok) throw new Error("Save failed");
+      if (!res.ok) {
+        // Show the server's own message (e.g. the minimum salary error)
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.message ?? body?.error ?? "Save failed");
+      }
       try {
         sessionStorage.removeItem(`admin_job_edit_draft_${id}`);
         sessionStorage.removeItem("job_preview_data");
@@ -614,6 +629,7 @@ function AdminJobDetails() {
       navigate("/dashboard", { state: { highlightId: job.id, successType: "edit", jobTitle: job.title } });
     } catch (err) {
       console.log(err);
+      setSubmitError(err instanceof Error ? err.message : "Save failed");
     } finally {
       setSaving(false);
     }
@@ -756,7 +772,13 @@ function AdminJobDetails() {
                       salaryMax: null,
                     }));
                   } else {
-                    if (errors.salaryType) setErrors((prev) => ({ ...prev, salaryType: null }));
+                    // Clear stale salary errors: the minimum depends on the type
+                    setErrors((prev) => ({
+                      ...prev,
+                      salaryType: null,
+                      salaryMin: null,
+                      salaryMax: null,
+                    }));
                   }
                 }}
                 error={errors.salaryType}
@@ -825,7 +847,11 @@ function AdminJobDetails() {
                   placeholder="Select currency"
                   data={["MMK", "YEN"]}
                   value={job.currency || "MMK"}
-                  onChange={(val) => updateField("currency", val || "MMK")}
+                  onChange={(val) => {
+                    updateField("currency", val || "MMK");
+                    // Clear stale salary errors: the minimum depends on the currency
+                    setErrors((prev) => ({ ...prev, salaryMin: null, salaryMax: null }));
+                  }}
                   disabled={job.salaryType === "Negotiable"}
                   required={job.salaryType !== "Negotiable"}
                   radius="md"
@@ -1201,6 +1227,13 @@ function AdminJobDetails() {
               </Stack>
             )}
           </Paper>
+
+          {/* Error returned by the server when saving fails */}
+          {submitError && (
+            <Text c="red" size="sm" ta="right">
+              {submitError}
+            </Text>
+          )}
 
           {/* Action buttons at the bottom of the page */}
           <Group justify="flex-end" gap="md" mt="xl" pb="xl">

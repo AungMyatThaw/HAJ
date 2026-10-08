@@ -18,6 +18,7 @@ import type {
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
+import { validateSalary } from "../utils/salaryRules.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -263,6 +264,24 @@ export async function updateJob(
   if (data.images !== undefined) {
     jp.images = data.images;
   }
+
+  // 2b.
+  if( 
+      data.salaryMin !== undefined || 
+      data.salaryMax !== undefined ||
+      data.salaryType !== undefined || 
+      data.currency !== undefined) {
+    const currentSalary = jobsalaries.find((s) => s.jobPostId === jobId);
+    const salaryError = validateSalary(
+      data.currency ?? currentSalary?.currency ?? "MMK",
+      data.salaryType ?? currentSalary?.salaryType ?? "",
+      data.salaryMin !== undefined ? data.salaryMin : currentSalary?. salaryMin
+
+    );
+    if (salaryError) throw new Error(salaryError);
+  }
+
+
 
   // 3. Salary
   if (
@@ -794,6 +813,17 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
 
   // 2b. Validate the country code against countries.json (null if not sent)
   const countryCode = await resolveCountryCode(data.countryCode);
+
+  // 2c. Validate minimum salary for both currencies
+
+  const salaryError = validateSalary(
+    data.currency || 'MMK',
+    data.salaryType,
+    data.salaryMax,
+    data.salaryMin
+  )
+
+  if( salaryError ) throw new Error(salaryError);
 
   // 3. Create jobposts row. `location` is stored as the branch's bare
   // displayAddress, the same format the edit page uses for its dropdown values

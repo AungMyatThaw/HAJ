@@ -485,8 +485,8 @@
     "startDate": "2026-10-02",
     "endDate": "2026-10-31",
     "createdAt": "2026-10-02T04:11:50.973Z",
-    "updatedAt": "2026-10-06T02:53:51.188Z",
-    "countryCode": "MM"
+    "updatedAt": "2026-10-08T02:37:21.646Z",
+    "countryCode": "DZ"
   },
   {
     "id": 50,
@@ -499,5 +499,39 @@
     "createdAt": "2026-10-02T09:45:28.276Z",
     "updatedAt": "2026-10-06T02:50:54.191Z",
     "countryCode": "MM"
+  },
+  {
+    "id": 51,
+    "images": [],
+    "companyId": 14,
+    "jobGroup": "Administration & Office Support",
+    "location": "Chens-sur-Léman, Thonon-les-Bains, Haute-Savoie, Auvergne-Rhône-Alpes, France métropolitaine, 74140, France",
+    "countryCode": "MM",
+    "startDate": "2026-10-08",
+    "endDate": "2026-10-09",
+    "createdAt": "2026-10-08T04:15:10.456Z"
+  },
+  {
+    "id": 52,
+    "images": [],
+    "companyId": 14,
+    "jobGroup": "Construction",
+    "location": "Chens-sur-Léman, Thonon-les-Bains, Haute-Savoie, Auvergne-Rhône-Alpes, France métropolitaine, 74140, France",
+    "countryCode": "MM",
+    "startDate": "2026-10-08",
+    "endDate": "2026-10-22",
+    "createdAt": "2026-10-08T04:37:00.838Z",
+    "updatedAt": "2026-10-08T04:38:39.816Z"
+  },
+  {
+    "id": 53,
+    "images": [],
+    "companyId": 14,
+    "jobGroup": "Agriculture & Farming",
+    "location": "Chens-sur-Léman, Thonon-les-Bains, Haute-Savoie, Auvergne-Rhône-Alpes, France métropolitaine, 74140, France",
+    "countryCode": "MM",
+    "startDate": "2026-10-08",
+    "endDate": "2026-10-15",
+    "createdAt": "2026-10-08T04:39:25.204Z"
   }
 ]
