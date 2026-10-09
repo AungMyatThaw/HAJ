@@ -12,6 +12,7 @@ interface DateFilterInputProps {
   radius?: "xs" | "sm" | "md" | "lg" | "xl";
   minWidth?: number | string;
   ariaLabel?: string;
+  className?: string;
 }
 
 export default function DateFilterInput({
@@ -24,6 +25,7 @@ export default function DateFilterInput({
   radius = "md",
   minWidth = 140,
   ariaLabel,
+  className,
 }: DateFilterInputProps) {
   const hiddenInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -50,7 +52,7 @@ export default function DateFilterInput({
   };
 
   return (
-    <Box style={{ position: "relative", display: "inline-block" }}>
+    <Box className={className} style={{ position: "relative", display: "inline-block" }}>
       {/* Hidden native date input to drive the picker */}
       <input
         ref={hiddenInputRef}

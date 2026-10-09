@@ -18,11 +18,20 @@ import AdminJobCreate from "../pages/AdminJobCreate";
 import CompanyProfile from "../pages/companyProfile";
 import CompanyCreate from "../pages/CompanyCreate";
 import ManageAdminsPage from "../pages/ManageAdminsPage";
+import AdvertisePage from "../pages/AdvertisePage";
 
 function AppRoutes() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route
+          path="/advertise"
+          element={<AdvertisePage />}
+        />
+        <Route
+          path="/advertise-with-us"
+          element={<AdvertisePage />}
+        />
         <Route
           path="/Home"
           element={<Home />}

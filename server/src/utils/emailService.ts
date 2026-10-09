@@ -35,7 +35,7 @@ export async function sendPleaseWaitEmail(toEmail: string): Promise<void> {
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
         <!-- Header -->
-        <div style="background: #2563EB; padding: 32px 24px; text-align: center;">
+        <div style="background: #16A34A; padding: 32px 24px; text-align: center;">
           <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">JKT Recruit</h1>
           <p style="color: rgba(255,255,255,0.85); margin: 8px 0 0; font-size: 14px;">Admin Registration Request</p>
         </div>
@@ -44,9 +44,9 @@ export async function sendPleaseWaitEmail(toEmail: string): Promise<void> {
           <p style="color: #374151; font-size: 15px; margin: 0 0 16px;">
             Hi, we have received your registration request for <strong>${toEmail}</strong>.
           </p>
-          <div style="background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 10px; padding: 20px; text-align: center; margin: 24px 0;">
-            <p style="color: #C2410C; font-size: 16px; font-weight: 700; margin: 0 0 8px;">⏳ Pending Admin Approval</p>
-            <p style="color: #78350F; font-size: 13px; margin: 0;">
+          <div style="background: #FEFCE8; border: 1px solid #FDE047; border-radius: 10px; padding: 20px; text-align: center; margin: 24px 0;">
+            <p style="color: #854D0E; font-size: 16px; font-weight: 700; margin: 0 0 8px;">⏳ Pending Admin Approval</p>
+            <p style="color: #713F12; font-size: 13px; margin: 0;">
               Your request is currently being reviewed by our system administrator.<br/>
               Once approved, you will receive a separate email with your OTP verification code.
             </p>
@@ -102,7 +102,7 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string): 
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
         <!-- Header -->
-        <div style="background: #2563EB; padding: 32px 24px; text-align: center;">
+        <div style="background: #16A34A; padding: 32px 24px; text-align: center;">
           <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">
             JKT Recruit
           </h1>
@@ -121,11 +121,11 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string): 
           </p>
 
           <!-- OTP Box -->
-          <div style="background: #EFF6FF; border: 2px dashed #2563EB; border-radius: 10px; padding: 24px; text-align: center; margin: 0 0 24px;">
-            <p style="color: #6B7280; font-size: 13px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 1px;">
+          <div style="background: #FEFCE8; border: 2px dashed #EAB308; border-radius: 10px; padding: 24px; text-align: center; margin: 0 0 24px;">
+            <p style="color: #854D0E; font-size: 13px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 1px;">
               Your OTP Code
             </p>
-            <span style="font-size: 42px; font-weight: 900; color: #2563EB; letter-spacing: 10px; font-family: monospace;">
+            <span style="font-size: 42px; font-weight: 900; color: #15803D; letter-spacing: 10px; font-family: monospace;">
               ${otp}
             </span>
           </div>
@@ -134,7 +134,7 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string): 
           <!-- CTA Button -->
           <div style="text-align: center; margin-bottom: 24px;">
             <a href="${registerLink}" target="_self"
-              style="display: inline-block; background-color: #2563EB; color: #ffffff; padding: 14px 28px; font-size: 15px; font-weight: bold; text-decoration: none; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
+              style="display: inline-block; background-color: #16A34A; color: #ffffff; padding: 14px 28px; font-size: 15px; font-weight: bold; text-decoration: none; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
               ✅ Continue Registration (Step 3: OTP)
             </a>
             <p style="color: #94A3B8; font-size: 11px; margin-top: 12px;">
@@ -143,7 +143,7 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string): 
               Only use this link if you <strong>closed the browser tab</strong>.
             </p>
             <p style="color: #94A3B8; font-size: 11px; margin-top: 4px;">
-              Or open this link: <a href="${registerLink}" style="color: #2563EB;">${registerLink}</a>
+              Or open this link: <a href="${registerLink}" style="color: #16A34A;">${registerLink}</a>
             </p>
           </div>
           ` : ""}
@@ -201,7 +201,7 @@ export async function sendRegistrationApprovalRequestEmail(registeringEmail: str
     subject: `[Admin Approval Required] Registration Request from ${registeringEmail}`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 540px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
-        <div style="background: #2563EB; padding: 24px; text-align: center;">
+        <div style="background: #16A34A; padding: 24px; text-align: center;">
           <h2 style="color: #ffffff; margin: 0; font-size: 20px;">Admin Registration Request</h2>
           <p style="color: rgba(255,255,255,0.9); margin: 6px 0 0; font-size: 13px;">Action Required by System Admin</p>
         </div>
@@ -209,8 +209,8 @@ export async function sendRegistrationApprovalRequestEmail(registeringEmail: str
           <p style="color: #334155; font-size: 14px; margin: 0 0 16px;">
             A new user is requesting to register an Admin Account on JKT Recruit:
           </p>
-          <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
-            <p style="margin: 0; font-size: 13px; color: #1E40AF;"><strong>Requesting Admin Email:</strong> ${registeringEmail}</p>
+          <div style="background: #F1F5F9; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+            <p style="margin: 0; font-size: 13px; color: #1E293B;"><strong>Requesting Admin Email:</strong> ${registeringEmail}</p>
           </div>
           <p style="color: #475569; font-size: 13px; margin-bottom: 20px;">
             Please click <strong>Approve</strong> to allow this registration (an OTP will be sent to the user),
@@ -318,8 +318,8 @@ export async function sendPasswordResetOtpEmail(toEmail: string, otp: string): P
     subject: "JKT Recruit - Password Reset OTP Code",
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
-        <!-- Header: Purple/Violet theme — different from blue registration emails -->
-        <div style="background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%); padding: 32px 24px; text-align: center;">
+        <!-- Header: Standardized brand green -->
+        <div style="background: #16A34A; padding: 32px 24px; text-align: center;">
           <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">JKT Recruit</h1>
           <p style="color: rgba(255,255,255,0.85); margin: 8px 0 0; font-size: 14px;">Password Reset — OTP Verification</p>
         </div>
@@ -328,19 +328,19 @@ export async function sendPasswordResetOtpEmail(toEmail: string, otp: string): P
         <div style="padding: 32px 24px;">
           <p style="color: #374151; font-size: 15px; margin: 0 0 8px;">
             We received a request to <strong>reset the password</strong> for your account associated with
-            <a href="mailto:${toEmail}" style="color: #7C3AED;">${toEmail}</a>.
+            <a href="mailto:${toEmail}" style="color: #16A34A;">${toEmail}</a>.
           </p>
           <p style="color: #374151; font-size: 14px; margin: 0 0 20px;">
             Use the OTP code below to verify your identity and proceed with resetting your password.
             This code is valid for <strong>48 hours</strong>.
           </p>
 
-          <!-- OTP Box: Purple dashed border -->
-          <div style="background: #F5F3FF; border: 2px dashed #7C3AED; border-radius: 10px; padding: 24px; text-align: center; margin: 0 0 24px;">
-            <p style="color: #6B7280; font-size: 12px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 2px;">
+          <!-- OTP Box: Warm yellow surface with amber dashed border -->
+          <div style="background: #FEFCE8; border: 2px dashed #EAB308; border-radius: 10px; padding: 24px; text-align: center; margin: 0 0 24px;">
+            <p style="color: #854D0E; font-size: 12px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 2px;">
               Your Password Reset Code
             </p>
-            <span style="font-size: 42px; font-weight: 900; color: #7C3AED; letter-spacing: 10px; font-family: monospace;">
+            <span style="font-size: 42px; font-weight: 900; color: #15803D; letter-spacing: 10px; font-family: monospace;">
               ${otp}
             </span>
           </div>

@@ -512,35 +512,18 @@ export default function JobPostManagementPage() {
             </Box>
             <Group gap={10}>
               <Button
-                variant={viewMode === "skills" ? "outline" : "filled"}
+                variant="outline"
+                className="btn-outline-green"
                 size="sm"
                 radius="md"
                 leftSection={viewMode === "skills" ? <IconBriefcase size={15} /> : <IconCategory size={15} />}
                 onClick={() => setViewMode(viewMode === "jobs" ? "skills" : "jobs")}
-                style={
-                  viewMode === "skills"
-                    ? { borderColor: "#4F46E5", color: "#4F46E5" }
-                    : { backgroundColor: "#4F46E5", color: "#FFFFFF" }
-                }
-                styles={
-                  viewMode === "skills"
-                    ? {
-                        root: {
-                          "&:hover": {
-                            backgroundColor: "#DBEAFE",
-                            borderColor: "#3B82F6",
-                            color: "#1D4ED8",
-                          },
-                        },
-                      }
-                    : {}
-                }
               >
                 {viewMode === "skills" ? "View Job Posts" : "View Skills"}
               </Button>
               <Button
-                variant="filled"
-                color="green"
+                variant="outline"
+                className="btn-outline-green"
                 size="sm"
                 radius="md"
                 leftSection={<IconPlus size={15} />}
@@ -556,8 +539,9 @@ export default function JobPostManagementPage() {
           ) : (
             <>
               {/* ── Filter Bar ─────────────────────────────── */}
-              <Group gap={8} mb={12} align="center" wrap="wrap" justify="flex-end">
+              <Group gap={8} mb={12} align="center" wrap="wrap" justify="flex-end" className="job-filter-bar">
             <Select
+              className="job-filter-control"
               placeholder="Job Groups"
               data={groupOptions}
               value={filterGroup}
@@ -570,6 +554,7 @@ export default function JobPostManagementPage() {
             />
 
             <TextInput
+              className="job-filter-control"
               placeholder="Search Job Posts"
               value={filterSearch}
               onChange={(e) => setFilterSearch(e.target.value)}
@@ -580,6 +565,7 @@ export default function JobPostManagementPage() {
             />
 
             <DateFilterInput
+              className="job-filter-control"
               placeholder="Start Date"
               value={filterStartDate}
               onChange={setFilterStartDate}
@@ -587,6 +573,7 @@ export default function JobPostManagementPage() {
             />
 
             <DateFilterInput
+              className="job-filter-control"
               placeholder="End Date"
               value={filterEndDate}
               onChange={setFilterEndDate}
@@ -594,6 +581,7 @@ export default function JobPostManagementPage() {
             />
 
             <Select
+              className="job-filter-control"
               placeholder="Status"
               data={[
                 { value: "active", label: "Active" },
@@ -610,6 +598,7 @@ export default function JobPostManagementPage() {
 
             <Tooltip label="Reset Filters" withArrow position="bottom">
               <ActionIcon
+                className="job-filter-control job-filter-reset-btn"
                 variant="outline"
                 color="orange"
                 size={36}
@@ -1032,7 +1021,8 @@ export default function JobPostManagementPage() {
 
             <Group justify="flex-end" mt="md">
               <Button
-                variant="default"
+                className="btn-modal-cancel"
+                radius="md"
                 onClick={() => {
                   setStartDateModalJob(null);
                   setSelectedStartDate("");
@@ -1042,7 +1032,8 @@ export default function JobPostManagementPage() {
                 Cancel
               </Button>
               <Button
-                color="green"
+                className="btn-modal-confirm"
+                radius="md"
                 loading={savingStartDate}
                 disabled={
                   !selectedStartDate ||
@@ -1129,7 +1120,8 @@ export default function JobPostManagementPage() {
 
             <Group justify="flex-end" mt="md">
               <Button
-                variant="default"
+                className="btn-modal-cancel"
+                radius="md"
                 onClick={() => {
                   setEndDateModalJob(null);
                   setSelectedEndDate("");
@@ -1139,7 +1131,8 @@ export default function JobPostManagementPage() {
                 Cancel
               </Button>
               <Button
-                color="green"
+                className="btn-modal-confirm"
+                radius="md"
                 loading={savingEndDate}
                 disabled={
                   !selectedEndDate ||
@@ -1198,7 +1191,8 @@ export default function JobPostManagementPage() {
 
               <Group gap="xs">
                 <Button
-                  variant="default"
+                  className="btn-modal-cancel"
+                  radius="md"
                   onClick={() => {
                     setDeleteTarget(null);
                     setCvDownloaded(false);
@@ -1206,8 +1200,13 @@ export default function JobPostManagementPage() {
                 >
                   Cancel
                 </Button>
-                <Button color="red" loading={deleting} onClick={handleConfirmDelete}>
-                  Delete
+                <Button
+                  className="btn-modal-confirm"
+                  radius="md"
+                  loading={deleting}
+                  onClick={handleConfirmDelete}
+                >
+                  Confirm
                 </Button>
               </Group>
             </Group>

@@ -289,9 +289,8 @@ export default function AdminSiteHeader() {
         </Text>
         <Group justify="center" gap="md" w="100%">
           <Button
-            variant="filled"
-            color="red"
-            radius="sm"
+            className="btn-modal-confirm"
+            radius="md"
             w={100}
             onClick={() => {
               setLogoutModalOpened(false);
@@ -301,12 +300,10 @@ export default function AdminSiteHeader() {
             Log Out
           </Button>
           <Button
-            variant="outline"
-            color="dark"
-            radius="sm"
+            className="btn-modal-cancel"
+            radius="md"
             w={100}
             onClick={() => setLogoutModalOpened(false)}
-            style={{ borderColor: "#000000", color: "#000000" }}
           >
             Cancel
           </Button>

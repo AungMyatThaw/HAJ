@@ -4,189 +4,622 @@
 
 1. PROJECT ARCHITECTURE & DIRECTORY STRUCTURE
 --------------------------------------------------------------------------------
-Root Directory: /d:/jkt-recruit-site
+Root Directory: /jkt-recruit-site
 │
 ├── client/                     → Frontend Single Page Application (Vite + React)
-│   ├── public/                 → Static public assets
+│   ├── public/                 → Static assets, corporate logos (HAJ-logo.jpg, JKT-logo.jpg)
 │   ├── src/
-│   │   ├── assets/             → Images, logos (hero.png, react.svg, vite.svg) and custom CSS
-│   │   ├── components/         → Reusable UI components
+│   │   ├── assets/             → Images, logos (hero.png, react.svg, vite.svg) & styles
+│   │   ├── components/         → Reusable UI design system components
+│   │   │   ├── AdminSiteHeader.tsx    → Top navigation bar for administrative views
+│   │   │   ├── AdminTabs.tsx          → Tab navigation for Admin Jobs, Profile, Manage Admins
+│   │   │   ├── ClientSiteFooter.tsx   → Global footer with copyright, links, contact info
+│   │   │   ├── ClientSiteHeader.tsx   → Primary client navigation (Brand, Jobs, Groups, Auth)
+│   │   │   ├── CompanyImagePicker.tsx → Multi-image upload and gallery asset picker
+│   │   │   ├── CountrySelect.tsx      → ISO country code selector with flag/name mapping
+│   │   │   ├── DateFilterInput.tsx    → Native picker wrapper with custom format & clear CTA
+│   │   │   ├── LocationPicker.tsx     → Interactive Google map pin picker & geocoding
+│   │   │   ├── NotificationToast.tsx  → Floating toast system with animated countdown timer
+│   │   │   ├── RichTextarea.css       → WYSIWYG editor container, toolbar & state styles
+│   │   │   ├── RichTextarea.tsx       → Lightweight rich text editor (bold, italic, list)
+│   │   │   ├── SkillCategoryManager.tsx→ 2-pane category & skill CRUD with live search & badges
+│   │   │   ├── adminHeader.tsx        → Lightweight secondary admin header component
+│   │   │   └── companyEditModal.tsx   → Modal for company details, phone, logo, map pin
 │   │   ├── pages/              → Route page views
-│   │   │   ├── DashboardPage.tsx → Admin Control Panel & Company Profile
-│   │   │   ├── JobDetails.tsx   → Detailed Job Description view with applicant CTAs
-│   │   │   ├── Jobs.tsx         → Public Job Board grid with filters & search
-│   │   │   ├── LoginPage.tsx    → Admin Auth Console (Frosted glass card layout)
-│   │   │   ├── RegisterPage.tsx → New Admin / Employer Registration view
-│   │   │   └── Jobs.css         → Grid & Card layout styles
+│   │   │   ├── AdminEntry.tsx         → Admin landing & redirection handler
+│   │   │   ├── AdminJobCreate.tsx     → Multi-step dynamic job posting creation view
+│   │   │   ├── AdminJobDetails.tsx    → Job editing, requirement builder & live preview
+│   │   │   ├── AdminJobs.tsx          → Administrative job management table & actions
+│   │   │   ├── AdvertisePage.tsx      → Enterprise advertising & multi-channel contact page
+│   │   │   ├── ApplicantsPage.tsx     → Applicant tracking, date filters, CV & ZIP downloads
+│   │   │   ├── CompanyCreate.tsx      → New employer / company creation wizard
+│   │   │   ├── DashboardPage.tsx      → Admin overview & operational shortcuts
+│   │   │   ├── Home.tsx               → Public marketing landing page (Hero, Ecosystem, Why Us)
+│   │   │   ├── Home.module.css        → Landing page animations, typography & responsive layout
+│   │   │   ├── JobDetails.tsx         → Public job details view, requirements & apply CTA
+│   │   │   ├── JobPostManagementPage.tsx→ Job post batch management & configuration
+│   │   │   ├── Jobs.tsx               → Public job board with multi-scope search & filters
+│   │   │   ├── Jobs.css               → Public job grid, card styling & filter chips
+│   │   │   ├── LoginPage.tsx          → Admin Auth console & 3-step password recovery modal
+│   │   │   ├── ManageAdminsPage.tsx   → Superadmin user control, group assignments & passwords
+│   │   │   ├── RegisterPage.tsx       → 4-Step admin registration with OTP & approval gates
+│   │   │   ├── applyJob.tsx           → Candidate application form with resume file upload
+│   │   │   └── companyProfile.tsx     → Employer branding profile, map branches & photo gallery
 │   │   ├── routes/
-│   │   │   └── AppRoutes.tsx   → React Router navigation route mapping
-│   │   ├── services/
-│   │   │   └── authService.ts  → REST API client integration for Auth & Companies
+│   │   │   └── AppRoutes.tsx          → React Router DOM navigation mapping & route guards
+│   │   ├── services/                  → API integration layers
+│   │   │   ├── authService.ts         → Authentication, OTP, sessions & admin management
+│   │   │   ├── companyService.ts      → Company profile, locations & branding APIs
+│   │   │   ├── jobService.ts          → Job postings, query filters, applications & metrics
+│   │   │   └── skillService.ts        → Skills catalog, categories & importance rankings
 │   │   ├── types/
-│   │   │   └── job.ts          → TypeScript interfaces (JobListItem, JobDetail)
-│   │   ├── App.css             → Global utility styles, custom scrollbars, scale container
-│   │   ├── App.tsx             → Main router container wrapper
-│   │   └── main.tsx            → App entry point & Mantine Provider theme config
-│   ├── package.json            → React 19, @mantine/core, @tabler/icons-react
-│   └── tsconfig.json           → TypeScript configuration
+│   │   │   └── job.ts                 → TypeScript domain models (JobListItem, JobDetail, etc.)
+│   │   ├── utils/
+│   │   │   ├── adminCheck.ts          → Role verification (Chief Admin vs Standard Admin)
+│   │   │   └── auth.ts                → Session storage, active admin state & preview modes
+│   │   ├── App.css                    → Design system root tokens, utilities & component styles
+│   │   ├── App.tsx                    → Root layout wrapper
+│   │   └── main.tsx                   → Application entry point & Mantine theme provider
+│   ├── package.json                   → React 19, @mantine/core, @tabler/icons-react
+│   └── tsconfig.json                  → TypeScript configuration
 │
-├── server/                     → Backend REST API Server (Node.js + Express + TypeScript)
+├── server/                             → Backend REST API Server (Node.js + Express + TypeScript)
 │   ├── src/
-│   │   └── app.ts              → Express server endpoints (/api/jobs, /api/auth)
-│   └── package.json
+│   │   ├── config/             → Environment configuration & SMTP setups
+│   │   ├── controllers/        → Request handling & business logic orchestration
+│   │   ├── middleware/         → Auth verification, CORS, error handling & upload filters
+│   │   ├── models/             → Data access layer & schema definitions
+│   │   ├── routes/             → REST API route definitions
+│   │   │   ├── applicantRoutes.ts     → Application submissions & CV ZIP bundle exports
+│   │   │   ├── authRoutes.ts          → Login, registration sessions, approvals & OTPs
+│   │   │   ├── companyRoutes.ts       → Company CRUD, location pins & image assets
+│   │   │   ├── geocodeRoutes.ts       → Geocoding integration for location coordinates
+│   │   │   ├── jobRoutes.ts           → Public & administrative job board queries
+│   │   │   └── skillRoutes.ts         → Categorized skills registry endpoints
+│   │   ├── services/           → Core domain services
+│   │   │   ├── applicantService.ts    → Applicant processing & file attachment management
+│   │   │   ├── companyService.ts      → Company profile records & image persistence
+│   │   │   ├── geocodeService.ts      → Geolocation calculations & address lookup
+│   │   │   ├── jobService.ts          → Job filtering, pagination & status workflows
+│   │   │   ├── locationService.ts     → Multi-branch coordinate mapping
+│   │   │   └── skillService.ts        → Skill category hierarchy & taxonomy management
+│   │   ├── utils/              → Shared server utilities & email templates
+│   │   │   ├── emailService.ts        → HTML email design system (OTP, approvals, rejections)
+│   │   │   ├── errorResponse.ts       → Standardized JSON error response formatting
+│   │   │   └── jsonDB.ts              → Persistent JSON database engine & file storage
+│   │   ├── app.ts                     → Express application setup & middleware assembly
+│   │   ├── env.ts                     → Environment variable typings & validation
+│   │   └── server.ts                  → Server listener bootstrap
+│   ├── package.json                   → Express, Nodemailer, TypeScript, Multer, Archiver
+│   └── tsconfig.json
 │
-└── data/                       → Backend JSON database / mock storage
+└── data/                               → Backend JSON database & uploaded media storage
+    ├── admins.json             → Registered administrative credentials & group permissions
+    ├── companies.json          → Registered corporate profiles, phone numbers & branch data
+    ├── jobs.json               → Active & archived job posting catalog
+    ├── applicants.json         → Candidate submissions, contact details & resume links
+    └── skills.json             → Normalized skill catalog & categorizations
 
 --------------------------------------------------------------------------------
 2. DESIGN SYSTEM TOKENS & TYPOGRAPHY
 --------------------------------------------------------------------------------
-- Framework / Library : React 19 + TypeScript + Mantine UI v9 (@mantine/core)
-- Icon Set            : @tabler/icons-react (IconMapPin, IconCurrencyDollar, IconPhone)
+- Client Framework      : React 19 + TypeScript + Mantine UI v9 (@mantine/core)
+- Icon Libraries        : @tabler/icons-react, @icons-pack/react-simple-icons (SiViber)
+- Server Email Engine   : Nodemailer with inline responsive HTML5 & CSS design templates
 
 [TYPOGRAPHY STACK]
-- Primary Font Family : Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif
-- Display Title Font  : Greycliff CF, sans-serif (Used for Auth Headers)
-- Font Weights        : 500 (Medium), 600 (SemiBold), 700 (Bold), 900 (Black / Heavy)
+- Primary UI Font       : 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif
+- Display / Auth Header : 'Greycliff CF', sans-serif (Auth console hero banners)
+- Landing Hero Eyebrow  : "IBM Plex Mono", "SFMono-Regular", monospace (0.75rem, uppercase)
+- Landing Top Header    : "Lobster", Georgia, cursive (Decorative script hero greeting)
+- Landing Brand Title   : "Roboto", "Helvetica Neue", Arial, sans-serif (Heavyweight 900 title)
+- Landing Serif Headings: Georgia, "Iowan Old Style", serif (Section headers)
+- Server Email Body Font: Arial, -apple-system, BlinkMacSystemFont, sans-serif
+- Server OTP Code Font  : monospace (Bold, 42px display, 10px letter spacing)
 
-[FONT SIZE SCALE]
-- xs (12px)           : Subtitles, helper text, muted metadata
-- sm (14px)           : Input text, secondary buttons, navigation link text
-- md (16px)           : Body text, standard descriptions, form labels
-- lg (18px)           : Section headers, card sub-titles
-- xl (20px - 24px)    : Main page titles (h2, h3), brand title ("JobPortal")
-- Display (30px+)     : Auth hero header ("Welcome Back, Admin!")
+[FONT WEIGHTS]
+- 400 (Regular)         : Extended body copy, email explanations, helper text
+- 500 (Medium)          : Navigation anchors, form field labels, chip filters
+- 600 (SemiBold)        : Interactive buttons, card titles, table column headers
+- 700 (Bold)            : Main section headers, modal titles, primary CTA labels
+- 800 (ExtraBold)       : Logo badges, brand titles, landing section hero titles
+- 900 (Black / Heavy)   : Marketing headline "RECRUIT", 6-digit OTP displays
 
-[BORDER RADII]
-- Small (4px)         : Brand logo icon box, password toggle button, scrollbar thumb
-- Medium / Default (8px - 12px) : Form inputs, action buttons, paper containers, job cards
-- Full (50%)          : Avatar circles, background decorative blur blobs
+[MODULAR FONT SIZE SCALE (Pure .text- Utility Classes)]
+- .text-xs   : 0.694rem (~11px)  → Metadata badges, table timestamps, input counters
+- .text-sm   : 0.833rem (~13.3px)→ Secondary buttons, helper hints, navigation items
+- .text-p    : 1.000rem (~16px)  → Standard body paragraphs, form inputs, list items
+- .text-h6   : 1.200rem (~19.2px)→ Card group headers, minor sub-sections
+- .text-h5   : 1.440rem (~23px)  → Modal headers, compact section titles
+- .text-h4   : 1.728rem (~27.6px)→ Main card titles, sub-page header banners
+- .text-h3   : 2.074rem (~33.2px)→ Section banners, feature highlights
+- .text-h2   : 2.488rem (~39.8px)→ Major page banners, admin control center title
+- .text-h1   : 2.986rem (~47.8px)→ Landing page hero headline, primary display titles
 
-[SHADOWS & EFFECTS]
-- Card Shadow         : shadow="xl" (Mantine elevated card depth)
-- Backdrop Blur       : backdropFilter: "blur(12px)" (Frosted glass card effect)
-- Border Style        : 1px solid #E2E8F0 / #CBD5E1 / rgba(255, 255, 255, 0.4)
+[BORDER RADII SYSTEM]
+- Small (4px)           : Brand logo square ("J"), scrollbar thumbs, password toggle icons
+- Standard (6px)        : Eyebrow badges, highlighter chips, compact indicators
+- Medium (8px)          : Input fields, action buttons, table cards, dialog containers
+- Large (10px - 12px)   : Job cards, email card containers, paper sheets, modals
+- Pill / Rounded (20px) : Ecosystem cards, interactive contact channel cards
+- Full (50%)            : User avatars, circular icon indicators, decorative ambient blobs
+
+[SHADOWS & DEPTH EFFECTS]
+- Card Elevation        : shadow="xl" (Mantine elevated card depth for paper layouts)
+- Frosted Glass         : backdropFilter: "blur(12px)" (Frosted glass authentication cards)
+- Floating Toast Shadow : 0 8px 32px rgba(22, 163, 74, 0.18), 0 2px 8px rgba(0, 0, 0, 0.10)
+- Danger Toast Shadow   : 0 8px 32px rgba(220, 38, 38, 0.22), 0 2px 8px rgba(0, 0, 0, 0.10)
+- Email CTA Elevation   : box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.10)
+- Border Baseline       : 1px solid #E2E8F0 (Subtle dividers & borders)
+- Elevated Border       : 1px solid #CBD5E1 (Cards, panels, table dividers)
+- Glass Border          : 1px solid rgba(255, 255, 255, 0.4) (Frosted auth wrappers)
 
 --------------------------------------------------------------------------------
-3. COLOR PALETTE & SYSTEM SPECIFICATION
+3. COLOR PALETTE & SYSTEM SPECIFICATION (CLIENT & SERVER)
 --------------------------------------------------------------------------------
+[COLOR RATIO DISTRIBUTION RULE]
+- 60% Dominant Canvas   : #FFFFFF (White card bodies, panels, modals, input surfaces)
+- 20% Secondary Surface : #F8FAFC (Slate 50 background canvas, alternate sections, table headers)
+- 15% Brand & Accent    : #16A34A (Emerald Green buttons, brand anchors, active navigation states)
+- 5% Micro-Accents      : #FDE047 (Yellow highlight chips, urgent badges, rating & bookmark stars)
+- <1% Transient Utility : #EF4444 (Destructive actions), #EAB308 (Warning notifications)
 
-[PRIMARY BRAND COLOR - EMERALD GREEN]
-- Base Color          : #16A34A (Mantine Primary Green)
-- Hover Color         : #15803D (Dark Emerald Green)
-- Dark Accent         : #2B8A3E (Green filled background)
-- Light Accent        : #40C057 (Light Green background / subtext)
-- Applied To          : Brand logo badge ("J"), primary sign-in button, logged-in badge
+[60% DOMINANT SURFACE - PURE WHITE]
+- Surface Color         : #FFFFFF (Main job card body, modal surface, dropdown menus, inputs)
+- Glass Surface         : rgba(255, 255, 255, 0.85) with 12px backdrop filter
+- High-Contrast White   : #FFFFFF (Text on green CTA buttons, header badges)
 
-[SECONDARY ACCENT COLOR - ROYAL BLUE]
-- Base Color          : #2563EB (Royal Blue)
-- Light Accent        : #3B82F6 (Action links)
-- Applied To          : Job card action buttons, "Forgot password?" links, active tab filters
+[20% SECONDARY CANVAS - LIGHT GRAY & NEUTRALS]
+- Page Canvas           : #F8FAFC (Slate 50 - Global layout background & email canvas)
+- Sub-Panel Fill        : #F1F5F9 (Slate 100 - Inactive filters, table headers, search wrappers)
+- Border Light          : #E2E8F0 (Slate 200 - Grid dividers, field outlines, card borders)
+- Border Card           : #CBD5E1 (Slate 300 - Outer container boundaries)
+- Border Frost          : rgba(255, 255, 255, 0.4) (Glass auth card perimeter)
 
-[NEUTRAL BACKGROUNDS & SURFACES]
-- Page Background     : #F8FAFC (Slate 50 / Mantine Gray 0)
-- Card / Panel Base   : #FFFFFF (Pure White)
-- Glass Card Surface  : rgba(255, 255, 255, 0.8) with 12px blur
-- Navbar Header       : #FFFFFF with 1px border (#E2E8F0)
+[15% PRIMARY BRAND COLOR - EMERALD GREEN]
+- Base Color            : #16A34A (Mantine Primary Green, main button fill, active states)
+- Hover State           : #15803D (Dark Emerald Green on pointer hover)
+- Deep Accent           : #2B8A3E (Badge borders, header accents)
+- Outline Border State  : 1px solid #16A34A (Secondary "View Details" outline buttons)
+- Light Tint Background : #DCFCE7 (Selected filter chip fill, active page indicator)
+- Toast Success Gradient: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%)
+- Toast Border & Glow   : #6EE7B7 (Border), linear-gradient(135deg, #16A34A, #22C55E) (Icon)
+- Toast Text Accent     : #065F46 (Title), #047857 (Body message)
+- Table Highlight Border: #16A34A (Outline highlight on newly created / edited table rows)
+- Email Header Bar      : #16A34A (Replaces blue header bars across all operational emails)
+- Email Primary CTA     : #16A34A (Approval CTA, OTP continuation buttons)
+
+[5% HIGHLIGHT & ACCENT - SUNFLOWER YELLOW]
+- Base Accent Color     : #FDE047 (Yellow 300 - Attention pills, bookmark stars, notification dots)
+- Accent Text Tint      : #854D0E (High-contrast amber text for yellow badges)
+- Soft Accent Fill      : #FEF9C3 (Yellow 100 - Subtle highlight backgrounds)
+- Highlighter Badge     : #FDE047 (Hero section text highlight behind "find a role")
+- Underline Gradient    : linear-gradient(#FACC15, #FACC15) (Hero headline underline)
+- OTP Container Border  : 2px dashed #EAB308 (Email & console verification box border)
+- OTP Container Surface : #FEFCE8 (Soft warm yellow-tinted OTP surface)
+
+[TRANSIENT UTILITY SYSTEM - STATUS, FEEDBACK & ALERTS (<1% OCCURRENCE)]
+- Danger / Rejection    : #EF4444 (Base Red), #DC2626 (Deep Red header & buttons)
+- Danger Background     : #FEF2F2 / #FEE2E2 (Light red alert tint)
+- Danger Border         : #FCA5A5 (Warning/danger border)
+- Danger Text           : #991B1B / #B91C1C / #7F1D1D (Dark crimson alert copy)
+- Toast Danger Gradient : linear-gradient(135deg, #FEF2F2 0%, #FEE2E2 100%)
+- Delete Outline Button : 1px solid #EF4444 (Transparent fill → fills solid #EF4444 on hover)
+- Warning / Pending     : #EAB308 (Primary Warning Amber), #C2410C (Deep Warning)
+- Warning Background    : #FEFCE8 (Soft yellow alert tint for pending approval)
+- Warning Border        : #FDE047 (Yellow border accent)
+- Warning Text          : #854D0E (Dark amber copy)
+
+[COMMUNICATION & SOCIAL CHANNELS (ADVERTISE & CONTACT)]
+- Telegram Channel      : #229ED9 (Telegram brand cyan-blue badge & contact card)
+- WhatsApp Channel      : #25D366 (WhatsApp green direct chat button)
+- Viber Channel         : #7360F2 (Viber purple messaging channel)
 
 [TEXT & TYPOGRAPHY COLORS]
-- Primary Headings    : #1E293B (Slate 800 - Dark Slate)
-- Secondary Headings  : #334155 (Slate 700 - Medium Slate)
-- Body Text           : #475569 (Slate 600 - Muted Body)
-- Dimmed Text         : #64748B / Mantine 'dimmed' (Slate 500)
-- Contrast Light Text : #FFFFFF / #DCFCE7
+- Primary Headings      : #1E293B (Slate 800 - Dominant page headings & titles)
+- Secondary Headings    : #334155 (Slate 700 - Sub-headings, table titles, modal labels)
+- Body Copy             : #475569 (Slate 600 - Standard reading text & descriptions)
+- Dimmed / Helper Copy  : #64748B (Slate 500 - Metadata, subtitles, input placeholders)
+- Muted Micro Text      : #94A3B8 (Slate 400 - Secondary hints, date icons, clear icons)
+- Email Footer Text     : #9CA3AF (Gray 400 - Legal copyright notices)
 
-[FONT SIZE SCALE PATTERNS (Pure .text- Classes)]
-- 0.694rem (--font-size-xs)    → .text-xs (0.694rem)
-- 0.833rem (--font-size-small) → .text-sm (0.833rem)
-- 1rem     (--font-size-p)     → .text-p  (1.000rem)
-- 1.2rem   (--font-size-h6)    → .text-h6 (1.200rem)
-- 1.44rem  (--font-size-h5)    → .text-h5 (1.440rem)
-- 1.728rem (--font-size-h4)    → .text-h4 (1.728rem)
-- 2.074rem (--font-size-h3)    → .text-h3 (2.074rem)
-- 2.488rem (--font-size-h2)    → .text-h2 (2.488rem)
-- 2.986rem (--font-size-h1)    → .text-h1 (2.986rem)
+[SIMPLE BUTTON & BADGE COLOR PATTERN (STREAMLINED MINIMALIST SPEC)]
+- Active Filter Button  :
+  - Background          : #16A34A (Solid Emerald Green)
+  - Text & Icon Color   : #FFFFFF (Crisp Contrast White)
+  - Border              : 1px solid #16A34A
+  - Border Radius       : 8px (.btn-filter-active)
+  - Hover Fill          : #15803D (Deep Emerald)
+- Inactive Filter Button:
+  - Background          : #FFFFFF (Clean Pure White)
+  - Border              : 1px solid #E2E8F0 (Subtle Slate 200 Border)
+  - Text Color          : #334155 (Slate 700)
+  - Icon Color          : #64748B (Muted Slate 500)
+  - Hover State         : #F8FAFC background, #CBD5E1 border, #1E293B text (.btn-filter-default)
+- Simple Badges (Job Types, Filter Chips):
+  - Background          : #F1F5F9 (Soft Slate 100 Neutral)
+  - Border              : 1px solid #E2E8F0 (Subtle Slate 200 Border)
+  - Text Color          : #334155 (Slate 700)
+  - Border Radius       : 6px
+  - Text Transform      : none (Normal capitalization, e.g. "Contract", "Full-time")
+  - Height & Padding    : height 26px, padding 0 10px (.badge-simple)
 
-[STATUS & UTILITY COLORS]
-- Danger / Logout     : #EF4444 (Red outline button / alert border)
-- Success State       : #16A34A (Green badge text)
-- Scrollbar Thumb     : #CBD5E1 (Hover: #94A3B8)
-- Scrollbar Track     : #F1F5F9 (Slate 100)
+[MODAL DIALOG ACTION BUTTONS (ADMIN DASHBOARD STANDARD SPEC)]
+- Confirm Button (Primary CTA):
+  - Background          : #16A34A (Brand Green)
+  - Text                : #FFFFFF
+  - Hover               : #15803D
+  - Border              : 1px solid #16A34A
+  - Border Radius       : 8px (.btn-modal-confirm)
+  - Role                : Anchors the 15% brand accent to the deliberate action.
+- Cancel Button (Dismissal):
+  - Background          : Transparent (or #FFFFFF)
+  - Border              : 1px solid #E2E8F0 (Neutral border)
+  - Text                : #475569 (Slate 600)
+  - Hover               : #F1F5F9 (Slate 100 canvas fill) with #1E293B text
+  - Border Radius       : 8px (.btn-modal-cancel)
+  - Role                : Blends cleanly into the 20% neutral palette without visual weight.
+- Modal Cross (Close) Icon:
+  - Color               : #C92A2A (Dark Red)
+  - Hover Background    : #FFC9C9 (Soft Red 100 Wash)
+  - Element Target      : .mantine-Modal-close, .mantine-CloseButton-root in modal header
+  - Role                : High-visibility deliberate dismissal cross icon.
+
+[PRIMARY GREEN OUTLINE BUTTON (WHITE BACKGROUND SPEC)]
+- Styling               :
+  - Background          : #FFFFFF (Clean Pure White)
+  - Border              : 1px solid #16A34A (Brand Green)
+  - Text & Icon Color   : #16A34A (Brand Green)
+  - Border Radius       : 8px (.btn-outline-green)
+  - Font Weight         : 600
+  - Hover Fill          : #F0FDF4 (Light Emerald Wash)
+  - Hover Border & Text : #15803D (Deep Emerald)
+- Canonical Usage       :
+  - View Skills Button  : JobPostManagementPage header switcher
+  - Create Job Post     : JobPostManagementPage header CTA
+  - Create New Admin    : ManageAdminsPage header CTA
+  - Add Job Group       : ManageAdminsPage filter add & modal group add buttons
+  - Edit Company Info   : Admin companyProfile edit CTA
+
+[MANAGE ADMIN ACTION BUTTONS SPEC]
+- Table Row Actions     : Change Job Groups, Reset Password, Delete Admin
+- Styling               : Aligned 100% to Modal Cancel Button (.btn-modal-cancel)
+  - Background          : #FFFFFF (or Transparent)
+  - Border              : 1px solid #E2E8F0 (Neutral border)
+  - Icon Color          : #475569 (Slate 600)
+  - Hover Fill          : #F1F5F9 (Slate 100 canvas fill) with #1E293B icon color
+  - Disabled State      : #F8FAFC bg, #E2E8F0 border, #94A3B8 icon
+
+[INPUT FOCUS & ERROR SYSTEM]
+- Default Focus Ring    : All input[type="text"], passwords, selects, textareas when focused:
+                          border-color: #16A34A !important;
+                          box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2) !important;
+- Error State Exception : When input has [data-error] or validation failure:
+                          border-color: #FA5252 !important;
+                          box-shadow: 0 0 0 2px rgba(250, 82, 82, 0.2) !important;
+
+[ADMIN PROFILE BRAND SPECIFICATIONS]
+- Company Name Heading  : #16A34A (Primary Brand Green)
+- Branches Badge        : Solid #16A34A background with #FFFFFF text
+- View Map Link & Icon  : #16A34A (Primary Brand Green, font-weight 600)
+- Edit Company Info Btn : Border 1px solid #16A34A, background #FFFFFF, text #16A34A (.btn-outline-green)
+
+[TABLE HEADER & PAGINATION SYSTEM]
+- Table Header (Thead)  : background-color: #16A34A, text color: #FFFFFF
+- Pagination Controls   : Active page control background #16A34A, text #FFFFFF; hover states in emerald wash
 
 --------------------------------------------------------------------------------
 4. SPACING SYSTEM (MARGIN & PADDING SCALES)
 --------------------------------------------------------------------------------
 
-[MARGIN PATTERNS]
-- 5px   → subtitle top offset / very small gap
-- 8px   → icon + text / inline element gap
-- 15px  → subheading bottom margin / title-to-divider space
-- 20px  → section title bottom margin / alert margin
-- 24px  → component bottom margin / large gap
-- 30px  → card top margin / page H1 title bottom margin
-- 32px  → form submit top margin / list top margin
-- 40px  → page section separation / vertical container margin
-- 88px  → section spacer gap (desktop)
+[MARGIN UTILITY SCALE (.m-, .mt-, .mb-, .my-)]
+- 5px  (.m-5)   → Micro spacing, subtitle top offset, inline text adjustment
+- 8px  (.m-8)   → Icon-to-text gap, compact tag margins
+- 15px (.m-15)  → Subheading bottom margin, title-to-divider separation
+- 20px (.m-20)  → Standard card internal margins, alert box separation
+- 24px (.m-24)  → Component bottom margin, form group intervals
+- 30px (.m-30)  → Paper sheet margins, section title bottom offset
+- 32px (.m-32)  → Form submit button top spacing, list container offsets
+- 40px (.m-40)  → Page section separation, vertical layout container padding
+- 88px (.m-88)  → Section spacer gaps on widescreen desktop layouts
 
-[PADDING PATTERNS]
-- 4px   → badge padding / icon button padding
-- 6px   → nav link padding / small button inner padding
-- 10px  → button padding (Job card action button)
-- 15px  → header top/bottom padding
-- 20px  → card padding (Compact job card)
-- 30px  → card padding (Standard paper container)
-- 32px  → section container padding
-- 40px  → main page layout padding / vertical container padding
-- 100px → hero / loader centered section padding
-
---------------------------------------------------------------------------------
-5. COMPONENT SPECIFICATIONS & LAYOUT STRUCTURE
---------------------------------------------------------------------------------
-
-[A. HEADER NAVIGATION BAR]
-- Height              : Fixed 70px height (AppShell.Header height={70})
-- Background & Border : #FFFFFF with 1px bottom border (#E2E8F0)
-- Brand Logo Badge    : Square green container (bg var(--mantine-color-green-filled),
-                        padding: 4px 8px, radius: 4px, font-weight: 800, white text "J")
-- Brand Title         : "JobPortal" (font-weight: 800, size: xl, letter-spacing: -0.5px)
-- Nav Anchors         : Home, Jobs, Admin (size: sm, fw: 500, c: dimmed)
-
-[B. AUTHENTICATION CONSOLE (LOGIN / REGISTER)]
-- Wrapper Background  : #16A34A background with 2 decorative blurred white background blobs
-                        (Blob 1: 300x300 blur 50px top-left, Blob 2: 400x400 blur 60px bottom-right)
-- Card Container      : Size 420px max-width (Container size={420}), Paper p={30}, radius="md"
-                        Surface: rgba(255, 255, 255, 0.8) + backdrop-filter blur(12px)
-- Inputs              : Username, Password, Email with custom Eye/EyeOff toggle buttons
-- Submit Button       : fullWidth, height: standard, bg: #16A34A (hover #15803D), mt="xl"
-
-[C. DASHBOARD CONTROL PANEL]
-- Top Panel Header    : #FFFFFF background, border-bottom 1px solid #E2E8F0, padding: 15px 30px
-- Header Greeting     : "Job Portal Admin Console" (h2, #1E293B) + "Logged in: @admin" (#16A34A)
-- Logout Button       : Outline red button (color="red", variant="outline", size="xs")
-- Grid System         : SimpleGrid cols={2} (Admin Credentials Card & Company Info Card)
-- Cards               : White Paper (p={30}, radius="md"), 80x80 company logo avatar
-
-[D. PUBLIC JOB BOARD & CARDS]
-- Page Layout         : AppShell with Gray 0 background (#F8FAFC), 40px outer padding
-- Search & Filters    : Search input + Chip filters ("All", "Frontend", "Backend", "Full-stack")
-- Grid Layout         : 3-Column responsive grid (grid-template-columns: repeat(3, 1fr), gap: 20px)
-- Job Cards           : White background (#FFFFFF), border: 1px solid #DDD, radius: 12px, padding: 20px
-- Card Action Button  : background #2563EB, color white, border none, padding 10px 20px, radius 8px
+[PADDING UTILITY SCALE (.p-, .pt-, .pb-, .px-, .py-)]
+- 4px   (.p-4)   → Badge padding, compact action icon touch padding
+- 6px   (.p-6)   → Navigation anchor padding, pill inner padding
+- 10px  (.p-10)  → Job card action button inner padding
+- 15px  (.p-15)  → Header bar top/bottom padding, modal header padding
+- 20px  (.p-20)  → Compact card inner padding, filter panel padding
+- 30px  (.p-30)  → Standard paper container padding, admin panel bodies
+- 32px  (.p-32)  → Email body container padding, auth card padding
+- 40px  (.p-40)  → Page layout outer canvas padding, major modal interiors
+- 100px (.p-100) → Hero section vertical padding, centered loader spacing
 
 --------------------------------------------------------------------------------
-6. BUTTON STYLES & INTERACTIVE STATES
+5. COMPONENT SPECIFICATIONS & INTERACTION PATTERNS (CLIENT)
 --------------------------------------------------------------------------------
-- Primary Green Button : bg #16A34A → hover #15803D (transition 0.2s ease)
-- Secondary Blue Button: bg #2563EB → hover opacity 0.8 (padding 10px 20px, radius 8px)
-- Danger Red Button    : variant="outline", color="red", size="xs"
-- Password Toggle Eye  : padding 4px, border none, radius 4px, hover bg #F1F5F9, icon size 16px
+
+[A. CLIENT SITE HEADER (ClientSiteHeader.tsx)]
+- Dimensions            : Fixed 70px height (AppShell.Header height={70})
+- Surfaces & Border     : #FFFFFF background with 1px solid #E2E8F0 bottom divider
+- Brand Logo Badge      : Emerald green container (bg #16A34A, padding 4px 8px, radius 4px,
+                          font-weight 800, white text "J")
+- Brand Title           : "JobPortal" / "JKT Recruit" (fw 800, size xl, letter-spacing -0.5px)
+- Navigation Anchors    : Home, Jobs, Job Groups dropdown menu, Back navigation button
+- Active Indicator      : Underline or active green text (#16A34A) with smooth hover transitions
+- Admin Portal Shortcut : Subtle dashboard icon button leading to Admin Console
+
+[B. ADMIN SITE HEADER & TABS (AdminSiteHeader.tsx & AdminTabs.tsx)]
+- Layout Structure      : Fixed 70px header with integrated company profile badge
+- Active Admin Badge    : Displays "Logged in: @username" with company association
+- Preview Client Mode   : "Preview Client Site" action toggle for administrative inspection
+- Admin Navigation Tabs : Segmented tabs bar providing instant switching between:
+                          1. Jobs Management (/admin/jobs)
+                          2. Job Post Management (/admin/jobs/new & batch views)
+                          3. Company Profile (/admin/company-profile)
+                          4. Manage Admins (/admin/manage-admins - Chief Admin only)
+- Tab Active Indicator  : Emerald Green pill (#16A34A) with crisp white text
+- Logout Confirmation   : Mantine Modal dialog preventing accidental session revocation
+
+[C. PUBLIC LANDING PAGE (Home.tsx & Home.module.css)]
+- Hero Header           :
+  - Top Script Line     : "Lobster" cursive font ("Looking for a career shift?", #1E293B)
+  - Main Title Display  : "RECRUIT" in Roboto 900 font (#16A34A) with floating magnifying glass
+  - Highlighter Badge   : #FDE047 background highlight behind "find a role" (text #854D0E)
+  - Underline Effect    : 3px golden yellow underline (#FACC15) below "skills and goals."
+  - Hero Illustration   : Scaled SVG artwork (1024x400 aspect ratio) with fade-up entrance
+- Why Choose Section    :
+  - Background Surface  : Solid emerald green (#16A34A) with white typography
+  - Circular Icon Badges: 36px circle (rgba(255, 255, 255, 0.18)) transitioning to solid white
+                          with #16A34A icon on item hover (translateX 4px)
+- Comprehensive Support Ecosystem:
+  - Cards               : 20px rounded cards with high-contrast imagery & frosted glass panel
+  - Backdrop Filter     : Subtle glass panel overlaying photography with smooth hover scale
+- Dual CTAs             : Primary green button (#16A34A) & outline green button (border 1px solid #16A34A, text #16A34A)
+
+[D. PUBLIC JOB BOARD & SEARCH FILTER SYSTEM (Jobs.tsx & Jobs.css)]
+- Search Bar Card       : Compact container (px="sm" py={6}) with narrow up & down padding
+- Search Bar Scope Menu : Multi-scope filter dropdown (.search-scope-btn):
+                          - Hover state: text & chevron transition to crisp white (#FFFFFF) with emerald background (#16A34A)
+                          - "All"              → Search across title, skills & categories
+                          - "Job Titles"       → Restrict search strictly to titles
+                          - "Skill Categories" → Restrict search to high-level categories
+                          - "Skills"           → Restrict search to individual keywords
+- Autocomplete Search   : Real-time dropdown suggestion list powered by active job inventory
+
+- Country Selector      : Global ISO country dropdown with flag/country mapping
+- Filter Buttons Row    :
+  - Active Filter       : Solid emerald green (#16A34A) with crisp white text & icon (.btn-filter-active)
+  - Inactive Filter     : Clean white surface (#FFFFFF), 1px solid #E2E8F0 border, #334155 slate text (.btn-filter-default)
+- Filter Chips Bar      : Simple badges (bg #F1F5F9, border 1px solid #E2E8F0, text #334155) with remove action icon
+- Job Cards Grid        : Responsive 3-column grid (repeat(3, 1fr) with 20px gaps):
+                          - White surface (#FFFFFF), 1px solid #CBD5E1, 12px radius, 20px padding
+                          - 48px Company Logo avatar (or fallback initial letter badge)
+                          - Job Title (#1E293B, font-weight 700)
+                          - Metadata pills: Location icon + clean city, Salary range badge
+                          - Employment Type Badge: Simple badge (bg #F1F5F9, border 1px solid #E2E8F0, text #334155, 6px radius, .badge-simple)
+                          - Accent Badge: Yellow #FDE047 background with #854D0E text for "Urgent" or "Featured"
+                          - Primary Action Button: Outline Green (border: 1px solid #16A34A, text #16A34A,
+                            hover fills #16A34A with white text), 8px radius
+- Pagination Engine     : Page number bar with sessionStorage persistence across navigation
+                          (Active page highlighted in solid #16A34A with white text)
+
+[E. JOB DETAILS & APPLICATION EXPERIENCE (JobDetails.tsx & applyJob.tsx)]
+- Header Breadcrumbs    : Back navigation button with browser history awareness
+- Meta Information Bar  : Company name, job group, employment type, salary & posted date
+- Skill Category Matrix : Structured cards showing "Required Skills" vs "Preferred Skills"
+- Rich Text Properties  : Custom job sections rendered from formatted HTML
+- Resume Upload Input   : Mantine FileInput supporting PDF/DOCX with file size validation
+- Application Flow      : Interactive application submission with confirmation modals
+- Apply Page Styling    : Standardized to use <ClientSiteFooter />, primary green action buttons
+                          (.btn-modal-confirm, #16A34A bg), and primary green checkbox (#16A34A)
+- Footer Structure      : ClientSiteFooter with upper area (padding-block: 15px, #16A34A)
+                          and lower copyright strip (padding-block: 6px, #11823B)
+
+[F. ENTERPRISE ADVERTISE MODAL (AdvertiseModal.tsx)]
+- Modal Presentation    : In-place Mantine Modal (size 720, radius="lg") opened via footer action without page navigation
+- Trilingual Support    : SegmentedControl header switcher supporting 3 distinct languages:
+                          1. English (🇬🇧)
+                          2. 日本語 (🇯🇵 Japanese)
+                          3. မြန်မာဘာသာ (🇲🇲 Myanmar)
+- Header & Copy Text    : Translated corporate partnership headlines & descriptive copy across all 3 languages
+- Corporate Contacts    : Structured vertical list format (border 1px solid #E2E8F0, rounded 10px, clean rows):
+                          - Hotline Telephone: +95 9 777 888 123 (tel: link + copy action)
+                          - Recruitment Email: corporate@jkt-myanmar.com (mailto: link + copy action)
+                          - Head Office: JKT Tower, Hledan / Kamayut Township, Yangon Region
+                          - Direct Messaging: Telegram Desk, Viber Corporate, WhatsApp Business shortcuts
+- Inquiry Form Status   : Omitted in favor of direct, instant contact channels
+
+
+[G. ADMINISTRATIVE MANAGEMENT MODULES]
+1. Admin Jobs Table (AdminJobs.tsx):
+   - Comprehensive administrative inventory of all postings
+   - Action buttons: Edit Posting, Review Applicants, Remove Job
+   - Live Highlighting: Newly created or modified jobs receive an animated 5-second
+     green outline (#16A34A) via .highlighted-job-row
+
+2. Applicant Tracking System (ApplicantsPage.tsx):
+   - Table View: Applicant name, email, phone, applied date, attached CV
+   - Date Filter: DateFilterInput component filtering by calendar range (YYYY/MM/DD)
+   - Export Actions: Individual CV download + "Download All as ZIP" archive action
+   - Pagination Controls: Page size selector (5, 10, 20, 50, 100) + custom pagination numbers
+
+3. Admin User Management (ManageAdminsPage.tsx - Chief Admin Exclusive):
+   - Admin Users Table with credentials, assigned job groups, action triggers
+   - Modals: "Create Admin", "Assign Job Groups", "Reset Password", "Delete Admin"
+   - Row Highlighting: .highlighted-admin-row green border highlight on modification
+
+4. Company Profile & Branch Editor (companyProfile.tsx & companyEditModal.tsx):
+   - Profile overview with branding assets & company details
+   - Interactive LocationPicker: Google Map with drag/click pin, reverse geocoding
+   - Multi-image gallery manager with 6 visible image slots and upload modal
+
+5. Skill & Category Manager (SkillCategoryManager.tsx):
+   - Split 2-pane category and skill management interface
+   - Integrated single search-and-add input with standard black/white button (.btn-filter-default)
+   - Auto Title-Casing on creation (e.g. "software engineer" → "Software Engineer")
+   - Inline editing with primary green border (#16A34A) & primary green Save button (.btn-modal-confirm)
+   - Action icons (Edit & Delete) styled identically to Manage Admins action icons (.btn-modal-cancel: #FFFFFF bg, 1px solid #E2E8F0, #475569 icon, hover #F1F5F9)
+   - Selected category active row styled with blurred primary green wash (rgba(22, 163, 74, 0.08), 1.5px solid #16A34A)
+   - Category header title text styled with HEADING_PRIMARY (#1E293B)
+   - 5 items per page pagination with newly added item green highlight
+
+[H. AUTHENTICATION & MULTI-STEP ONBOARDING CONSOLES]
+1. Login Console (LoginPage.tsx):
+   - Container Size: 420px max-width, Paper padding 30px, radius 8px
+   - Background Canvas: Emerald green (#16A34A) with 2 ambient blurred light circles
+   - Frosted Glass Surface: rgba(255, 255, 255, 0.8) with 12px blur
+   - Custom SVG Eye Toggles: EyeIcon / EyeOffIcon with native browser duplicate reveal hidden
+   - Forgot Password Flow: 3-step modal (Step 1: Email → Step 2: OTP → Step 3: New Password)
+
+2. Admin Registration Flow (RegisterPage.tsx):
+   - Step 1 (Request Access)   : Enter corporate email & select company
+   - Step 2 (Pending Approval) : Live polling screen with amber warning card while waiting
+                                 for system admin approval via email
+   - Step 3 (OTP Verification) : Enter 6-digit verification code with 48h validity
+   - Step 4 (Complete Account) : Set secure password & finalize administrative setup
+
+[I. MICRO-COMPONENTS & UTILITY PATTERNS]
+1. Notification Toast (NotificationToast.tsx):
+   - Floating fixed toast with automatic 5000ms countdown progress bar
+   - Success / Create / Edit : Emerald gradient (#ECFDF5 → #D1FAE5), #6EE7B7 border
+   - Delete / Error          : Crimson gradient (#FEF2F2 → #FEE2E2), #FCA5A5 border
+
+2. DateFilterInput (DateFilterInput.tsx):
+   - Clean Mantine TextInput wrapper driving hidden native datepicker
+   - Display format: YYYY/MM/DD with calendar icon and one-click clear button
+
+3. RichTextarea (RichTextarea.tsx & RichTextarea.css):
+   - Lightweight WYSIWYG text area with formatting toolbar:
+     - Bold, Italic, Underline, Bulleted list
+   - Min-height auto-scaling, custom error ring integration
+
+4. Delete Outline Button (.delete-outline-btn):
+   - Outlined red button (1px solid #EF4444) that fills solid red on hover with white icon
+
+5. Main Scaled Desktop Utility (.main-scaled):
+   - zoom: 0.85 (with CSS transform: scale(0.85) fallback) for optimal 1080p dashboard density
 
 --------------------------------------------------------------------------------
-7. LAYOUT CONTAINERS & RESPONSIVE BREAKPOINTS
+6. SERVER EMAIL DESIGN SYSTEM (emailService.ts)
 --------------------------------------------------------------------------------
-- Container XL        : max-width 1200px (Dashboard & Main pages)
-- Container LG        : max-width 1024px (JobDetails & Jobs navigation)
-- Form Container      : max-width 420px (Login & Register cards)
-- Breakpoints         : Mobile (<768px: single-column grid, stacked nav), Tablet/Desktop (>1024px)
-- Main Scaled Utility : .main-scaled (scale 0.85, width 117.65%, margin-left -8.825%)
+All transactional and administrative emails sent by the Node.js server follow
+a strict, responsive HTML email design system optimized for Gmail, Outlook,
+Apple Mail and mobile clients.
+
+[EMAIL LAYOUT & CONTAINER SPECIFICATION]
+- Outer Canvas         : #F8FAFC (Slate 50 background)
+- Card Container       : max-width 480px (User emails) / 540px (Admin approval requests)
+                         background: #FFFFFF, border-radius: 12px,
+                         border: 1px solid #E2E8F0, margin: 0 auto, overflow: hidden
+- Typography           : font-family: Arial, sans-serif
+- Footer               : background: #F1F5F9, border-top: 1px solid #E2E8F0,
+                         padding: 16px 24px, text-align: center, color: #9CA3AF,
+                         font-size: 12px, copyright statement
+
+[EMAIL TEMPLATE SPECIFICATIONS]
+
+1. REGISTRATION REQUEST RECEIVED ("PLEASE WAIT" EMAIL)
+- Header Bar           : Solid Emerald Green (#16A34A), padding 32px 24px, text-align: center
+- Header Title         : "JKT Recruit", white text, 22px, font-weight 700
+- Header Subtitle      : "Admin Registration Request", rgba(255, 255, 255, 0.85), 14px
+- Pending Banner Box   :
+  - Surface            : #FEFCE8 (Soft Yellow tint)
+  - Border             : 1px solid #FDE047
+  - Border Radius      : 10px, padding 20px, text-align: center
+  - Status Title       : "⏳ Pending Admin Approval" (#854D0E, 16px, font-weight 700)
+  - Instructions       : #713F12, 13px line height 1.5
+
+2. USER OTP VERIFICATION EMAIL (REGISTRATION APPROVED)
+- Header Bar           : Solid Emerald Green (#16A34A), padding 32px 24px
+- Approval Note        : "Your registration request has been approved! 🎉" (#16A34A, bold)
+- Validity Notice      : "Valid for 48 hours" (#374151, 14px)
+- OTP Display Box      :
+  - Surface            : #FEFCE8 (Warm Yellow tint)
+  - Border             : 2px dashed #EAB308
+  - Border Radius      : 10px, padding 24px, text-align: center
+  - Label              : "YOUR OTP CODE" (#854D0E, 13px, uppercase, letter-spacing 1px)
+  - Code Display       : 42px font-size, font-weight 900, color: #15803D,
+                         letter-spacing: 10px, font-family: monospace
+- Deep-Link CTA Button :
+  - Style              : display: inline-block, background-color: #16A34A, color: #FFFFFF,
+                         padding: 14px 28px, font-size: 15px, font-weight: bold,
+                         border-radius: 8px, box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1)
+  - Label              : "✅ Continue Registration (Step 3: OTP)"
+  - Auto-Advance Notice: Helper text explaining automatic browser tab progression
+
+3. ADMIN APPROVAL REQUEST EMAIL (SENT TO SYSTEM ADMIN)
+- Container Width      : 540px width for dual-column decision actions
+- Header Bar           : Emerald Green (#16A34A), padding 24px
+- Header Title         : "Admin Registration Request — Action Required by System Admin"
+- Requesting Email Box : #F1F5F9 background, 1px solid #E2E8F0, color: #1E293B
+- Dual Action Buttons  :
+  - Approve Button     : background-color: #16A34A (Emerald Green), color: #FFFFFF,
+                         padding: 14px 28px, border-radius: 8px, font-size: 15px, bold,
+                         label: "✔ Approve"
+  - Reject Button      : background-color: #DC2626 (Crimson Red), color: #FFFFFF,
+                         padding: 14px 28px, border-radius: 8px, font-size: 15px, bold,
+                         label: "✖ Reject"
+- Fallback Hyperlinks  : Plain-text clickable approve and reject URLs below buttons
+
+4. REGISTRATION REJECTION NOTIFICATION EMAIL
+- Header Bar           : Solid Crimson Red (#DC2626), padding 32px 24px, text-align: center
+- Header Title         : "JKT Recruit — Registration Request Update"
+- Rejection Banner Box :
+  - Surface            : #FEF2F2 (Light Red tint)
+  - Border             : 1px solid #FCA5A5
+  - Border Radius      : 10px, padding 20px, text-align: center
+  - Status Title       : "❌ Registration Not Approved" (#DC2626, 16px, font-weight 700)
+  - Explanation        : #7F1D1D, 13px ("Reviewed and rejected by the system administrator")
+
+5. PASSWORD RESET OTP VERIFICATION EMAIL (STANDARDIZED BRAND SYSTEM)
+- Header Bar           : Solid Emerald Green (#16A34A), padding 32px 24px
+- Header Title         : "JKT Recruit — Password Reset — OTP Verification"
+- Reset Notice         : "We received a request to reset the password for your account..."
+- OTP Display Box      :
+  - Surface            : #FEFCE8 (Warm Yellow tint)
+  - Border             : 2px dashed #EAB308
+  - Border Radius      : 10px, padding 24px, text-align: center
+  - Label              : "YOUR PASSWORD RESET CODE" (#854D0E, 12px, letter-spacing 2px)
+  - Code Display       : 42px font-size, font-weight 900, color: #15803D,
+                         letter-spacing: 10px, font-family: monospace
+- Security Advisory    : "If you did not request a password reset, please ignore this email..."
+
+--------------------------------------------------------------------------------
+7. BUTTON STYLES & INTERACTIVE STATES
+--------------------------------------------------------------------------------
+- Primary Green Button : bg #16A34A → hover #15803D (padding 10px 20px, radius 8px, fw 600, text #FFFFFF)
+- Green Outline Button : bg #FFFFFF, border 1px solid #16A34A, text #16A34A → hover bg #F0FDF4, border #15803D, text #15803D (.btn-outline-green)
+- Secondary Outline Btn: 1px solid #16A34A, text #16A34A, bg transparent → hover bg #16A34A, text #FFFFFF
+- Modal Confirm CTA    : bg #16A34A, text #FFFFFF, border 1px solid #16A34A, radius 8px, fw 600 → hover bg #15803D (.btn-modal-confirm)
+- Modal Cancel Button  : bg #FFFFFF / transparent, border 1px solid #E2E8F0, text #475569, radius 8px, fw 500 → hover bg #F1F5F9 with #1E293B text (.btn-modal-cancel)
+- Modal Cross Icon     : color #C92A2A, hover bg #FFC9C9 (.mantine-Modal-close)
+- Table Action Buttons : Manage Admins row action icons styled identically to .btn-modal-cancel
+- Danger Red Button    : variant="outline", color="red", size="xs" (#EF4444 outline)
+- Delete Outline Button: .delete-outline-btn (1px solid #EF4444, fills #EF4444 on hover)
+- Primary Outline Button: .btn-outline-green (border: 1px solid #16A34A, bg: #FFFFFF, color: #16A34A, hover bg: #F0FDF4, hover color: #15803D)
+                         Used for View Job Posts / View Skills switcher, Create Job Post, Create New Admin, Add Job Group, Edit Company
+- Filter Bar Controls Focus: All filter inputs and action buttons in Job Post Management (.job-filter-bar)
+                            display a primary green border (#16A34A) and soft green ring (rgba(22, 163, 74, 0.25)) when focused
+- Email Primary Button : inline-block, bg #16A34A, color #FFFFFF, padding 14px 28px,
+                         radius 8px, box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1)
+- Email Reject Button  : inline-block, bg #DC2626, color #FFFFFF, padding 14px 28px, radius 8px
+- Password Visibility  : Unstyled button, padding 4px, radius 4px, hover bg #F1F5F9,
+                         custom SVG eye icons (prevents double browser eyes)
+- Clear Filter Icon    : ActionIcon variant="subtle", color="gray", size="xs", hover opacity
+
+--------------------------------------------------------------------------------
+8. LAYOUT CONTAINERS & RESPONSIVE BREAKPOINTS
+--------------------------------------------------------------------------------
+- Container XL          : max-width 1200px (Dashboard, Admin Jobs, Public Job Board)
+- Container LG          : max-width 1024px (JobDetails, Company Profile views)
+- Form Container        : max-width 420px (Login, Register & Password Reset cards)
+- Email Container       : max-width 480px (User notification cards) / 540px (Admin review card)
+- Viewport Zoom Utility : .main-scaled (zoom: 0.85 / transform: scale(0.85) for 1080p density)
+- Responsive Breakpoints:
+  - Mobile (<576px)     : Single-column grid, stacked action buttons, reduced header paddings,
+                          hero subtitle line breaks disabled, hidden decorative hero SVG
+  - Mobile/Tablet (<768px): Single-column job board cards, stacked navigation items,
+                          compact table paddings, collapsible filter popovers
+  - Desktop (>1024px)   : 3-column job card grid, full segmented admin tabs, widescreen layout
 
 ================================================================================

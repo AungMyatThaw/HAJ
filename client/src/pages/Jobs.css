@@ -40,25 +40,110 @@
 
 
 .job-card button {
-
-    background:#2563eb;
-    color:white;
-    border:none;
-    padding:10px 20px;
-    border-radius:8px;
-    cursor:pointer;
-
+    background: transparent;
+    color: #16a34a;
+    border: 1px solid #16a34a;
+    padding: 10px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
 }
 
-
 .job-card button:hover {
-
-    opacity:0.8;
-
+    background: #16a34a;
+    color: #ffffff;
 }
 
 .highlighted-job-card {
   border: 2px solid #16a34a !important;
   box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.35), 0 12px 28px -4px rgba(22, 163, 74, 0.25) !important;
   transition: all 0.4s ease;
-}
+}
+
+/* Simple Filter Buttons Pattern */
+.btn-filter-active {
+  background-color: #16a34a !important;
+  color: #ffffff !important;
+  border: 1px solid #16a34a !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-filter-active:hover {
+  background-color: #15803d !important;
+  border-color: #15803d !important;
+}
+
+.btn-filter-default {
+  background-color: #ffffff !important;
+  color: #334155 !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-filter-default:hover {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+
+/* Simple Badge Pattern */
+.badge-simple {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 6px !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+}
+
+/* Search Scope Dropdown Button ("All") */
+.search-scope-btn {
+  font-weight: 600 !important;
+  color: #334155 !important;
+  font-size: 0.85rem !important;
+  white-space: nowrap !important;
+  border-radius: 6px !important;
+  transition: all 0.2s ease !important;
+}
+
+.search-scope-btn .search-scope-chevron {
+  color: #64748b;
+  transition: color 0.2s ease;
+}
+
+.search-scope-btn:hover {
+  background-color: #16a34a !important;
+  color: #ffffff !important;
+}
+
+.search-scope-btn:hover .search-scope-chevron,
+.search-scope-btn:hover svg {
+  color: #ffffff !important;
+}
+
+/* Search Action Button */
+.btn-search-action {
+  background-color: #16a34a !important;
+  color: #ffffff !important;
+  border: none !important;
+  transition: background-color 0.2s ease !important;
+}
+
+.btn-search-action:hover {
+  background-color: #15803d !important;
+}
+
+/* Hero Badge */
+.badge-hero-green {
+  background-color: #16a34a !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+

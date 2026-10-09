@@ -195,7 +195,7 @@ export default function CompanyProfile() {
               </Box>
             </Group>
             {isChief && (
-              <Button variant="outline" color="green" onClick={openEdit}>
+              <Button className="btn-outline-green" radius="md" onClick={openEdit}>
                 Edit Company Information
               </Button>
             )}
@@ -208,7 +208,7 @@ export default function CompanyProfile() {
             <Group gap="xs" style={{alignItems: "center"}}>
               <IconMapPin size={22} color="#16A34A" />
               <Title order={4}>Branch Locations</Title>
-              <Badge color="green" variant="light" size="md" h={30}>
+              <Badge size="md" h={30} style={{ backgroundColor: "#16A34A", color: "#FFFFFF" }}>
                 {locations.length} {locations.length === 1 ? "Branch" : "Branches"}
               </Badge>
             </Group>
@@ -243,7 +243,7 @@ export default function CompanyProfile() {
                   <Stack gap="xs">
                     <Group justify="space-between" align="center">
                       <Group gap="xs">
-                        <Badge variant="filled" color="green" size="md" h={30}>
+                        <Badge size="md" h={30} style={{ backgroundColor: "#16A34A", color: "#FFFFFF" }}>
                           {loc.title || `Branch ${index + 1}`}
                         </Badge>
                         {loc.country && (
@@ -258,10 +258,9 @@ export default function CompanyProfile() {
                           target="_blank"
                           rel="noopener noreferrer"
                           size="xs"
-                          c="green"
-                          style={{ display: "flex", alignItems: "center", gap: 4 }}
+                          style={{ display: "flex", alignItems: "center", gap: 4, color: "#16A34A", fontWeight: 600 }}
                         >
-                          View Map <IconExternalLink size={12} />
+                          View Map <IconExternalLink size={12} color="#16A34A" />
                         </Anchor>
                       )}
                     </Group>

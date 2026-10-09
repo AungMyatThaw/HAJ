@@ -93,11 +93,12 @@ function CompanyImagePicker({
       )}
 
       <Group justify="flex-end" mt="lg">
-        <Button variant="subtle" onClick={onClose}>
+        <Button className="btn-modal-cancel" radius="md" onClick={onClose}>
           Cancel
         </Button>
         <Button
-          color="green"
+          className="btn-modal-confirm"
+          radius="md"
           onClick={() => {
             onConfirm(selected);
             onClose();

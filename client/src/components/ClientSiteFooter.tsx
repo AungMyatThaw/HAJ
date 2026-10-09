@@ -1,5 +1,12 @@
-import { AppShell, Anchor, Box, Container, Group, Text } from "@mantine/core";
+import { useState } from "react";
+import { AppShell, Anchor, Box, Container, Group, Text, ActionIcon, Stack } from "@mantine/core";
 import { useNavigate, useLocation } from "react-router-dom";
+import {
+  SiFacebook,
+  SiViber,
+  SiTiktok,
+} from "@icons-pack/react-simple-icons";
+import AdvertiseModal from "./AdvertiseModal";
 
 function scrollToHash(hash: string) {
   const id = hash.replace("#", "");
@@ -9,6 +16,7 @@ function scrollToHash(hash: string) {
 export default function ClientSiteFooter() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [advertiseModalOpen, setAdvertiseModalOpen] = useState(false);
 
   const isHome = location.pathname.toLowerCase() === "/home";
 
@@ -22,26 +30,74 @@ export default function ClientSiteFooter() {
     navigate(`/Home${hash}`);
   };
 
-  const handleGoJobs = () => {
-    navigate("/");
+  const handleAdvertiseClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setAdvertiseModalOpen(true);
   };
+
 
   return (
     <AppShell.Footer
       pos="static"
       style={{
         height: "auto",
-        borderTop: "1px solid #E2E8F0",
+        borderTop: "none",
       }}
     >
-      <Box bg="white">
-        <Container size="xl" py="xl">
-          <Group justify="space-between" align="center">
-            {/* Logo / Company Name */}
+      <style>{`
+        .footerSocialBtn {
+          width: 38px;
+          height: 38px;
+          border-radius: 10px;
+          background: rgba(255, 255, 255, 0.15);
+          border: 1px solid rgba(255, 255, 255, 0.3);
+          color: #ffffff;
+          transition: all 0.2s ease;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .footerSocialBtn:hover {
+          background: #ffffff !important;
+          color: #16a34a !important;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+        }
+        .footerNavLink {
+          height: 38px;
+          padding: 0 16px;
+          border-radius: 10px;
+          background: rgba(255, 255, 255, 0.15);
+          border: 1px solid rgba(255, 255, 255, 0.3);
+          color: #ffffff;
+          font-size: 0.85rem;
+          font-weight: 600;
+          text-decoration: none;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          line-height: 1;
+          font-family: inherit;
+        }
+        .footerNavLink:hover {
+          background: #ffffff !important;
+          color: #16a34a !important;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+        }
+      `}</style>
+
+      {/* Main green footer area */}
+      <Box style={{ backgroundColor: "#16a34a", paddingBlock: "15px" }}>
+        <Container size="xl">
+          <Group justify="space-between" align="center" gap="md" wrap="wrap">
+            {/* Left: Logo only */}
             <Text
               fw={800}
               size="lg"
-              c="#1E293B"
+              c="#FFFFFF"
               style={{
                 letterSpacing: "-0.5px",
                 cursor: "pointer",
@@ -51,60 +107,69 @@ export default function ClientSiteFooter() {
               Logo Name
             </Text>
 
-            {/* Navigation */}
-            <Group gap="xl">
-              <Anchor
-                component="button"
-                size="sm"
-                underline="never"
-                c="#64748B"
-                onClick={() => goHomeSection("#hero")}
+            {/* Right: Advertise button (at Gmail icon place) & Social Icons */}
+            <Group gap="sm" align="center">
+              <button
+                type="button"
+                className="footerNavLink"
+                onClick={handleAdvertiseClick}
               >
-                Home
-              </Anchor>
-
-              <Anchor
-                component="button"
-                size="sm"
-                underline="never"
-                c="#64748B"
-                onClick={() => goHomeSection("#about")}
+                Advertise with Us
+              </button>
+              <ActionIcon
+                component="a"
+                href="https://facebook.com/jktdigitalinstitute"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footerSocialBtn"
+                aria-label="Facebook"
+                size="lg"
               >
-                About
-              </Anchor>
-
-              <Anchor
-                component="button"
-                size="sm"
-                underline="never"
-                c="#64748B"
-                onClick={handleGoJobs}
+                <SiFacebook size={18} />
+              </ActionIcon>
+              <ActionIcon
+                component="a"
+                href="viber://chat?number=%2B959789123456"
+                className="footerSocialBtn"
+                aria-label="Viber"
+                size="lg"
               >
-                Jobs
-              </Anchor>
-
-              <Anchor
-                component="button"
-                size="sm"
-                underline="never"
-                c="#64748B"
-                onClick={() => goHomeSection("#contact")}
+                <SiViber size={18} />
+              </ActionIcon>
+              <ActionIcon
+                component="a"
+                href="https://tiktok.com/@jktdigital"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footerSocialBtn"
+                aria-label="TikTok"
+                size="lg"
               >
-                Contact
-              </Anchor>
+                <SiTiktok size={18} />
+              </ActionIcon>
             </Group>
           </Group>
+        </Container>
+      </Box>
 
+      {/* Copyright strip */}
+      <Box style={{ backgroundColor: "#11823b", paddingBlock: "6px" }}>
+        <Container size="xl">
           <Text
             size="xs"
-            c="dimmed"
+            c="rgba(255, 255, 255, 0.85)"
             ta="center"
-            mt="xl"
           >
             © {new Date().getFullYear()} Logo Name. All rights reserved.
           </Text>
         </Container>
       </Box>
+
+      {/* Corporate Advertise Modal */}
+      <AdvertiseModal
+        opened={advertiseModalOpen}
+        onClose={() => setAdvertiseModalOpen(false)}
+      />
     </AppShell.Footer>
   );
 }

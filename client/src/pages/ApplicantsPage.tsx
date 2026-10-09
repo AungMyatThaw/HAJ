@@ -323,7 +323,7 @@ export default function ApplicantsPage() {
         </Group>
 
         {isJobActive && (
-          <Alert icon={<IconAlertCircle size={16} />} color="blue" radius="md" mb={20}>
+          <Alert icon={<IconAlertCircle size={16} />} color="yellow" radius="md" mb={20}>
             This job post is currently <strong>Active</strong>. To delete applicant records, the job post must first be <strong>deactivated / set to Inactive</strong> on the Dashboard.
           </Alert>
         )}
@@ -578,7 +578,7 @@ export default function ApplicantsPage() {
                               (app.gender || "").toLowerCase() === "female"
                                 ? "pink"
                                 : (app.gender || "").toLowerCase() === "male"
-                                ? "blue"
+                                ? "teal"
                                 : "gray"
                             }
                             radius="sm"
@@ -605,7 +605,7 @@ export default function ApplicantsPage() {
                             leftSection={<IconDownload size={14} />}
                             styles={{
                               root: {
-                                color: "#2563EB",
+                                color: "#16A34A",
                                 fontWeight: 500,
                                 textDecoration: "underline",
                                 textUnderlineOffset: "3px",
@@ -763,10 +763,10 @@ export default function ApplicantsPage() {
             {selectedIds.length > 1 ? "s" : ""}? This action cannot be undone.
           </Alert>
           <Group justify="flex-end">
-            <Button variant="default" onClick={() => setDeleteModalOpened(false)}>
+            <Button className="btn-modal-cancel" radius="md" onClick={() => setDeleteModalOpened(false)}>
               Cancel
             </Button>
-            <Button color="red" loading={deleting} onClick={handleConfirmDelete}>
+            <Button color="red" radius="md" loading={deleting} onClick={handleConfirmDelete}>
               Delete
             </Button>
           </Group>
