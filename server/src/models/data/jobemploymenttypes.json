@@ -182,5 +182,17 @@
   {
     "jobPostId": 50,
     "name": "Contract"
+  },
+  {
+    "jobPostId": 51,
+    "name": "Part-time"
+  },
+  {
+    "jobPostId": 52,
+    "name": "Contract"
+  },
+  {
+    "jobPostId": 53,
+    "name": "Contract"
   }
 ]

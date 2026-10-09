@@ -21,13 +21,14 @@ import {
 import { useNavigate, useLocation } from "react-router-dom";
 import { IconTrash, IconPlus, IconPhoto, IconEye, IconArrowUp, IconArrowDown } from "@tabler/icons-react";
 import { useRequireAdmin, isChiefAdminUser } from "../utils/adminCheck";
+import { getMinimumSalary } from "../utils/salaryRules";
 import { getJobGroups } from "../services/authService";
 import AdminSiteHeader from "../components/AdminSiteHeader";
 import CompanyImagePicker from "../components/CompanyImagePicker";
 import CountrySelect from "../components/CountrySelect";
 import RichTextarea from "../components/RichTextarea";
 import defaultSectionTitles from "../data/jobSectionTitles.json";
-import type { JobDetail, CountryRow } from "../types/job";
+import type { JobDetail } from "../types/job";
 
 interface SkillCategoryWithKeys {
   id: number;
@@ -108,15 +109,24 @@ function validateJobForm(values: JobFormValues): JobFormErrors {
     if (values.salaryMin === undefined) {
       errors.salaryMin = "Minimum salary is required.";
     }
-    if (values.salaryMax === undefined) {
-      errors.salaryMax = "Maximum salary is required.";
-    }
     if (
       values.salaryMin !== undefined &&
       values.salaryMax !== undefined &&
       values.salaryMin >= values.salaryMax
     ) {
       errors.salaryMax = "Maximum salary must be greater than minimum salary.";
+    }
+
+    // Minimum wage check for this currency + salary type. getMinimumSalary
+    // returns null when there is no rule (e.g. a currency we don't check yet).
+    const currency = values.currency ?? "MMK";
+    const minimum = getMinimumSalary(currency, values.salaryType);
+    if (minimum !== null) {
+      const message = `Minimum ${values.salaryType.toLowerCase()} salary for ${currency} is ${minimum.toLocaleString("en-US")}.`;
+      if (values.salaryMin !== undefined && values.salaryMin < minimum) {
+        errors.salaryMin = message;
+      }
+
     }
   }
 
@@ -197,7 +207,6 @@ function AdminJobCreate() {
   const [company, setCompany] = useState("");
   const [location, setLocation] = useState("");
   const [countryCode, setCountryCode] = useState<string | null>(null);
-  const [countries, setCountries] = useState<CountryRow[]>([]);
   const [type, setType] = useState("");
   const [jobGroup, setJobGroup] = useState("");
   const [allJobs, setAllJobs] = useState<{ company: string | null; jobGroup: string | null }[]>([]);
@@ -218,6 +227,8 @@ function AdminJobCreate() {
   const [loadingSkills, setLoadingSkills] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<JobFormErrors>({});
+  // Error message returned by the server when publishing fails
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [companyName, setCompanyName] = useState<string>("");
   const [companyImages, setCompanyImages] = useState<string[]>([]);
@@ -257,14 +268,6 @@ function AdminJobCreate() {
       .then((data: { company: string | null; jobGroup: string | null }[]) =>
         setAllJobs(data.map((j) => ({ company: j.company, jobGroup: j.jobGroup })))
       )
-      .catch((err) => console.log(err));
-  }, []);
-
-  // Country list for the Country dropdown (loaded once)
-  useEffect(() => {
-    fetch("http://localhost:5000/api/jobs/countries")
-      .then((res) => res.json())
-      .then((data: CountryRow[]) => setCountries(data))
       .catch((err) => console.log(err));
   }, []);
 
@@ -552,6 +555,7 @@ function AdminJobCreate() {
           jobGroup,
           salaryMin,
           salaryMax,
+          currency,
           salaryType,
           startDate,
           endDate,
@@ -584,6 +588,7 @@ function AdminJobCreate() {
       jobGroup,
       salaryMin,
       salaryMax,
+      currency,
       salaryType,
       description,
       requirements,
@@ -598,6 +603,7 @@ function AdminJobCreate() {
     }
 
     setErrors({});
+    setSubmitError(null);
     setSaving(true);
     try {
       // Flatten grouped sections back into individual rows for the API,
@@ -641,7 +647,11 @@ function AdminJobCreate() {
         body: JSON.stringify(payload),
       });
 
-      if (!res.ok) throw new Error("Create failed");
+      if (!res.ok) {
+        // Show the server's own message (e.g. the minimum salary error)
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.message ?? body?.error ?? "Create failed");
+      }
       const created = await res.json();
       try {
         sessionStorage.removeItem("admin_job_create_draft");
@@ -650,6 +660,7 @@ function AdminJobCreate() {
       navigate("/dashboard", { state: { highlightId: created.id, successType: "create", jobTitle: title } });
     } catch (err) {
       console.log(err);
+      setSubmitError(err instanceof Error ? err.message : "Create failed");
     } finally {
       setSaving(false);
     }
@@ -673,6 +684,7 @@ function AdminJobCreate() {
     setSections([]);
     setSelectedImages([]);
     setErrors({});
+    setSubmitError(null);
     try {
       sessionStorage.removeItem("admin_job_create_draft");
       sessionStorage.removeItem("job_preview_data");
@@ -746,7 +758,6 @@ function AdminJobCreate() {
 
               <CountrySelect
                 id="field-countryCode"
-                countries={countries}
                 value={countryCode}
                 onChange={(code) => {
                   setCountryCode(code);
@@ -755,7 +766,7 @@ function AdminJobCreate() {
                 error={errors.countryCode}
                 required
               />
-
+              
               <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
                 <Select
                   id="field-type"
@@ -809,7 +820,13 @@ function AdminJobCreate() {
                       salaryMax: null,
                     }));
                   } else {
-                    if (errors.salaryType) setErrors({ ...errors, salaryType: null });
+                    // Clear stale salary errors: the minimum depends on the type
+                    setErrors((prev) => ({
+                      ...prev,
+                      salaryType: null,
+                      salaryMin: null,
+                      salaryMax: null,
+                    }));
                   }
                 }}
                 error={errors.salaryType}
@@ -888,7 +905,11 @@ function AdminJobCreate() {
                   placeholder="Select currency"
                   data={["MMK", "YEN"]}
                   value={currency}
-                  onChange={(val) => setCurrency(val || "MMK")}
+                  onChange={(val) => {
+                    setCurrency(val || "MMK");
+                    // Clear stale salary errors: the minimum depends on the currency
+                    setErrors((prev) => ({ ...prev, salaryMin: null, salaryMax: null }));
+                  }}
                   disabled={salaryType === "Negotiable"}
                   required={salaryType !== "Negotiable"}
                   radius="md"
@@ -1269,6 +1290,13 @@ function AdminJobCreate() {
               </Stack>
             )}
           </Paper>
+
+          {/* Error returned by the server when publishing fails */}
+          {submitError && (
+            <Text c="red" size="sm" ta="right">
+              {submitError}
+            </Text>
+          )}
 
           {/* Action buttons at the bottom of the page */}
           <Group justify="flex-end" gap="md" mt="xl" pb="xl">

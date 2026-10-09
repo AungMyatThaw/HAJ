@@ -320,5 +320,26 @@
     "salaryMax": 0,
     "salaryType": "Negotiable",
     "currency": "MMK"
+  },
+  {
+    "jobPostId": 51,
+    "salaryMin": 6000,
+    "salaryMax": 19000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 52,
+    "salaryMin": 1000,
+    "salaryMax": 10000,
+    "salaryType": "Hourly",
+    "currency": "YEN"
+  },
+  {
+    "jobPostId": 53,
+    "salaryMin": 1000,
+    "salaryMax": 50000,
+    "salaryType": "Hourly",
+    "currency": "MMK"
   }
 ]
