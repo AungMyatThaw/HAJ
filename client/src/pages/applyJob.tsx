@@ -24,7 +24,7 @@ import {
 } from "@mantine/core";
 import { IconUpload, IconFileCheck, IconAlertCircle } from "@tabler/icons-react";
 import ClientSiteHeader from "../components/ClientSiteHeader";
-
+import TermsModal from '../components/TermsModal';
 interface FormErrors {
   name?: string | null;
   email?: string | null;
@@ -362,73 +362,7 @@ function ApplyJob() {
                   </Button>
                 </Stack>
               </form>
-              <Modal
-                opened={termsOpen}
-                onClose={() => setTermsOpen(false)}
-                title={<Title order={4}>Terms and Conditions</Title>}
-                styles={{
-                  title: { width: '100%', textAlign: 'left' },
-                }}
-              >
-
-                <Stack gap="md">
-                  {/* <Title order={4}>Terms and Conditions</Title> */}
-
-                  <List size="sm">
-                    <List.Item>
-                      By accessing and using our website or services, you agree to follow these Terms and Conditions.
-                    </List.Item>
-
-                    <List.Item>
-                      You are responsible for using our services lawfully and appropriately.
-                    </List.Item>
-
-                    <List.Item>
-                      We reserve the right to update, modify, or discontinue our services when necessary.
-                    </List.Item>
-
-                    <List.Item>
-                      By continuing to use our services after changes are made, you agree to the updated terms.
-                    </List.Item>
-                  </List>
-
-
-
-                  <Divider />
-
-                  <Title
-                    order={4}
-                    style={{
-                      width: "100%",
-                      textAlign: "left",
-                    }}
-                  >
-                    Privacy Policy
-                  </Title>
-
-                  <List
-                    size="sm"
-                    spacing={4}
-                    style={{
-                      textAlign: "left",
-                    }}
-                  >
-                    <List.Item>
-                      We respect your privacy and are committed to protecting your personal information.
-                    </List.Item>
-
-                    <List.Item>
-                      We may collect information that you provide when using our website or services and use it to provide, maintain, and improve our services.
-                    </List.Item>
-
-                    <List.Item>
-                      We will take reasonable measures to protect your information and will not sell your personal information to third parties.
-                    </List.Item>
-                  </List>
-
-
-                </Stack>
-              </Modal>
+              <TermsModal opened={termsOpen} onClose={() => setTermsOpen(false)} />
             </Paper>
           )}
         </Container>
