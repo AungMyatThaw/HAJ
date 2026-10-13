@@ -18,6 +18,7 @@ import {
   ActionIcon,
   Avatar,
   Divider,
+  Tooltip,
 } from "@mantine/core";
 import {
   IconMapPin,
@@ -35,6 +36,9 @@ import {
   IconArrowsLeftRight,
   IconPlus,
   IconMinus,
+  IconChevronDown,
+  IconChevronUp,
+  IconArrowUp,
 } from "@tabler/icons-react";
 import { getCurrentAdmin } from "../utils/auth";
 import ClientSiteHeader from "../components/ClientSiteHeader";
@@ -134,6 +138,18 @@ const FAQS = [
   },
 ];
 
+const SECTION_IDS = [
+  "hero",
+  "about",
+  "ecosystem",
+  "career",
+  "collaboration",
+  "employer",
+  "faq",
+  "jobs",
+  "contact",
+];
+
 export default function Home() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -142,6 +158,78 @@ export default function Home() {
   const [loadingJobs, setLoadingJobs] = useState<boolean>(true);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [scrollNavState, setScrollNavState] = useState<"top" | "middle" | "bottom">("top");
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      const windowHeight = window.innerHeight;
+      const docHeight = document.documentElement.scrollHeight;
+
+      const aboutEl = document.getElementById("about");
+      const contactEl = document.getElementById("contact");
+
+      const aboutTop = aboutEl ? Math.max(0, aboutEl.offsetTop - 120) : 500;
+      const contactTop = contactEl ? Math.max(0, contactEl.offsetTop - 120) : docHeight - 700;
+
+      // Reached Contact Us section: show only go to top
+      if (scrollY >= contactTop || scrollY + windowHeight >= docHeight - 60) {
+        setScrollNavState("bottom");
+      }
+      // Reached Why Choose JKT section (and middle sections): show both up and down
+      else if (scrollY >= aboutTop) {
+        setScrollNavState("middle");
+      }
+      // At hero / before reaching Why Choose JKT: show only scroll down
+      else {
+        setScrollNavState("top");
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
+  const getSectionPositions = () => {
+    return SECTION_IDS.map((id) => {
+      const el = document.getElementById(id);
+      if (!el) return null;
+      return Math.max(0, el.offsetTop - 65);
+    }).filter((pos): pos is number => pos !== null);
+  };
+
+  const handleScrollDown = () => {
+    const positions = getSectionPositions();
+    const currentY = window.scrollY;
+    // Find the next section strictly below current scroll position
+    const nextPos = positions.find((pos) => pos > currentY + 25);
+    if (nextPos !== undefined) {
+      window.scrollTo({ top: nextPos, behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+    }
+  };
+
+  const handleScrollUp = () => {
+    const positions = getSectionPositions();
+    const currentY = window.scrollY;
+    // Find the previous section strictly above current scroll position
+    const prevPositions = positions.filter((pos) => pos < currentY - 25);
+    if (prevPositions.length > 0) {
+      const prevPos = prevPositions[prevPositions.length - 1];
+      window.scrollTo({ top: prevPos, behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const handleScrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const handleCopy = (text: string, field: string) => {
     navigator.clipboard.writeText(text);
@@ -274,7 +362,7 @@ export default function Home() {
             </Box>
 
             {/* Comprehensive Support Ecosystem Section */}
-            <Box className={classes.ecosystemSection}>
+            <Box id="ecosystem" className={classes.ecosystemSection}>
               <Container size="lg">
                 <Title order={2} className={classes.ecosystemTitle}>
                   Comprehensive Support Ecosystem
@@ -308,7 +396,7 @@ export default function Home() {
             </Box>
 
             {/* Launch Your Career Section */}
-            <Box className={classes.careerSection}>
+            <Box id="career" className={classes.careerSection}>
               <Container size="lg">
                 <Box className={classes.careerCard}>
                   <Box className={classes.careerContent}>
@@ -343,13 +431,17 @@ export default function Home() {
             </Box>
 
             {/* Powerful Collaboration Section */}
-            <Box className={classes.collabSection}>
+            <Box id="collaboration" className={classes.collabSection}>
               <Container size="lg">
                 <Box className={classes.collabHeader}>
                   <Box className={classes.collabPillGroup}>
-                    <span className={classes.collabPillJkt}>JKT</span>
+                    <span className={classes.collabPillJkt}>
+                      <img src="/images/JKT-logo.jpg" alt="JKT" className={classes.collabPillLogo} />
+                    </span>
                     <span className={classes.collabPillPlus}>+</span>
-                    <span className={classes.collabPillHaj}>HAJ</span>
+                    <span className={classes.collabPillHaj}>
+                      <img src="/images/HAJ-logo.jpg" alt="HAJ" className={classes.collabPillLogo} />
+                    </span>
                   </Box>
 
                   <Title order={2} className={classes.collabTitle}>
@@ -368,7 +460,9 @@ export default function Home() {
                   <Card className={classes.collabCardJkt}>
                     <Box>
                       <Group justify="space-between" align="center" mb="md">
-                        <Box className={classes.collabLogoJkt}>JKT</Box>
+                        <Box className={classes.collabLogoJkt}>
+                          <img src="/images/JKT-logo.jpg" alt="JKT" className={classes.collabCardLogoImg} />
+                        </Box>
                         <Badge className={classes.collabBadgeJkt} variant="light">
                           YANGON OFFSHORE &amp; LAB
                         </Badge>
@@ -420,11 +514,13 @@ export default function Home() {
                     </Box>
                   </Card>
 
-                  {/* HAJ Card (Red Theme) */}
+                  {/* HAJ Card (Yellow Theme) */}
                   <Card className={classes.collabCardHaj}>
                     <Box>
                       <Group justify="space-between" align="center" mb="md">
-                        <Box className={classes.collabLogoHaj}>HAJ</Box>
+                        <Box className={classes.collabLogoHaj}>
+                          <img src="/images/HAJ-logo.jpg" alt="HAJ" className={classes.collabCardLogoImg} />
+                        </Box>
                         <Badge className={classes.collabBadgeHaj} variant="light">
                           JAPAN PLACEMENT PARTNER
                         </Badge>
@@ -480,7 +576,7 @@ export default function Home() {
             </Box>
 
             {/* Employer Portal Section */}
-            <Box className={classes.employerSection}>
+            <Box id="employer" className={classes.employerSection}>
               <div className={classes.employerBgWrapper} aria-hidden="true">
                 <img
                   src="/images/companies.svg"
@@ -561,78 +657,57 @@ export default function Home() {
             {/* FAQ Section */}
             <Box id="faq" className={classes.faqSection}>
               <Container size="lg">
-                <SimpleGrid cols={{ base: 1, md: 12 }} spacing={{ base: "xl", md: 50 }}>
-                  {/* Left Column (Sidebar) */}
-                  <Box style={{ gridColumn: "span 5" }} className={classes.faqSidebar}>
-                    <Box>
-                      <Title order={2} className={classes.faqMainTitle}>
-                        Frequently Asked <br />
-                        Questions
-                      </Title>
-                    </Box>
+                {/* Header */}
+                <Box className={classes.faqHeader}>
+                  <Title order={2} className={classes.faqMainTitle}>
+                    Frequently Asked Questions
+                  </Title>
+                  <Text className={classes.faqSubtitle}>
+                    Have questions about applying, job requirements, or partnering with JKT? Find answers below.
+                  </Text>
+                </Box>
 
-                    <Box className={classes.faqContactPrompt}>
-                      <Title order={3} className={classes.faqPromptTitle}>
-                        Still have a question?
-                      </Title>
-                      <Text className={classes.faqPromptDesc}>
-                        Can't find the answer you're looking for? Reach out directly to our team anytime.
-                      </Text>
-                      <Button
-                        className={classes.faqContactBtn}
-                        onClick={() => {
-                          document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
-                        }}
+                {/* FAQ Accordion List - Full Width */}
+                <Stack gap="sm" className={classes.faqList}>
+                  {FAQS.map((faq, index) => {
+                    const isOpen = openFaq === index;
+                    return (
+                      <Box
+                        key={index}
+                        className={`${classes.faqItem} ${isOpen ? classes.faqItemActive : ""}`}
+                        onClick={() => setOpenFaq(isOpen ? null : index)}
                       >
-                        Contact Us
-                      </Button>
-                    </Box>
-                  </Box>
+                        <Group justify="space-between" align="center" wrap="nowrap" className={classes.faqQuestionHeader}>
+                          <Group gap="md" align="center" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+                            <Text className={classes.faqNumber}>
+                              {String(index + 1).padStart(2, "0")}
+                            </Text>
+                            <Text className={classes.faqQuestion}>
+                              {faq.question}
+                            </Text>
+                          </Group>
 
-                  {/* Right Column (FAQ Accordion List) */}
-                  <Box style={{ gridColumn: "span 7" }}>
-                    <Stack gap="md">
-                      {FAQS.map((faq, index) => {
-                        const isOpen = openFaq === index;
-                        return (
-                          <Box
-                            key={index}
-                            className={`${classes.faqItem} ${isOpen ? classes.faqItemActive : ""}`}
-                            onClick={() => setOpenFaq(isOpen ? null : index)}
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            className={classes.faqToggleIcon}
+                            aria-label={isOpen ? "Collapse answer" : "Expand answer"}
                           >
-                            <Group justify="space-between" align="center" wrap="nowrap" className={classes.faqQuestionHeader}>
-                              <Group gap="md" align="center" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
-                                <Text className={classes.faqNumber}>
-                                  {String(index + 1).padStart(2, "0")}
-                                </Text>
-                                <Text className={classes.faqQuestion}>
-                                  {faq.question}
-                                </Text>
-                              </Group>
+                            {isOpen ? <IconMinus size={18} /> : <IconPlus size={18} />}
+                          </ActionIcon>
+                        </Group>
 
-                              <ActionIcon
-                                variant="subtle"
-                                color="gray"
-                                className={classes.faqToggleIcon}
-                                aria-label={isOpen ? "Collapse answer" : "Expand answer"}
-                              >
-                                {isOpen ? <IconMinus size={18} /> : <IconPlus size={18} />}
-                              </ActionIcon>
-                            </Group>
-
-                            {isOpen && (
-                              <Box className={classes.faqAnswerWrapper}>
-                                <Text className={classes.faqAnswer}>
-                                  {faq.answer}
-                                </Text>
-                              </Box>
-                            )}
+                        {isOpen && (
+                          <Box className={classes.faqAnswerWrapper}>
+                            <Text className={classes.faqAnswer}>
+                              {faq.answer}
+                            </Text>
                           </Box>
-                        );
-                      })}
-                    </Stack>
-                  </Box>
-                </SimpleGrid>
+                        )}
+                      </Box>
+                    );
+                  })}
+                </Stack>
               </Container>
             </Box>
 
@@ -716,10 +791,19 @@ export default function Home() {
 
                           <Group mb="md">
                             <Badge
-                              color={typeColors[job.type ?? ""] ?? "gray"}
-                              variant="light"
+                              variant="outline"
+                              className="badge-simple"
                               radius="sm"
-                              style={{ textTransform: "none" }}
+                              style={{
+                                backgroundColor: "#F1F5F9",
+                                color: "#334155",
+                                borderColor: "#E2E8F0",
+                                textTransform: "none",
+                                fontWeight: 500,
+                                fontSize: "0.8125rem",
+                                height: 26,
+                                padding: "0 10px",
+                              }}
                             >
                               {job.type
                                 ? job.type.charAt(0).toUpperCase() + job.type.slice(1).toLowerCase()
@@ -734,10 +818,11 @@ export default function Home() {
                               <IconMapPin size={16} color="var(--mantine-color-dimmed)" style={{ flexShrink: 0 }} />
                               <Text
                                 size="sm"
-                                className="text-body"
+                                c="#000000"
                                 truncate="end"
                                 title={cleanLocation(job.location || undefined)}
                                 style={{
+                                  color: "#000000",
                                   overflow: "hidden",
                                   textOverflow: "ellipsis",
                                   whiteSpace: "nowrap",
@@ -746,6 +831,23 @@ export default function Home() {
                                 }}
                               >
                                 {cleanLocation(job.location, job.company)}
+                              </Text>
+                            </Group>
+
+                            <Group gap="xs" wrap="nowrap" style={{ overflow: "hidden", minWidth: 0 }}>
+                              <IconWorld size={16} color="var(--mantine-color-dimmed)" style={{ flexShrink: 0 }} />
+                              <Text
+                                size="sm"
+                                c="#000000"
+                                truncate="end"
+                                title={job.countryName || undefined}
+                                style={{
+                                  color: "#000000",
+                                  flex: 1,
+                                  minWidth: 0,
+                                }}
+                              >
+                                {job.countryName ?? "N/A"}
                               </Text>
                             </Group>
 
@@ -928,7 +1030,102 @@ export default function Home() {
           </Box>
           {/* Footer */}
           <ClientSiteFooter />
+
+          {/* Floating Right Scroll Navigation Buttons */}
+          <style>{`
+            .homeFloatNavBtn {
+              width: 44px;
+              height: 44px;
+              border-radius: 50% !important;
+              background-color: #ffffff !important;
+              border: 2px solid #16a34a !important;
+              color: #16a34a !important;
+              display: inline-flex !important;
+              align-items: center !important;
+              justify-content: center !important;
+              box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12) !important;
+              cursor: pointer !important;
+              transition: all 0.2s ease !important;
+            }
+            .homeFloatNavBtn:hover {
+              background-color: #f0fdf4 !important;
+              color: #15803d !important;
+              transform: translateY(-2px) !important;
+              box-shadow: 0 6px 18px rgba(22, 163, 74, 0.28) !important;
+            }
+          `}</style>
+
+          <Box
+            style={{
+              position: "fixed",
+              right: 28,
+              bottom: 36,
+              zIndex: 1000,
+              display: "flex",
+              flexDirection: "column",
+              gap: 10,
+              alignItems: "center",
+            }}
+          >
+            {scrollNavState === "top" && (
+              <Tooltip label="Scroll down to view more" position="left" withArrow>
+                <ActionIcon
+                  size={44}
+                  radius="xl"
+                  variant="default"
+                  onClick={handleScrollDown}
+                  className="homeFloatNavBtn"
+                  aria-label="Scroll down to view more"
+                >
+                  <IconChevronDown size={24} stroke={2.5} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+
+            {scrollNavState === "middle" && (
+              <>
+                <Tooltip label="Scroll up" position="left" withArrow>
+                  <ActionIcon
+                    size={44}
+                    radius="xl"
+                    variant="default"
+                    onClick={handleScrollUp}
+                    className="homeFloatNavBtn"
+                    aria-label="Scroll up"
+                  >
+                    <IconChevronUp size={24} stroke={2.5} />
+                  </ActionIcon>
+                </Tooltip>
+                <Tooltip label="Scroll down" position="left" withArrow>
+                  <ActionIcon
+                    size={44}
+                    radius="xl"
+                    variant="default"
+                    onClick={handleScrollDown}
+                    className="homeFloatNavBtn"
+                    aria-label="Scroll down"
+                  >
+                    <IconChevronDown size={24} stroke={2.5} />
+                  </ActionIcon>
+                </Tooltip>
+              </>
+            )}
+
+            {scrollNavState === "bottom" && (
+              <Tooltip label="Go to top" position="left" withArrow>
+                <ActionIcon
+                  size={44}
+                  radius="xl"
+                  variant="default"
+                  onClick={handleScrollToTop}
+                  className="homeFloatNavBtn"
+                  aria-label="Go to top"
+                >
+                  <IconArrowUp size={24} stroke={2.5} />
+                </ActionIcon>
+              </Tooltip>
+            )}
+          </Box>
         </AppShell>
-        
   );
 }

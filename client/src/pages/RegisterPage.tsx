@@ -26,6 +26,8 @@ import {
   IconArrowLeft,
   IconClock,
   IconHourglassLow,
+  IconEye,
+  IconEyeOff,
 } from "@tabler/icons-react";
 import {
   getCompanies,
@@ -42,42 +44,7 @@ import {
   type AdminUser,
 } from "../services/authService";
 
-// Custom Eye Icons for Password Visibility Toggle
-const EyeIcon = ({ size = 16 }: { size?: number }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0z" />
-    <circle cx="12" cy="12" r="3" />
-  </svg>
-);
 
-const EyeOffIcon = ({ size = 16 }: { size?: number }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-    <path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
-    <line x1="2" y1="2" x2="22" y2="22" />
-  </svg>
-);
 
 interface RegisterFormErrors {
   username?: string | null;
@@ -643,13 +610,13 @@ export default function RegisterPage() {
                 <Badge
                   circle
                   size="md"
-                  color={step === 1 ? "blue" : "green"}
+                  color="green"
                   variant="filled"
                 >
                   {step > 1 ? <IconCheck size={12} /> : "1"}
                 </Badge>
                 <Box>
-                  <Text size="xs" fw={700} c={step === 1 ? "blue" : "green"}>
+                  <Text size="xs" fw={700} c="green">
                     Step 1: Request
                   </Text>
                   <Text size="xs" c="dimmed">
@@ -691,13 +658,13 @@ export default function RegisterPage() {
                 <Badge
                   circle
                   size="md"
-                  color={step === 3 ? "blue" : step > 3 ? "green" : "gray"}
+                  color={step === 3 ? "green" : step > 3 ? "green" : "gray"}
                   variant={step === 3 ? "filled" : step > 3 ? "filled" : "outline"}
                 >
                   {step > 3 ? <IconCheck size={12} /> : "3"}
                 </Badge>
                 <Box>
-                  <Text size="xs" fw={700} c={step === 3 ? "blue" : step > 3 ? "green" : "gray"}>
+                  <Text size="xs" fw={700} c={step === 3 ? "green" : step > 3 ? "green" : "gray"}>
                     Step 3: OTP
                   </Text>
                   <Text size="xs" c="dimmed">
@@ -715,13 +682,13 @@ export default function RegisterPage() {
                 <Badge
                   circle
                   size="md"
-                  color={step === 4 ? "blue" : "gray"}
+                  color={step === 4 ? "green" : "gray"}
                   variant={step === 4 ? "filled" : "outline"}
                 >
                   4
                 </Badge>
                 <Box>
-                  <Text size="xs" fw={700} c={step === 4 ? "blue" : "gray"}>
+                  <Text size="xs" fw={700} c={step === 4 ? "green" : "gray"}>
                     Step 4: Profile
                   </Text>
                   <Text size="xs" c="dimmed">
@@ -762,7 +729,7 @@ export default function RegisterPage() {
               <form onSubmit={handleRequestRegistration} noValidate>
                 <Stack gap="md">
                   <Box style={{ textAlign: "center" }} mb={5}>
-                    <IconMail size={42} color="#2563EB" style={{ marginBottom: "8px" }} />
+                    <IconMail size={42} color="#16A34A" style={{ marginBottom: "8px" }} />
                     <Title order={3} size="h4" c="#1E293B">
                       Request Admin Registration
                     </Title>
@@ -853,7 +820,7 @@ export default function RegisterPage() {
               <form onSubmit={handleVerifyOtp} noValidate>
                 <Stack gap="md">
                   <Box style={{ textAlign: "center" }} mt={5}>
-                    <IconShieldCheck size={44} color="#2563EB" style={{ marginBottom: "6px" }} />
+                    <IconShieldCheck size={44} color="#16A34A" style={{ marginBottom: "6px" }} />
                     <Title order={3} size="h4" c="#1E293B">
                       Step 3: Enter OTP Verification Code
                     </Title>
@@ -978,7 +945,7 @@ export default function RegisterPage() {
                               borderRadius: "4px",
                             }}
                           >
-                            {passwordVisible ? <EyeOffIcon /> : <EyeIcon />}
+                            {passwordVisible ? <IconEyeOff size={16} /> : <IconEye size={16} />}
                           </button>
                           <CloseButton
                             aria-label="Clear password"
@@ -1017,7 +984,7 @@ export default function RegisterPage() {
                               borderRadius: "4px",
                             }}
                           >
-                            {confirmPasswordVisible ? <EyeOffIcon /> : <EyeIcon />}
+                            {confirmPasswordVisible ? <IconEyeOff size={16} /> : <IconEye size={16} />}
                           </button>
                           <CloseButton
                             aria-label="Clear confirm password"

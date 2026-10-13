@@ -562,8 +562,8 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
         </SimpleGrid>
 
         <Group justify="flex-end" mt="md">
-          <Button variant="default" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button onClick={handleSaveClick} loading={saving}>Save Changes</Button>
+          <Button className="btn-modal-cancel" radius="md" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button className="btn-modal-confirm" radius="md" onClick={handleSaveClick} loading={saving}>Save Changes</Button>
         </Group>
       </Stack>
 
@@ -578,7 +578,7 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
           <Text size="sm" c="dimmed">
             {deleteError}
           </Text>
-          <Button fullWidth color="green" onClick={() => setDeleteError(null)}>
+          <Button className="btn-modal-confirm" radius="md" fullWidth onClick={() => setDeleteError(null)}>
             Got it
           </Button>
         </Stack>
@@ -596,9 +596,9 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
             "{unsavedDraftWarning?.address}" hasn't been saved yet. If you continue without saving it, it will be discarded.
           </Text>
           <Group justify="flex-end" gap="xs">
-            <Button variant="default" onClick={() => setUnsavedDraftWarning(null)}>Cancel</Button>
-            <Button variant="light" color="red" onClick={discardDraftAndSave}>Discard & Continue</Button>
-            <Button color="green" onClick={saveDraftThenSaveChanges}>Save Location & Continue</Button>
+            <Button className="btn-modal-cancel" radius="md" onClick={() => setUnsavedDraftWarning(null)}>Cancel</Button>
+            <Button variant="light" color="red" radius="md" onClick={discardDraftAndSave}>Discard & Continue</Button>
+            <Button className="btn-modal-confirm" radius="md" onClick={saveDraftThenSaveChanges}>Save Location & Continue</Button>
           </Group>
         </Stack>
       </Modal>

@@ -4,7 +4,7 @@ type Language = 'en' | 'mm' | 'jp';
 
 interface Section {
   title: string;
-  items: string[];
+items: string[];
 }
 
 interface LanguageContent {

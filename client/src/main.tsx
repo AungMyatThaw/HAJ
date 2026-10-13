@@ -53,6 +53,17 @@ const theme = createTheme({
         },
       },
     },
+    Modal: {
+      styles: {
+        close: {
+          color: "#c92a2a",
+          "&:hover": {
+            backgroundColor: "#ffc9c9",
+            color: "#c92a2a",
+          },
+        },
+      },
+    },
   },
 });
 //Separate creation of Root element and rendering

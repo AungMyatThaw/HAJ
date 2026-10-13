@@ -468,12 +468,10 @@ export default function ManageAdminsPage() {
 
             <Group gap={12}>
               <Button
-                variant="outline"
-                color="dark"
+                className="btn-outline-green"
                 size="sm"
                 radius="md"
                 onClick={handleOpenCreateAdmin}
-                style={{ borderColor: "#000000", color: "#000000", fontWeight: 600 }}
               >
                 Create New Admin
               </Button>
@@ -494,13 +492,11 @@ export default function ManageAdminsPage() {
               styles={{ input: { borderColor: "#CBD5E1", width: 200 } }}
             />
             <Button
-              variant="outline"
-              color="dark"
+              className="btn-outline-green"
               size="sm"
               radius="md"
               disabled={!selectedAdminFilterGroup}
               onClick={handleAddAdminFilterGroup}
-              style={{ borderColor: "#000000", color: "#000000", fontWeight: 600 }}
             >
               Add
             </Button>
@@ -663,30 +659,26 @@ export default function ManageAdminsPage() {
                           {/* 1. Change Assigned Job Groups */}
                           <Tooltip label="Change Job Groups" withArrow position="top">
                             <ActionIcon
-                              variant="subtle"
-                              color="dark"
+                              className="btn-modal-cancel"
                               size={32}
                               radius="md"
                               onClick={() => handleOpenAssignedGroups(ad)}
                               aria-label="Change Job Groups"
-                              style={{ backgroundColor: "#E2E8F0" }}
                             >
-                              <IconSitemap size={18} color="#1E293B" />
+                              <IconSitemap size={18} />
                             </ActionIcon>
                           </Tooltip>
 
                           {/* 2. Reset Password */}
                           <Tooltip label="Reset Password" withArrow position="top">
                             <ActionIcon
-                              variant="subtle"
-                              color="dark"
+                              className="btn-modal-cancel"
                               size={32}
                               radius="md"
                               onClick={() => handleOpenResetPassword(ad)}
                               aria-label="Reset Password"
-                              style={{ backgroundColor: "#E2E8F0" }}
                             >
-                              <IconKey size={18} color="#1E293B" />
+                              <IconKey size={18} />
                             </ActionIcon>
                           </Tooltip>
 
@@ -695,14 +687,14 @@ export default function ManageAdminsPage() {
                             <Tooltip label="Cannot delete admin with assigned job groups" withArrow position="top">
                               <Box component="span" style={{ display: "inline-flex" }}>
                                 <ActionIcon
-                                  variant="subtle"
-                                  color="gray"
+                                  className="btn-modal-cancel"
                                   size={32}
                                   radius="md"
                                   disabled
                                   aria-label="Delete Admin"
                                   style={{
-                                    backgroundColor: "#F1F5F9",
+                                    backgroundColor: "#F8FAFC",
+                                    borderColor: "#E2E8F0",
                                     color: "#94A3B8",
                                     cursor: "not-allowed",
                                     opacity: 0.6,
@@ -715,15 +707,13 @@ export default function ManageAdminsPage() {
                           ) : (
                             <Tooltip label="Delete Admin" withArrow position="top">
                               <ActionIcon
-                                variant="subtle"
-                                color="dark"
+                                className="btn-modal-cancel"
                                 size={32}
                                 radius="md"
                                 onClick={() => handleOpenDeleteAdmin(ad)}
                                 aria-label="Delete Admin"
-                                style={{ backgroundColor: "#E2E8F0" }}
                               >
-                                <IconTrash size={18} color="#1E293B" />
+                                <IconTrash size={18} />
                               </ActionIcon>
                             </Tooltip>
                           )}
@@ -922,12 +912,10 @@ export default function ManageAdminsPage() {
                 rightSection={<IconChevronDown size={14} />}
               />
               <Button
-                variant="outline"
-                color="dark"
-                radius="sm"
+                className="btn-outline-green"
+                radius="md"
                 onClick={handleAddGroupToNewAdmin}
                 disabled={!newAdminSelectedGroup}
-                style={{ borderColor: "#000000", color: "#000000" }}
               >
                 Add
               </Button>
@@ -974,23 +962,19 @@ export default function ManageAdminsPage() {
 
           <Group justify="center" mt="md" gap={16}>
             <Button
-              variant="outline"
-              color="dark"
-              radius="sm"
+              className="btn-modal-confirm"
+              radius="md"
               w={100}
               loading={savingAdmin}
               onClick={handleConfirmCreateAdmin}
-              style={{ borderColor: "#000000", color: "#000000" }}
             >
               Confirm
             </Button>
             <Button
-              variant="outline"
-              color="dark"
-              radius="sm"
+              className="btn-modal-cancel"
+              radius="md"
               w={100}
               onClick={() => setCreateAdminOpened(false)}
-              style={{ borderColor: "#000000", color: "#000000" }}
             >
               Cancel
             </Button>
@@ -1028,12 +1012,10 @@ export default function ManageAdminsPage() {
                 rightSection={<IconChevronDown size={14} />}
               />
               <Button
-                variant="outline"
-                color="dark"
-                radius="sm"
+                className="btn-outline-green"
+                radius="md"
                 onClick={handleAddGroupToAssigned}
                 disabled={!selectedGroupToAdd}
-                style={{ borderColor: "#000000", color: "#000000" }}
               >
                 Add
               </Button>
@@ -1079,23 +1061,19 @@ export default function ManageAdminsPage() {
 
           <Group justify="center" mt="md" gap={16}>
             <Button
-              variant="outline"
-              color="dark"
-              radius="sm"
+              className="btn-modal-confirm"
+              radius="md"
               w={100}
               loading={savingAssignedGroups}
               onClick={handleConfirmSaveAssignedGroups}
-              style={{ borderColor: "#000000", color: "#000000" }}
             >
               Confirm
             </Button>
             <Button
-              variant="outline"
-              color="dark"
-              radius="sm"
+              className="btn-modal-cancel"
+              radius="md"
               w={100}
               onClick={() => setAssignedGroupsOpened(false)}
-              style={{ borderColor: "#000000", color: "#000000" }}
             >
               Cancel
             </Button>
@@ -1132,23 +1110,19 @@ export default function ManageAdminsPage() {
 
           <Group justify="center" mt="md" gap={16}>
             <Button
-              variant="outline"
-              color="dark"
-              radius="sm"
+              className="btn-modal-confirm"
+              radius="md"
               w={100}
               loading={savingPassword}
               onClick={handleConfirmResetPassword}
-              style={{ borderColor: "#000000", color: "#000000" }}
             >
               Confirm
             </Button>
             <Button
-              variant="outline"
-              color="dark"
-              radius="sm"
+              className="btn-modal-cancel"
+              radius="md"
               w={100}
               onClick={() => setResetPasswordOpened(false)}
-              style={{ borderColor: "#000000", color: "#000000" }}
             >
               Cancel
             </Button>
@@ -1181,23 +1155,19 @@ export default function ManageAdminsPage() {
 
             <Group justify="center" mt="md" gap={16} w="100%">
               <Button
-                variant="outline"
-                color="dark"
-                radius="sm"
+                className="btn-modal-confirm"
+                radius="md"
                 w={100}
                 loading={deletingAdminUser}
                 onClick={handleConfirmDeleteAdmin}
-                style={{ borderColor: "#000000", color: "#000000" }}
               >
                 Confirm
               </Button>
               <Button
-                variant="outline"
-                color="dark"
-                radius="sm"
+                className="btn-modal-cancel"
+                radius="md"
                 w={100}
                 onClick={() => setDeleteAdminOpened(false)}
-                style={{ borderColor: "#000000", color: "#000000" }}
               >
                 Cancel
               </Button>

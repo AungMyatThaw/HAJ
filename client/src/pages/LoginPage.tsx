@@ -20,62 +20,8 @@ import { setCurrentAdmin } from "../utils/auth";
 import { loginAdmin, forgotPassword, verifyOtp, resetPassword } from "../services/authService";
 import { isChiefAdminUser } from "../utils/adminCheck";
 import { getCompanyById, isCompanyProfileComplete } from "../services/companyService";
+import { IconEye, IconEyeOff, IconMail, IconCheck } from "@tabler/icons-react";
 
-// Custom Eye Icons for Password Visibility Toggle
-const EyeIcon = ({ size = 16 }: { size?: number }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0z" />
-    <circle cx="12" cy="12" r="3" />
-  </svg>
-);
-
-const EyeOffIcon = ({ size = 16 }: { size?: number }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-    <path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
-    <line x1="2" y1="2" x2="22" y2="22" />
-  </svg>
-);
-
-// Mail Icon for OTP step
-const MailIcon = () => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width={48}
-    height={48}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="#2563EB"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    style={{ display: "block", margin: "0 auto 12px" }}
-  >
-    <rect width="20" height="16" x="2" y="4" rx="2" />
-    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-  </svg>
-);
 
 type ForgotStep = "email" | "otp" | "reset";
 
@@ -465,7 +411,7 @@ export default function LoginPage() {
                         onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#F1F5F9")}
                         onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
                       >
-                        {passwordVisible ? <EyeOffIcon /> : <EyeIcon />}
+                        {passwordVisible ? <IconEyeOff size={16} /> : <IconEye size={16} />}
                       </button>
                       <CloseButton
                         aria-label="Clear password"
@@ -577,15 +523,14 @@ export default function LoginPage() {
                   }
                 />
                 <Group mt="xl" style={{ display: "flex", justifyContent: "flex-end" }}>
-                  <Button variant="default" onClick={resetAll}>
+                  <Button className="btn-modal-cancel" radius="md" onClick={resetAll}>
                     Cancel
                   </Button>
                   <Button
                     type="submit"
+                    className="btn-modal-confirm"
+                    radius="md"
                     loading={forgotLoading}
-                    style={{ backgroundColor: "#2563EB" }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#1D4ED8")}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#2563EB")}
                   >
                     Send OTP
                   </Button>
@@ -598,13 +543,13 @@ export default function LoginPage() {
           {forgotStep === "otp" && (
             <>
               <Box style={{ textAlign: "center", marginBottom: 20 }}>
-                <MailIcon />
+                <IconMail size={48} color="#16A34A" stroke={1.5} style={{ display: "block", margin: "0 auto 12px" }} />
                 <Text fw={600} size="sm" mb={6}>
                   Check your email inbox
                 </Text>
                 <Text size="sm" c="dimmed">
                   We sent a 6-digit OTP code to{" "}
-                  <Text component="span" fw={600} c="blue.6">
+                  <Text component="span" fw={600} c="green.7">
                     {forgotEmail}
                   </Text>
                 </Text>
@@ -660,16 +605,15 @@ export default function LoginPage() {
                     {resendLoading ? "Sending..." : "Resend OTP"}
                   </Anchor>
                   <Group gap="sm">
-                    <Button variant="default" onClick={() => setForgotStep("email")}>
+                    <Button className="btn-modal-cancel" radius="md" onClick={() => setForgotStep("email")}>
                       Back
                     </Button>
                     <Button
                       type="submit"
+                      className="btn-modal-confirm"
+                      radius="md"
                       loading={otpLoading}
                       disabled={otpValue.length < 6}
-                      style={{ backgroundColor: "#2563EB" }}
-                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#1D4ED8")}
-                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#2563EB")}
                     >
                       Verify OTP
                     </Button>
@@ -698,19 +642,7 @@ export default function LoginPage() {
                       margin: "0 auto 20px",
                     }}
                   >
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width={36}
-                      height={36}
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="#16A34A"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M20 6 9 17l-5-5" />
-                    </svg>
+                    <IconCheck size={36} color="#16A34A" stroke={2.5} />
                   </Box>
 
                   <Text fw={700} size="lg" c="#15803D" mb={8}>
@@ -724,9 +656,8 @@ export default function LoginPage() {
                     onClick={resetAll}
                     fullWidth
                     size="md"
-                    style={{ backgroundColor: "#16A34A", borderRadius: 8 }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#15803D")}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#16A34A")}
+                    className="btn-modal-confirm"
+                    radius="md"
                   >
                     Go to Login
                   </Button>
@@ -735,7 +666,7 @@ export default function LoginPage() {
                 <>
                   <Text size="sm" c="dimmed" mb={20}>
                     Create a new password for{" "}
-                    <Text component="span" fw={600} c="blue.6">
+                    <Text component="span" fw={600} c="green.7">
                       {forgotEmail}
                     </Text>
                   </Text>
@@ -776,7 +707,7 @@ export default function LoginPage() {
                               onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#F1F5F9")}
                               onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
                             >
-                              {newPasswordVisible ? <EyeOffIcon /> : <EyeIcon />}
+                              {newPasswordVisible ? <IconEyeOff size={16} /> : <IconEye size={16} />}
                             </button>
                             <CloseButton
                               aria-label="Clear new password"
@@ -817,7 +748,7 @@ export default function LoginPage() {
                               onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#F1F5F9")}
                               onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
                             >
-                              {confirmNewPasswordVisible ? <EyeOffIcon /> : <EyeIcon />}
+                              {confirmNewPasswordVisible ? <IconEyeOff size={16} /> : <IconEye size={16} />}
                             </button>
                             <CloseButton
                               aria-label="Clear confirm password"
@@ -830,15 +761,14 @@ export default function LoginPage() {
                     />
 
                     <Group style={{ display: "flex", justifyContent: "flex-end" }}>
-                      <Button variant="default" onClick={resetAll}>
+                      <Button className="btn-modal-cancel" radius="md" onClick={resetAll}>
                         Cancel
                       </Button>
                       <Button
                         type="submit"
+                        className="btn-modal-confirm"
+                        radius="md"
                         loading={resetLoading}
-                        style={{ backgroundColor: "#16A34A" }}
-                        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#15803D")}
-                        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#16A34A")}
                       >
                         Reset Password
                       </Button>

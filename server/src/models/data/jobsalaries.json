@@ -309,9 +309,9 @@
   },
   {
     "jobPostId": 49,
-    "salaryMin": 700,
-    "salaryMax": 1000,
-    "salaryType": "Monthly",
+    "salaryMin": 7000,
+    "salaryMax": 10000,
+    "salaryType": "Hourly",
     "currency": "YEN"
   },
   {

@@ -1,0 +1,96 @@
+/**
+ * JKT Recruit Design System Color Tokens
+ * Aligned with ui_design_system.txt rules:
+ * - 60% Dominant Canvas (#FFFFFF)
+ * - 20% Secondary Surface (#F8FAFC)
+ * - 15% Brand & Accent (#16A34A)
+ * - 5% Micro-Accents (#FDE047)
+ * - <1% Transient Utility (#EF4444, #EAB308)
+ */
+
+export const COLORS = {
+  // 60% Dominant Surface
+  SURFACE_WHITE: "#FFFFFF",
+  SURFACE_GLASS: "rgba(255, 255, 255, 0.85)",
+
+  // 20% Secondary Canvas & Neutrals
+  CANVAS_PAGE: "#F8FAFC",
+  SUB_PANEL: "#F1F5F9",
+  BORDER_LIGHT: "#E2E8F0",
+  BORDER_CARD: "#CBD5E1",
+  BORDER_FROST: "rgba(255, 255, 255, 0.4)",
+
+  // 15% Primary Brand (Emerald Green)
+  PRIMARY_BASE: "#16A34A",
+  PRIMARY_HOVER: "#15803D",
+  PRIMARY_DARK: "#2B8A3E",
+  PRIMARY_LIGHT: "#40C057",
+  PRIMARY_LIGHT_BG: "#DCFCE7",
+
+  // 5% Highlight & Micro-Accents (Sunflower Yellow)
+  ACCENT_BASE: "#FDE047",
+  ACCENT_TEXT: "#854D0E",
+  ACCENT_SOFT: "#FEF9C3",
+  ACCENT_WARM_BG: "#FEFCE8",
+  ACCENT_BORDER: "#EAB308",
+
+  // Transient Status (<1%)
+  DANGER_BASE: "#c92a2a",
+  DANGER_DEEP: "rgba(194, 34, 34, 1)",
+  DANGER_BG: "#FEF2F2",
+  DANGER_BORDER: "#FCA5A5",
+  DANGER_TEXT: "#7F1D1D",
+
+  WARNING_AMBER: "#EAB308",
+  WARNING_DEEP: "#C2410C",
+  WARNING_BG: "#FEFCE8",
+  WARNING_BORDER: "#FDE047",
+  WARNING_TEXT: "#854D0E",
+
+  // Typography
+  HEADING_PRIMARY: "#1E293B",
+  HEADING_SECONDARY: "#334155",
+  TEXT_BODY: "#475569",
+  TEXT_DIMMED: "#64748B",
+  TEXT_MUTED: "#94A3B8",
+  TEXT_FOOTER: "#9CA3AF",
+
+  // Simple Filter Buttons & Badges (Refined Clean Pattern)
+  FILTER_BTN_ACTIVE_BG: "#16A34A",
+  FILTER_BTN_ACTIVE_TEXT: "#FFFFFF",
+  FILTER_BTN_DEFAULT_BG: "#FFFFFF",
+  FILTER_BTN_DEFAULT_BORDER: "#E2E8F0",
+  FILTER_BTN_DEFAULT_TEXT: "#334155",
+  FILTER_BTN_DEFAULT_ICON: "#64748B",
+  FILTER_BTN_DEFAULT_HOVER_BG: "#F8FAFC",
+
+  BADGE_SIMPLE_BG: "#F1F5F9",
+  BADGE_SIMPLE_BORDER: "#E2E8F0",
+  BADGE_SIMPLE_TEXT: "#334155",
+
+  // Modal Action Buttons (Admin Dashboard Standard Pattern)
+  MODAL_CONFIRM_BG: "#16A34A",
+  MODAL_CONFIRM_TEXT: "#FFFFFF",
+  MODAL_CONFIRM_HOVER: "#15803D",
+
+  MODAL_CANCEL_BG: "#FFFFFF",
+  MODAL_CANCEL_BORDER: "#E2E8F0",
+  MODAL_CANCEL_TEXT: "#475569",
+  MODAL_CANCEL_HOVER_BG: "#F1F5F9",
+  MODAL_CANCEL_HOVER_TEXT: "#1E293B",
+
+  // Modal Cross (Close) Icon
+  MODAL_CROSS_ICON_COLOR: "#C92A2A",
+  MODAL_CROSS_ICON_HOVER_BG: "#FFC9C9",
+
+  // Primary Green Outline Buttons (White Background)
+  BTN_OUTLINE_GREEN_BG: "#FFFFFF",
+  BTN_OUTLINE_GREEN_BORDER: "#16A34A",
+  BTN_OUTLINE_GREEN_TEXT: "#16A34A",
+  BTN_OUTLINE_GREEN_HOVER_BG: "#F0FDF4",
+  BTN_OUTLINE_GREEN_HOVER_BORDER: "#15803D",
+  BTN_OUTLINE_GREEN_HOVER_TEXT: "#15803D",
+} as const;
+
+export default COLORS;
+

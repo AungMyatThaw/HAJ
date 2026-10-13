@@ -346,7 +346,7 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
                     alt={companyName}
                     radius="md"
                     size="lg"
-                    color="blue"
+                    color="green"
                   >
                     {companyName.slice(0, 2).toUpperCase()}
                   </Avatar>

@@ -30,8 +30,9 @@ import ClientSiteHeader from "../components/ClientSiteHeader";
 import ClientSiteFooter from "../components/ClientSiteFooter";
 import "./Jobs.css";
 // Added icons for location, salary & phone number from @tabler/icons-react
-import { IconMapPin, IconCash, IconCalendar, IconFilter, IconX, IconBuilding, IconSearch, IconChevronDown, IconCheck, IconWorld } from "@tabler/icons-react";
+import { IconMapPin, IconCash, IconCalendar, IconFilter, IconX, IconBuilding, IconSearch, IconChevronDown, IconCheck, IconWorld, IconAlignJustified } from "@tabler/icons-react";
 const PAGE_SIZE = 9;
+
 
 type SearchScope = "all" | "titles" | "categories" | "skills";
 
@@ -553,12 +554,22 @@ function Jobs() {
             backgroundSize: "cover",
             backgroundPosition: "center",
           }}
-          py={44}
+          py={32}
           mb={32}
         >
           <Container size="sm">
             <Stack align="center" gap="lg">
-              <Badge color="green.4" variant="filled" size="xl" radius="sm" fz="md">
+              <Badge
+                className="badge-hero-green"
+                size="xl"
+                radius="sm"
+                fz="md"
+                style={{
+                  backgroundColor: "#16A34A",
+                  color: "#FFFFFF",
+                  fontWeight: 700,
+                }}
+              >
                 To work your dream jobs
               </Badge>
               
@@ -569,7 +580,7 @@ function Jobs() {
                 Browse through thousands of high-quality job openings from top-tier companies, updated every hour.
               </Text>
 
-              <Card shadow="xl" radius="lg" p="sm" w="100%" maw={700} withBorder mt="md">
+              <Card shadow="xl" radius="lg" px="sm" py={6} w="100%" maw={700} withBorder mt="md">
                 <Group wrap="nowrap" gap="xs">
                   <Autocomplete
                     placeholder={scopePlaceholders[searchScope]}
@@ -586,7 +597,7 @@ function Jobs() {
                     data={autocompleteData}
                     limit={10}
                     maxDropdownHeight={280}
-                    leftSection={<IconSearch size={18} color="var(--mantine-color-gray-5)" />}
+                    leftSection={<IconSearch size={18} style={{ color: "#16A34A" }} />}
                     rightSection={
                       search ? (
                         <ActionIcon
@@ -608,16 +619,10 @@ function Jobs() {
                     <Menu.Target>
                       <Button
                         variant="subtle"
-                        color="dark"
                         size="sm"
                         px="xs"
-                        rightSection={<IconChevronDown size={14} style={{ color: "#64748b" }} />}
-                        style={{
-                          fontWeight: 600,
-                          color: "#334155",
-                          fontSize: "0.85rem",
-                          whiteSpace: "nowrap",
-                        }}
+                        className="search-scope-btn"
+                        rightSection={<IconChevronDown size={14} className="search-scope-chevron" />}
                       >
                         {scopeLabels[searchScope]}
                       </Button>
@@ -663,15 +668,19 @@ function Jobs() {
                   </Menu>
                   <Divider orientation="vertical" />
                   <ActionIcon
-                    color="green"
+                    className="btn-search-action"
                     radius="md"
                     size={36}
                     variant="filled"
                     onClick={() => setPage(1)}
                     title="Search"
                     aria-label="Search"
+                    style={{
+                      backgroundColor: "#16A34A",
+                      color: "#FFFFFF",
+                    }}
                   >
-                    <IconSearch size={18} />
+                    <IconSearch size={18} style={{ color: "#FFFFFF" }} />
                   </ActionIcon>
                 </Group>
               </Card>
@@ -713,9 +722,9 @@ function Jobs() {
               >
                 <Popover.Target>
                   <Button
-                    variant={activeGroup ? "filled" : "light"}
-                    color="green"
-                    leftSection={<IconFilter size={16} />}
+                    variant={activeGroup ? "filled" : "default"}
+                    className={activeGroup ? "btn-filter-active" : "btn-filter-default"}
+                    leftSection={<IconAlignJustified size={16} />}
                     onClick={() => {
                       if (filterCloseTimeoutRef.current) {
                         clearTimeout(filterCloseTimeoutRef.current);
@@ -804,8 +813,8 @@ function Jobs() {
               >
                 <Popover.Target>
                   <Button
-                    variant={activeCompany ? "filled" : "light"}
-                    color="blue"
+                    variant={activeCompany ? "filled" : "default"}
+                    className={activeCompany ? "btn-filter-active" : "btn-filter-default"}
                     leftSection={<IconBuilding size={16} />}
                     onClick={() => {
                       if (companyCloseTimeoutRef.current) {
@@ -843,7 +852,7 @@ function Jobs() {
                     <ScrollArea.Autosize mah={260} type="auto">
                       <Stack gap={0}>
                         {filteredCompanyOptions.length === 0 && (
-                          <Text size="sm" c="dimmed" px="xs" py={6}>
+                           <Text size="sm" c="dimmed" px="xs" py={6}>
                             No companies found.
                           </Text>
                         )}
@@ -858,11 +867,11 @@ function Jobs() {
                               fontWeight: 500,
                               backgroundColor:
                                 activeCompany === company
-                                  ? "var(--mantine-color-blue-0)"
+                                  ? "var(--mantine-color-green-0)"
                                   : "transparent",
                               color:
                                 activeCompany === company
-                                  ? "var(--mantine-color-blue-8)"
+                                  ? "var(--mantine-color-green-8)"
                                   : "#334155",
                             }}
                           >
@@ -891,8 +900,8 @@ function Jobs() {
               >
                 <Popover.Target>
                   <Button
-                    variant={activeCountry ? "filled" : "light"}
-                    color="violet"
+                    variant={activeCountry ? "filled" : "default"}
+                    className={activeCountry ? "btn-filter-active" : "btn-filter-default"}
                     leftSection={<IconWorld size={16} />}
                     onClick={() => {
                       if (countryCloseTimeoutRef.current) {
@@ -945,11 +954,11 @@ function Jobs() {
                               fontWeight: 500,
                               backgroundColor:
                                 activeCountry === country.code
-                                  ? "var(--mantine-color-violet-0)"
+                                  ? "var(--mantine-color-green-0)"
                                   : "transparent",
                               color:
                                 activeCountry === country.code
-                                  ? "var(--mantine-color-violet-8)"
+                                  ? "var(--mantine-color-green-8)"
                                   : "#334155",
                             }}
                           >
@@ -969,13 +978,13 @@ function Jobs() {
             <Group gap="xs" mb="lg">
               {search.trim() && (
                 <Badge
-                  color="green"
-                  variant="light"
+                  className="badge-simple"
+                  variant="outline"
                   leftSection={<IconSearch size={12} />}
                   rightSection={
                     <ActionIcon
                       size="xs"
-                      color="green"
+                      color="gray"
                       radius="xl"
                       variant="transparent"
                       onClick={() => {
@@ -992,12 +1001,12 @@ function Jobs() {
               )}
               {!search.trim() && searchScope !== "all" && (
                 <Badge
-                  color="green"
-                  variant="light"
+                  className="badge-simple"
+                  variant="outline"
                   rightSection={
                     <ActionIcon
                       size="xs"
-                      color="green"
+                      color="gray"
                       radius="xl"
                       variant="transparent"
                       onClick={() => {
@@ -1014,14 +1023,14 @@ function Jobs() {
               )}
               {activeGroup && (
                 <Badge
-                  color="green"
-                  variant="light"
+                  className="badge-simple"
+                  variant="outline"
                   h={30}
                   style={{ textTransform: "none" }}
                   rightSection={
                     <ActionIcon
                       size="xs"
-                      color="green"
+                      color="gray"
                       radius="xl"
                       variant="transparent"
                       onClick={clearGroupFilter}
@@ -1035,15 +1044,15 @@ function Jobs() {
               )}
               {activeCompany && (
                 <Badge
-                  color="blue"
-                  variant="light"
+                  className="badge-simple"
+                  variant="outline"
                   leftSection={<IconBuilding size={12} />}
                   h={30}
                   style={{ textTransform: "none" }}
                   rightSection={
                     <ActionIcon
                       size="xs"
-                      color="blue"
+                      color="gray"
                       radius="xl"
                       variant="transparent"
                       onClick={clearCompanyFilter}
@@ -1057,15 +1066,15 @@ function Jobs() {
               )}
               {activeCountry && (
                 <Badge
-                  color="violet"
-                  variant="light"
+                  className="badge-simple"
+                  variant="outline"
                   leftSection={<IconWorld size={12} />}
                   h={30}
                   style={{ textTransform: "none" }}
                   rightSection={
                     <ActionIcon
                       size="xs"
-                      color="violet"
+                      color="gray"
                       radius="xl"
                       variant="transparent"
                       onClick={clearCountryFilter}
@@ -1148,7 +1157,7 @@ function Jobs() {
                           src={job.logo || undefined}
                           name={job.company || undefined}
                           color="initials"
-                          allowedInitialsColors={["blue"]}
+                          allowedInitialsColors={["green"]}
                           alt={job.company || "Company Logo"}
                           radius="md"
                           size="lg"
@@ -1159,10 +1168,19 @@ function Jobs() {
 
                       <Group mb="md">
                         <Badge
-                          color={typeColors[job.type ?? ""] ?? "gray"}
-                          variant="light"
+                          variant="outline"
+                          className="badge-simple"
                           radius="sm"
-                          style={{ textTransform: "none" }}
+                          style={{
+                            backgroundColor: "#F1F5F9",
+                            color: "#334155",
+                            borderColor: "#E2E8F0",
+                            textTransform: "none",
+                            fontWeight: 500,
+                            fontSize: "0.8125rem",
+                            height: 26,
+                            padding: "0 10px",
+                          }}
                         >
                           {job.type
                             ? job.type.charAt(0).toUpperCase() + job.type.slice(1).toLowerCase()
@@ -1177,10 +1195,11 @@ function Jobs() {
                           <IconMapPin size={16} color="var(--mantine-color-dimmed)" style={{ flexShrink: 0 }} />
                           <Text
                             size="sm"
-                            className="text-body"
+                            c="#000000"
                             truncate="end"
                             title={cleanLocation(job.location || undefined)}
                             style={{
+                              color: "#000000",
                               overflow: "hidden",
                               textOverflow: "ellipsis",
                               whiteSpace: "nowrap",
@@ -1196,10 +1215,11 @@ function Jobs() {
                           <IconWorld size={16} color="var(--mantine-color-dimmed)" style={{ flexShrink: 0 }} />
                           <Text
                             size="sm"
-                            className="text-body"
+                            c="#000000"
                             truncate="end"
                             title={job.countryName || undefined}
                             style={{
+                              color: "#000000",
                               flex: 1,
                               minWidth: 0,
                             }}
@@ -1245,7 +1265,7 @@ function Jobs() {
 
                     <Button
                       fullWidth
-                      className="btn-primary"
+                      className="btn-secondary"
                       mt="auto"
                       onClick={(e) => {
                         e.stopPropagation();

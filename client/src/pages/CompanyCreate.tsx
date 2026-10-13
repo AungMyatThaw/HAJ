@@ -596,7 +596,7 @@ export default function CompanyCreate() {
                           <Button
                             size="compact-xs"
                             variant="subtle"
-                            color="blue"
+                            color="green"
                             loading={resolvingIndex === i}
                             onClick={() => handleResolveAddress(i)}
                           >

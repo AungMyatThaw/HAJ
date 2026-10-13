@@ -10,10 +10,12 @@
   --color-primary-light: #40C057;
   --color-primary-light-bg: #DCFCE7;
 
-  /* Secondary Accent Colors */
-  --color-secondary-base: #2563EB;
-  --color-secondary-light: #3B82F6;
-  --color-secondary-dark: #1c4db7;
+  /* 5% Highlight & Micro-Accents (Sunflower Yellow) */
+  --color-accent-base: #FDE047;
+  --color-accent-text: #854D0E;
+  --color-accent-soft: #FEF9C3;
+  --color-accent-warm-bg: #FEFCE8;
+  --color-accent-border: #EAB308;
 
   /* Neutral Backgrounds & Surfaces */
   --color-bg-page: #F8FAFC;
@@ -58,15 +60,41 @@
 }
 
 /* Typography Utility Classes (Pure .text- classes) */
-.text-h1 { font-size: var(--font-size-h1) !important; }
-.text-h2 { font-size: var(--font-size-h2) !important; }
-.text-h3 { font-size: var(--font-size-h3) !important; }
-.text-h4 { font-size: var(--font-size-h4) !important; }
-.text-h5 { font-size: var(--font-size-h5) !important; }
-.text-h6 { font-size: var(--font-size-h6) !important; }
-.text-p  { font-size: var(--font-size-p) !important; }
-.text-sm { font-size: var(--font-size-small) !important; }
-.text-xs { font-size: var(--font-size-xs) !important; }
+.text-h1 {
+  font-size: var(--font-size-h1) !important;
+}
+
+.text-h2 {
+  font-size: var(--font-size-h2) !important;
+}
+
+.text-h3 {
+  font-size: var(--font-size-h3) !important;
+}
+
+.text-h4 {
+  font-size: var(--font-size-h4) !important;
+}
+
+.text-h5 {
+  font-size: var(--font-size-h5) !important;
+}
+
+.text-h6 {
+  font-size: var(--font-size-h6) !important;
+}
+
+.text-p {
+  font-size: var(--font-size-p) !important;
+}
+
+.text-sm {
+  font-size: var(--font-size-small) !important;
+}
+
+.text-xs {
+  font-size: var(--font-size-xs) !important;
+}
 
 /* --- UI Design System Component Utility Classes --- */
 
@@ -86,18 +114,221 @@
 }
 
 .btn-secondary {
-  background-color: var(--color-secondary-base);
-  color: var(--color-text-contrast-light);
-  border: none;
+  background-color: transparent;
+  color: var(--color-primary-base);
+  border: 1px solid var(--color-primary-base);
   border-radius: var(--radius-md);
   padding: 10px 20px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: all 0.2s ease;
 }
 
 .btn-secondary:hover {
-  background-color: var(--color-secondary-dark);
+  background-color: var(--color-primary-base);
+  color: var(--color-text-contrast-light);
+}
+
+/* Simple Filter Buttons Pattern */
+.btn-filter-active {
+  background-color: #16A34A !important;
+  color: #FFFFFF !important;
+  border: 1px solid #16A34A !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-filter-active:hover {
+  background-color: #15803D !important;
+  border-color: #15803D !important;
+}
+
+.btn-filter-default {
+  background-color: #FFFFFF !important;
+  color: #334155 !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-filter-default:hover {
+  background-color: #F8FAFC !important;
+  border-color: #CBD5E1 !important;
+  color: #1E293B !important;
+}
+
+.btn-filter-default:disabled,
+.btn-filter-default[data-disabled="true"] {
+  background-color: #FFFFFF !important;
+  border-color: #E2E8F0 !important;
+  color: #94A3B8 !important;
+  cursor: not-allowed !important;
+  opacity: 0.6 !important;
+}
+
+/* Simple Badge Pattern */
+.badge-simple {
+  background-color: #F1F5F9 !important;
+  color: #334155 !important;
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 6px !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+}
+
+/* Modal Dialog Action Buttons (Admin Dashboard Standard Pattern) */
+.btn-modal-confirm {
+  background-color: #16A34A !important;
+  color: #FFFFFF !important;
+  border: 1px solid #16A34A !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-modal-confirm:hover:not(:disabled) {
+  background-color: #15803D !important;
+  border-color: #15803D !important;
+  color: #FFFFFF !important;
+}
+
+.btn-modal-confirm:disabled,
+.btn-modal-confirm[data-disabled="true"] {
+  background-color: #94A3B8 !important;
+  border-color: #94A3B8 !important;
+  color: #FFFFFF !important;
+  cursor: not-allowed !important;
+  opacity: 0.7 !important;
+}
+
+.btn-modal-cancel {
+  background-color: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #475569 !important;
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-modal-cancel:hover:not(:disabled) {
+  background-color: #F1F5F9 !important;
+  border-color: #CBD5E1 !important;
+  color: #1E293B !important;
+}
+
+/* Global fallback for Mantine default buttons inside Modals */
+.mantine-Modal-content .mantine-Button-root[data-variant="default"]:not(.btn-filter-default) {
+  background-color: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #475569 !important;
+  border-radius: 8px !important;
+  font-weight: 500 !important;
+  transition: all 0.2s ease !important;
+}
+
+.mantine-Modal-content .mantine-Button-root[data-variant="default"]:not(.btn-filter-default):hover {
+  background-color: #F1F5F9 !important;
+  border-color: #CBD5E1 !important;
+  color: #1E293B !important;
+}
+
+/* All Main Modal Cross (Close) Icons */
+.mantine-Modal-close,
+.mantine-Modal-header .mantine-Modal-close,
+.mantine-Modal-header .mantine-CloseButton-root,
+.mantine-Modal-content .mantine-CloseButton-root {
+  --cb-icon-color: #c92a2a !important;
+  color: #c92a2a !important;
+  transition: all 0.2s ease !important;
+}
+
+.mantine-Modal-close svg,
+.mantine-Modal-header .mantine-Modal-close svg,
+.mantine-Modal-header .mantine-CloseButton-root svg,
+.mantine-Modal-content .mantine-CloseButton-root svg {
+  color: #c92a2a !important;
+  stroke: none !important;
+}
+
+.mantine-Modal-close:hover,
+.mantine-Modal-header .mantine-Modal-close:hover,
+.mantine-Modal-header .mantine-CloseButton-root:hover,
+.mantine-Modal-content .mantine-CloseButton-root:hover {
+  --cb-hover: #ffc9c9 !important;
+  background-color: #ffc9c9 !important;
+  color: #c92a2a !important;
+}
+
+.mantine-Modal-close:hover svg,
+.mantine-Modal-header .mantine-Modal-close:hover svg,
+.mantine-Modal-header .mantine-CloseButton-root:hover svg,
+.mantine-Modal-content .mantine-CloseButton-root:hover svg {
+  color: #c92a2a !important;
+  stroke: none !important;
+}
+
+/* Primary Green Outline Button (White Background) */
+.btn-outline-green,
+.mantine-Button-root.btn-outline-green,
+button.btn-outline-green {
+  --button-bg: #FFFFFF !important;
+  --button-color: #16A34A !important;
+  --button-bd: 1px solid #16A34A !important;
+  --button-hover: #F0FDF4 !important;
+  --button-hover-color: #15803D !important;
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  border: 1px solid #16A34A !important;
+  color: #16A34A !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-outline-green:hover:not(:disabled),
+.mantine-Button-root.btn-outline-green:hover:not(:disabled),
+button.btn-outline-green:hover:not(:disabled) {
+  background-color: #F0FDF4 !important;
+  background: #F0FDF4 !important;
+  border-color: #15803D !important;
+  color: #15803D !important;
+}
+
+.btn-outline-green:focus,
+.btn-outline-green:focus-visible,
+.mantine-Button-root.btn-outline-green:focus,
+.mantine-Button-root.btn-outline-green:focus-visible {
+  border-color: #16A34A !important;
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25) !important;
+}
+
+.btn-outline-green .mantine-Button-label,
+.btn-outline-green .mantine-Button-section,
+.btn-outline-green svg {
+  color: #16A34A !important;
+}
+
+.btn-outline-green:hover:not(:disabled) .mantine-Button-label,
+.btn-outline-green:hover:not(:disabled) .mantine-Button-section,
+.btn-outline-green:hover:not(:disabled) svg {
+  color: #15803D !important;
+}
+
+.btn-outline-green:disabled,
+.btn-outline-green[data-disabled="true"] {
+  background-color: #FFFFFF !important;
+  border-color: #CBD5E1 !important;
+  color: #94A3B8 !important;
+  cursor: not-allowed !important;
+  opacity: 0.6 !important;
 }
 
 .btn-danger {
@@ -697,7 +928,8 @@ table tr:hover {
   transition: all 150ms ease !important;
 }
 
-html, body {
+html,
+body {
   background-color: #f8fafc !important;
   min-height: 100vh;
 }
@@ -780,4 +1012,106 @@ html, body {
   box-shadow: inset -1px 1px 0 0 #16A34A, inset 0 -1px 0 0 #16A34A;
 }
 
+/* ==========================================================================
+   INPUT FOCUS SYSTEM (Primary Green border except error appearance)
+   ========================================================================== */
+input:not([data-error]):not([aria-invalid="true"]):focus,
+input:not([data-error]):not([aria-invalid="true"]):focus-visible,
+textarea:not([data-error]):not([aria-invalid="true"]):focus,
+textarea:not([data-error]):not([aria-invalid="true"]):focus-visible,
+select:not([data-error]):not([aria-invalid="true"]):focus,
+select:not([data-error]):not([aria-invalid="true"]):focus-visible,
+.mantine-Input-input:not([data-error]):not([aria-invalid="true"]):focus,
+.mantine-Input-input:not([data-error]):not([aria-invalid="true"]):focus-within,
+.mantine-Input-input:not([data-error]):not([aria-invalid="true"]):focus-visible {
+  border-color: #16A34A !important;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2) !important;
+  outline: none !important;
+}
 
+.mantine-TextInput-wrapper:not(:has([data-error])) .mantine-Input-input:focus,
+.mantine-TextInput-wrapper:not(:has([data-error])) .mantine-Input-input:focus-within,
+.mantine-PasswordInput-wrapper:not(:has([data-error])) .mantine-Input-input:focus,
+.mantine-PasswordInput-wrapper:not(:has([data-error])) .mantine-Input-input:focus-within,
+.mantine-Select-root:not([data-error]) .mantine-Input-input:focus,
+.mantine-Select-root:not([data-error]) .mantine-Input-input:focus-within {
+  border-color: #16A34A !important;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.2) !important;
+}
+
+/* ==========================================================================
+   TABLE HEADER & PAGINATION PRIMARY GREEN SYSTEM
+   ========================================================================== */
+.mantine-Table-thead,
+table thead {
+  background-color: #16A34A !important;
+}
+
+.mantine-Table-thead th,
+table thead th {
+  background-color: #16A34A !important;
+  color: #FFFFFF !important;
+}
+
+.mantine-Pagination-control[data-active="true"] {
+  background-color: #16A34A !important;
+  border-color: #16A34A !important;
+  color: #FFFFFF !important;
+}
+
+.mantine-Pagination-control:hover:not([data-disabled="true"]):not([data-active="true"]) {
+  background-color: #F0FDF4 !important;
+  border-color: #16A34A !important;
+  color: #16A34A !important;
+}
+
+.mantine-Pagination-control:focus,
+.mantine-Pagination-control:focus-visible {
+  border-color: #16A34A !important;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25) !important;
+  outline: none !important;
+}
+
+/* ==========================================================================
+   JOB POST MANAGEMENT & FILTER BAR CONTROLS FOCUS GREEN SYSTEM
+   ========================================================================== */
+.job-filter-bar input:focus,
+.job-filter-bar input:focus-visible,
+.job-filter-bar .mantine-Input-input:focus,
+.job-filter-bar .mantine-Input-input:focus-within,
+.job-filter-bar .mantine-Input-input:focus-visible,
+.job-filter-bar .mantine-Select-input:focus,
+.job-filter-bar .mantine-Select-input:focus-visible,
+.job-filter-bar [data-expanded="true"] .mantine-Select-input,
+.job-filter-bar [data-expanded="true"] input,
+.job-filter-bar button:focus,
+.job-filter-bar button:focus-visible,
+.job-filter-bar .mantine-ActionIcon-root:focus,
+.job-filter-bar .mantine-ActionIcon-root:focus-visible,
+.job-filter-control input:focus,
+.job-filter-control input:focus-visible,
+.job-filter-control:focus,
+.job-filter-control:focus-visible,
+.job-filter-control .mantine-Input-input:focus,
+.job-filter-control .mantine-Input-input:focus-within,
+.job-filter-reset-btn:focus,
+.job-filter-reset-btn:focus-visible {
+  border-color: #16A34A !important;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25) !important;
+  outline: none !important;
+}
+
+/* ==========================================================================
+   CHECKBOX PRIMARY GREEN SYSTEM
+   ========================================================================== */
+.mantine-Checkbox-input:checked,
+.mantine-Checkbox-input[data-checked="true"] {
+  background-color: #16A34A !important;
+  border-color: #16A34A !important;
+}
+
+.mantine-Checkbox-input:focus,
+.mantine-Checkbox-input:focus-visible {
+  border-color: #16A34A !important;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25) !important;
+}

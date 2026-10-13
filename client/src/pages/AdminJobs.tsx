@@ -26,7 +26,7 @@ import {
 } from "@mantine/core";
 import { useNavigate, useLocation } from "react-router-dom";
 import type { JobListItem } from "../types/job";
-import { IconMapPin, IconCash, IconFilter, IconX, IconSearch } from "@tabler/icons-react";
+import { IconMapPin, IconCash, IconFilter, IconX, IconSearch, IconAlignJustified } from "@tabler/icons-react";
 
 const PAGE_SIZE = 9;
 
@@ -241,9 +241,9 @@ function AdminJobs() {
               >
                 <Popover.Target>
                   <Button
-                    variant={activeGroup ? "filled" : "light"}
-                    color="green"
-                    leftSection={<IconFilter size={16} />}
+                    variant={activeGroup ? "filled" : "default"}
+                    className={activeGroup ? "btn-filter-active" : "btn-filter-default"}
+                    leftSection={<IconAlignJustified size={16} />}
                     rightSection={
                       activeGroup ? (
                         <Badge size="xs" circle color="white" c="green" variant="filled">
@@ -375,9 +375,19 @@ function AdminJobs() {
                   >
                   <Group justify="space-between" mb="xs">
                     <Badge
-                      color={typeColors[job.type ?? ""] ?? "gray"}
-                      variant="light"
+                      variant="outline"
+                      className="badge-simple"
                       radius="sm"
+                      style={{
+                        backgroundColor: "#F1F5F9",
+                        color: "#334155",
+                        borderColor: "#E2E8F0",
+                        textTransform: "none",
+                        fontWeight: 500,
+                        fontSize: "0.8125rem",
+                        height: 26,
+                        padding: "0 10px",
+                      }}
                     >
                       {job.type || "Not specified"}
                     </Badge>
@@ -386,7 +396,7 @@ function AdminJobs() {
                       alt={job.company ?? "Company"}
                       radius="md"
                       size="md"
-                      color="blue"
+                      color="green"
                     >
                       {(job.company ?? "??").slice(0, 2).toUpperCase()}
                     </Avatar>
@@ -434,7 +444,7 @@ function AdminJobs() {
                     <Button
                       fullWidth
                       variant="light"
-                      color="blue"
+                      color="green"
                       onClick={() => navigate(`/admin/jobs/${job.id}/edit`)}
                     >
                       Edit

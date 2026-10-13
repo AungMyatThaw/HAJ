@@ -19,12 +19,13 @@ import {
   Divider,
   UnstyledButton,
   Modal,
-  List
-
+  List,
 } from "@mantine/core";
 import { IconUpload, IconFileCheck, IconAlertCircle } from "@tabler/icons-react";
 import ClientSiteHeader from "../components/ClientSiteHeader";
 import TermsModal from '../components/TermsModal';
+import ClientSiteFooter from "../components/ClientSiteFooter";
+
 interface FormErrors {
   name?: string | null;
   email?: string | null;
@@ -157,7 +158,17 @@ function ApplyJob() {
                   Thanks, {name || "there"}! Your application has been sent to the employer.
                   You'll hear back if they'd like to move forward.
                 </Text>
-                <Button color="green" size="sm" mt="md" onClick={() => navigate("/")}>
+                <Button
+                  className="btn-modal-confirm"
+                  size="sm"
+                  mt="md"
+                  style={{
+                    backgroundColor: "#16A34A",
+                    color: "#FFFFFF",
+                    fontWeight: 600,
+                  }}
+                  onClick={() => navigate("/")}
+                >
                   Back to Jobs
                 </Button>
               </Stack>
@@ -301,6 +312,7 @@ function ApplyJob() {
 
                   <Checkbox
                     size="sm"
+                    color="#16A34A"
                     checked={termsAccepted}
                     onChange={(e) => {
                       const checked = e.currentTarget.checked;
@@ -312,6 +324,11 @@ function ApplyJob() {
                         if (errors.cv) setErrors({ ...errors, cv: null });
                       }
                     }}
+                    styles={{
+                      input: {
+                        cursor: "pointer",
+                      },
+                    }}
                     label={
                       <Text size="sm">
                         I have read and agree to the{" "}
@@ -319,6 +336,8 @@ function ApplyJob() {
                           component="button"
                           type="button"
                           size="sm"
+                          c="#16A34A"
+                          style={{ color: "#16A34A", fontWeight: 600 }}
                           onClick={(e) => {
                             e.preventDefault();
                             setTermsOpen(true);
@@ -351,12 +370,17 @@ function ApplyJob() {
 
                   <Button
                     type="submit"
-                    color="green"
+                    className="btn-modal-confirm"
                     size="sm"
                     fullWidth
                     mt="md"
                     loading={submitting}
                     disabled={!termsAccepted}
+                    style={{
+                      backgroundColor: !termsAccepted ? "#94A3B8" : "#16A34A",
+                      color: "#FFFFFF",
+                      fontWeight: 600,
+                    }}
                   >
                     Submit Application
                   </Button>
@@ -369,45 +393,7 @@ function ApplyJob() {
       </AppShell.Main>
 
       {/* Footer */}
-      <AppShell.Footer pos="static">
-        <Box bg="white" style={{ borderTop: "1px solid var(--mantine-color-gray-2)" }}>
-          <Container size="lg" py={60}>
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing={50}>
-              <Stack gap="md">
-                <Group>
-                  <Box
-                    component="span"
-                    style={{
-                      backgroundColor: "var(--mantine-color-green-filled)",
-                      color: "white",
-                      padding: "4px 8px",
-                      borderRadius: "4px",
-                      fontWeight: 800,
-                    }}
-                  >
-                    J
-                  </Box>
-                  <Text fw={800} size="lg">JobPortal</Text>
-                </Group>
-                <Text size="sm" c="dimmed" lh={1.6}>
-                  The world's leading job board for developers and creative professionals.
-                  Connecting talent with opportunity since 2024.
-                </Text>
-              </Stack>
-
-              <Stack gap="md" align="center">
-                <Text fw={700} size="lg">Support</Text>
-                <Stack gap="xs" align="center">
-                  <Anchor component="button" size="sm" c="dimmed">Help Center</Anchor>
-                  <Anchor component="button" size="sm" c="dimmed">Terms of Service</Anchor>
-                  <Anchor component="button" size="sm" c="dimmed">Privacy Policy</Anchor>
-                  <Text size="xs" c="dimmed" mt="md" ta="center">© 2026 JobPortal Inc. All rights reserved.</Text>
-                </Stack>
-              </Stack>
-            </SimpleGrid>
-          </Container>
-        </Box>
-      </AppShell.Footer>
+      <ClientSiteFooter />
     </AppShell>
   );
 }

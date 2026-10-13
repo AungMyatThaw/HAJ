@@ -455,11 +455,11 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
               <IconSearch size={16} color="#64748B" />
             </ActionIcon>
             <Button
+              variant="default"
+              className="btn-filter-default"
               radius="md"
               size="sm"
               style={{
-                backgroundColor: "#4F46E5",
-                color: "#FFFFFF",
                 flexShrink: 0,
                 fontWeight: 600,
               }}
@@ -489,7 +489,7 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
                       p="xs"
                       style={{
                         borderRadius: 8,
-                        border: "1.5px solid #6366F1",
+                        border: "1.5px solid #16A34A",
                         backgroundColor: "#F8FAFC",
                       }}
                     >
@@ -504,20 +504,22 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
                           autoFocus
                           styles={{
                             input: {
-                              borderColor: "#6366F1",
+                              borderColor: "#16A34A",
                               fontSize: "0.875rem",
                             },
                           }}
                         />
                         <Button
+                          className="btn-modal-confirm"
                           size="xs"
                           radius="md"
-                          style={{ backgroundColor: "#4F46E5", color: "#FFFFFF", fontWeight: 600 }}
+                          style={{ backgroundColor: "#16A34A", color: "#FFFFFF", fontWeight: 600 }}
                           onClick={handleSaveEditCategory}
                         >
                           Save
                         </Button>
                         <Button
+                          className="btn-modal-cancel"
                           size="xs"
                           radius="md"
                           variant="default"
@@ -543,8 +545,8 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
                     style={{
                       padding: "12px 14px",
                       borderRadius: 8,
-                      border: isSelected ? "1.5px solid #6366F1" : "1px solid #E2E8F0",
-                      backgroundColor: isSelected ? "#EEF2FF" : "#FFFFFF",
+                      border: isSelected ? "1.5px solid #16A34A" : "1px solid #E2E8F0",
+                      backgroundColor: isSelected ? "rgba(22, 163, 74, 0.08)" : "#FFFFFF",
                       cursor: "pointer",
                       transition: highlightedCategoryId === cat.id ? "none" : "all 0.15s ease",
                     }}
@@ -554,7 +556,7 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
                         <Text
                           fw={isSelected ? 700 : 500}
                           size="sm"
-                          c={isSelected ? "#312E81" : "#1E293B"}
+                          c={isSelected ? "#15803D" : "#1E293B"}
                           style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                         >
                           {toTitleCase(cat.name)}
@@ -579,40 +581,42 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
 
                       <Group gap={6} wrap="nowrap">
                         <ActionIcon
-                          variant="subtle"
-                          color="gray"
-                          size={28}
-                          radius="sm"
+                          className="btn-modal-cancel"
+                          size={32}
+                          radius="md"
                           onClick={(e) => {
                             e.stopPropagation();
                             startEditCategory(cat);
                           }}
                           title="Edit Category"
+                          aria-label="Edit Category"
                         >
-                          <IconPencil size={15} color="#94A3B8" />
+                          <IconPencil size={16} />
                         </ActionIcon>
                         <Tooltip
                           label={cat.inUse ? "Cannot delete: connected to existing job post(s)" : "Delete Category"}
                           withArrow
                           position="top"
                         >
-                          <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            size={28}
-                            radius="sm"
-                            disabled={cat.inUse}
-                            style={cat.inUse ? { opacity: 0.35, cursor: "not-allowed" } : undefined}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setCategoryToDelete(cat);
-                              setDeleteCatError(null);
-                              setDeleteCatModalOpen(true);
-                            }}
-                            title="Delete Category"
-                          >
-                            <IconTrash size={15} color="#94A3B8" />
-                          </ActionIcon>
+                          <Box component="span" style={{ display: "inline-flex" }}>
+                            <ActionIcon
+                              className="btn-modal-cancel"
+                              size={32}
+                              radius="md"
+                              disabled={cat.inUse}
+                              style={cat.inUse ? { opacity: 0.35, cursor: "not-allowed" } : undefined}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCategoryToDelete(cat);
+                                setDeleteCatError(null);
+                                setDeleteCatModalOpen(true);
+                              }}
+                              title="Delete Category"
+                              aria-label="Delete Category"
+                            >
+                              <IconTrash size={16} />
+                            </ActionIcon>
+                          </Box>
                         </Tooltip>
                       </Group>
                     </Group>
@@ -702,7 +706,7 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
             </Text>
             <Text size="sm" c="#64748B">
               Category :{" "}
-              <Text component="span" fw={700} c="#4F46E5">
+              <Text component="span" fw={700} c="#1E293B">
                 {selectedCategory ? toTitleCase(selectedCategory.name) : "None selected"}
               </Text>
             </Text>
@@ -761,14 +765,16 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
               <IconSearch size={16} color="#64748B" />
             </ActionIcon>
             <Button
+              variant="default"
+              className="btn-filter-default"
               radius="md"
               size="sm"
               disabled={!selectedCategory}
               style={{
-                backgroundColor: !selectedCategory ? "#94A3B8" : "#059669",
-                color: "#FFFFFF",
                 flexShrink: 0,
                 fontWeight: 600,
+                opacity: !selectedCategory ? 0.5 : 1,
+                cursor: !selectedCategory ? "not-allowed" : "pointer",
               }}
               onClick={handleAddSkill}
             >
@@ -809,7 +815,7 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
                       p="xs"
                       style={{
                         borderRadius: 8,
-                        border: "1.5px solid #6366F1",
+                        border: "1.5px solid #16A34A",
                         backgroundColor: "#F8FAFC",
                       }}
                     >
@@ -824,20 +830,22 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
                           autoFocus
                           styles={{
                             input: {
-                              borderColor: "#6366F1",
+                              borderColor: "#16A34A",
                               fontSize: "0.875rem",
                             },
                           }}
                         />
                         <Button
+                          className="btn-modal-confirm"
                           size="xs"
                           radius="md"
-                          style={{ backgroundColor: "#4F46E5", color: "#FFFFFF", fontWeight: 600 }}
+                          style={{ backgroundColor: "#16A34A", color: "#FFFFFF", fontWeight: 600 }}
                           onClick={handleSaveEditSkill}
                         >
                           Save
                         </Button>
                         <Button
+                          className="btn-modal-cancel"
                           size="xs"
                           radius="md"
                           variant="default"
@@ -894,36 +902,38 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
 
                       <Group gap={6} wrap="nowrap">
                         <ActionIcon
-                          variant="subtle"
-                          color="gray"
-                          size={28}
-                          radius="sm"
+                          className="btn-modal-cancel"
+                          size={32}
+                          radius="md"
                           onClick={() => startEditSkill(skill)}
                           title="Edit Skill"
+                          aria-label="Edit Skill"
                         >
-                          <IconPencil size={15} color="#94A3B8" />
+                          <IconPencil size={16} />
                         </ActionIcon>
                         <Tooltip
                           label={skill.inUse ? "Cannot delete: connected to existing job post(s)" : "Delete Skill"}
                           withArrow
                           position="top"
                         >
-                          <ActionIcon
-                            variant="subtle"
-                            color="gray"
-                            size={28}
-                            radius="sm"
-                            disabled={skill.inUse}
-                            style={skill.inUse ? { opacity: 0.35, cursor: "not-allowed" } : undefined}
-                            onClick={() => {
-                              setSkillToDelete(skill);
-                              setDeleteSkillError(null);
-                              setDeleteSkillModalOpen(true);
-                            }}
-                            title="Delete Skill"
-                          >
-                            <IconTrash size={15} color="#94A3B8" />
-                          </ActionIcon>
+                          <Box component="span" style={{ display: "inline-flex" }}>
+                            <ActionIcon
+                              className="btn-modal-cancel"
+                              size={32}
+                              radius="md"
+                              disabled={skill.inUse}
+                              style={skill.inUse ? { opacity: 0.35, cursor: "not-allowed" } : undefined}
+                              onClick={() => {
+                                setSkillToDelete(skill);
+                                setDeleteSkillError(null);
+                                setDeleteSkillModalOpen(true);
+                              }}
+                              title="Delete Skill"
+                              aria-label="Delete Skill"
+                            >
+                              <IconTrash size={16} />
+                            </ActionIcon>
+                          </Box>
                         </Tooltip>
                       </Group>
                     </Group>
@@ -1066,7 +1076,7 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
 
           <Group justify="flex-end" gap="sm" mt="xs">
             <Button
-              variant="default"
+              className="btn-modal-cancel"
               radius="md"
               onClick={() => setDeleteCatModalOpen(false)}
             >
@@ -1159,7 +1169,7 @@ export default function SkillCategoryManager({ companyId: propCompanyId }: Skill
 
           <Group justify="flex-end" gap="sm" mt="xs">
             <Button
-              variant="default"
+              className="btn-modal-cancel"
               radius="md"
               onClick={() => setDeleteSkillModalOpen(false)}
             >
