@@ -599,43 +599,43 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
 }
 
 // POST /login
-export async function loginAdmin(req: Request, res: Response): Promise<void | Response> {
-  try {
-    const { username, password } = req.body;
+// export async function loginAdmin(req: Request, res: Response): Promise<void | Response> {
+//   try {
+//     const { username, password } = req.body;
 
-    if (!username || !password) {
-      return res.status(400).json({ message: "Username (or email) and password are required." });
-    }
+//     if (!username || !password) {
+//       return res.status(400).json({ message: "Username (or email) and password are required." });
+//     }
 
-    const admins = await readAdmins();
-    const loginInput = String(username).trim().toLowerCase();
+//     const admins = await readAdmins();
+//     const loginInput = String(username).trim().toLowerCase();
 
-    // Match by username OR email
-    const admin = admins.find(
-      (a) =>
-        a.username?.toLowerCase().trim() === loginInput ||
-        a.email?.toLowerCase().trim() === loginInput
-    );
+//     // Match by username OR email
+//     const admin = admins.find(
+//       (a) =>
+//         a.username?.toLowerCase().trim() === loginInput ||
+//         a.email?.toLowerCase().trim() === loginInput
+//     );
 
-    if (!admin) {
-      return res.status(404).json({ message: "No account found with that username or email." });
-    }
+//     if (!admin) {
+//       return res.status(404).json({ message: "No account found with that username or email." });
+//     }
 
-    if (admin.passwordHash !== password) {
-      return res.status(401).json({ message: "Incorrect password." });
-    }
+//     if (admin.passwordHash !== password) {
+//       return res.status(401).json({ message: "Incorrect password." });
+//     }
 
-    // Return mock success authentication response
-    const { passwordHash, ...safeAdmin } = admin;
-    res.json({
-      success: true,
-      message: "Login successful.",
-      admin: safeAdmin,
-    });
-} catch (error) {
-  return handleError(res, error);
-}
-}
+//     // Return mock success authentication response
+//     const { passwordHash, ...safeAdmin } = admin;
+//     res.json({
+//       success: true,
+//       message: "Login successful.",
+//       admin: safeAdmin,
+//     });
+// } catch (error) {
+//   return handleError(res, error);
+// }
+// }
 
 // POST /request-registration
 // Validates email and dispatches approval request notification to system admin (from .env)
@@ -1285,6 +1285,71 @@ export async function deleteAdmin(req: Request, res: Response): Promise<void | R
     res.json({
       success: true,
       message: `Admin ${deletedAdmin.username} was successfully deleted.`,
+    });
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+//New plan subscription restriction for all chief & normal admins
+// ─────────────────────────────────────────────────────────────────────────────
+// 1) ADD these two imports at the top of authController.ts (next to the others):
+//
+   import { getPlanForCompany } from "../services/planService.js";
+   import { getPlanStatus, getBlockedMessage } from "../utils/planStatus.js";
+//
+// 2) REPLACE the whole existing `loginAdmin` function with this one.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// POST /login
+export async function loginAdmin(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { username, password } = req.body;
+
+    if (!username || !password) {
+      return res.status(400).json({ message: "Username (or email) and password are required." });
+    }
+
+    const admins = await readAdmins();
+    const loginInput = String(username).trim().toLowerCase();
+
+    // Match by username OR email
+    const admin = admins.find(
+      (a) =>
+        a.username?.toLowerCase().trim() === loginInput ||
+        a.email?.toLowerCase().trim() === loginInput
+    );
+
+    if (!admin) {
+      return res.status(404).json({ message: "No account found with that username or email." });
+    }
+
+    if (admin.passwordHash !== password) {
+      return res.status(401).json({ message: "Incorrect password." });
+    }
+
+    // Block login when the company's plan is inactive / expired / missing.
+    // Checked AFTER the password, so a stranger guessing passwords can't learn
+    // which companies are suspended.
+    // companyId 0 / null = registered but hasn't created a company yet -> allow,
+    // otherwise they could never finish setup.
+    if (admin.companyId) {
+      const plan = await getPlanForCompany(admin.companyId);
+      const status = getPlanStatus(plan);
+      if (status !== "Active") {
+        return res.status(403).json({
+          message: getBlockedMessage(status),
+          code: "COMPANY_INACTIVE",
+        });
+      }
+    }
+
+    // Return mock success authentication response
+    const { passwordHash, ...safeAdmin } = admin;
+    res.json({
+      success: true,
+      message: "Login successful.",
+      admin: safeAdmin,
     });
   } catch (error) {
     return handleError(res, error);

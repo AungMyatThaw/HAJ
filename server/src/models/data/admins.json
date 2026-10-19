@@ -107,8 +107,8 @@
   {
     "id": 11,
     "companyId": 3,
-    "name": "CMI-admin002",
-    "username": "CMI-admin002",
+    "name": "admin002",
+    "username": "admin002",
     "email": "cmi-admin002@company.com",
     "passwordHash": "12345678",
     "role": "admin",

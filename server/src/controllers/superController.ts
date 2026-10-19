@@ -1,0 +1,37 @@
+import type { Request, Response } from "express";
+import { handleError } from "../utils/errorResponse.js";
+import { listCompanyPlans, companyExists, getCompanyPlanRow } from "../services/superService.js";
+import { updatePlan, ServiceError } from "../services/planService.js";
+
+// GET /api/super/companies
+export async function getCompanyPlans(_req: Request, res: Response): Promise<void | Response> {
+  try {
+    res.json(await listCompanyPlans());
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+// PATCH /api/super/companies/:companyId/plan
+// body (all optional, any combination): { isActive, addDays, packageLvl }
+export async function updateCompanyPlan(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const companyId = parseInt(String(req.params.companyId), 10);
+    if (isNaN(companyId)) {
+      return res.status(400).json({ message: "Invalid company id." });
+    }
+    if (!(await companyExists(companyId))) {
+      return res.status(404).json({ message: "Company not found." });
+    }
+
+    const { isActive, addDays, packageLvl } = req.body;
+    await updatePlan(companyId, { isActive, addDays, packageLvl });
+
+    res.json(await getCompanyPlanRow(companyId));
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    return handleError(res, error);
+  }
+}

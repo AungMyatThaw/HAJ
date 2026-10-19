@@ -1,0 +1,9 @@
+[
+  {
+    "id": 1,
+    "userName": "JKT",
+    "email": "JKT@gmail.com",
+    "passwordHash": "dd7194bb1c5cdb78cad25b1acc4d9816:ecdc25987b7b0cc23e96009dc63d6ef5a55b25653fbdcd99aa97e7431db82670c211bac6656aa029a6ac09bb3165b8ce6e5f66dd6bd549d08b86c6451e35acc8",
+    "role": "super"
+  }
+]

@@ -1,0 +1,34 @@
+[
+  {
+    "id": 1,
+    "companyId": 1,
+    "startDate": "2026-08-11T08:24:00.375Z",
+    "endDate": "2026-12-11T08:24:00.375Z",
+    "packageLvl": "plan3",
+    "isActive": true
+  },
+  {
+    "id": 2,
+    "companyId": 2,
+    "startDate": "2026-10-16T09:31:28.738Z",
+    "endDate": "2026-11-15T09:31:28.738Z",
+    "packageLvl": "plan1",
+    "isActive": true
+  },
+  {
+    "id": 3,
+    "companyId": 28,
+    "startDate": "2026-10-19T02:56:47.742Z",
+    "endDate": "2027-04-13T02:56:47.742Z",
+    "packageLvl": "plan2",
+    "isActive": true
+  },
+  {
+    "id": 4,
+    "companyId": 15,
+    "startDate": "2026-10-19T04:19:25.670Z",
+    "endDate": "2027-04-13T04:19:25.670Z",
+    "packageLvl": "plan2",
+    "isActive": true
+  }
+]

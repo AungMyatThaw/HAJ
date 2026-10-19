@@ -1,0 +1,29 @@
+// Server-side types for the Super Admin dashboard.
+// (The client needs a copy of CompanyPlanRow / PlanStatus - keep them in sync.)
+
+// One row per company in planList.json.
+// Only these fields are stored. Status and remaining days are DERIVED
+// (see utils/planStatus.ts), so they can never go out of sync.
+export interface PlanRow {
+  id: number;
+  companyId: number;
+  startDate: string; // ISO string
+  endDate: string; // ISO string
+  packageLvl: string;
+  isActive: boolean; // manual switch (super admin suspends a company)
+}
+
+export type PlanStatus = "Active" | "Inactive" | "Expired" | "No plan";
+
+// Shape returned to the super dashboard (a join of company + chief admin + plan).
+export interface CompanyPlanRow {
+  companyId: number;
+  companyName: string;
+  chiefAdminEmail: string | null;
+  packageLvl: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  remainingDays: number | null;
+  status: PlanStatus;
+  isActive: boolean;
+}

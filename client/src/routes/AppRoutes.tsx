@@ -19,6 +19,7 @@ import CompanyProfile from "../pages/companyProfile";
 import CompanyCreate from "../pages/CompanyCreate";
 import ManageAdminsPage from "../pages/ManageAdminsPage";
 import AdvertisePage from "../pages/AdvertisePage";
+import SuperDashboard from "../pages/SuperDashboard";
 
 function AppRoutes() {
   return (
@@ -103,6 +104,10 @@ function AppRoutes() {
         <Route
           path="/admin/company-create"
           element={<CompanyCreate />}
+        />
+        <Route 
+          path="/super/dashboard"
+          element={<SuperDashboard/>} 
         />
       </Routes>
     </BrowserRouter>

@@ -1,3 +1,4 @@
+import type { PlanRow } from "../types/super.js";
 export interface JobPostRow {
   id: number;
   images: string[];
