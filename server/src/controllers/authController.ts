@@ -17,6 +17,8 @@ const otpsPath = path.resolve(__dirname, "../models/data/otps.json");
 const approvalRequestsPath = path.resolve(__dirname, "../models/data/approvalRequests.json");
 const registerSessionsPath = path.resolve(__dirname, "../models/data/registerSessions.json");
 const jobGroupsPath = path.resolve(__dirname, "../models/data/jobgroups.json");
+const systemAdminProfilePath = path.resolve(__dirname, "../models/data/systemAdminProfile.json");
+const chiefAdminClientListsPath = path.resolve(__dirname, "../models/data/chiefAdminClientLists.json");
 
 export interface CompanyData {
   id: number;
@@ -51,11 +53,58 @@ interface ApprovalRequestEntry {
   createdAt: number;
 }
 
+// ─── Chief Admin Client Lists ─────────────────────────────────────────────
+export interface ChiefAdminClient {
+  companyId: number | null;
+  adminEmail: string;
+  status: "active" | "pending" | "expired";
+  packageStartDate: string | null;
+  packageEndDate: string | null;
+  packageLevel: number; // 30, 60, 90 days
+}
+
+export async function readChiefAdminClients(): Promise<ChiefAdminClient[]> {
+  try {
+    const data = await fs.readFile(chiefAdminClientListsPath, "utf-8");
+    return JSON.parse(data);
+  } catch {
+    return [];
+  }
+}
+
+export async function writeChiefAdminClients(clients: ChiefAdminClient[]): Promise<void> {
+  await fs.writeFile(chiefAdminClientListsPath, JSON.stringify(clients, null, 2), "utf-8");
+}
+
+// ─── System Admin Profile ──────────────────────────────────────────────────
+export interface SystemAdminUser {
+  id?: number;
+  username: string;
+  password: string;
+  name?: string;
+  role?: string;
+}
+
+export async function readSystemAdminProfile(): Promise<SystemAdminUser[]> {
+  try {
+    const data = await fs.readFile(systemAdminProfilePath, "utf-8");
+    const parsed = JSON.parse(data);
+    return Array.isArray(parsed) ? parsed : [parsed];
+  } catch {
+    return [];
+  }
+}
+
+export async function writeSystemAdminProfile(profiles: SystemAdminUser[]): Promise<void> {
+  await fs.writeFile(systemAdminProfilePath, JSON.stringify(profiles, null, 2), "utf-8");
+}
+
 // ─── Registration Session (for cross-browser URL sharing) ───────────────────
 interface RegisterSessionEntry {
   sid: string;          // Unique session ID (used in URL ?sid=xxx)
   step: 1 | 2 | 3 | 4;
   email: string;
+  packageLevel?: number; // 30, 60, 90
   otpVerified: boolean;
   otpSuccessMsg: string | null;
   createdAt: number;    // Unix ms — sessions expire after 48h
@@ -80,7 +129,7 @@ async function writeRegisterSessions(sessions: RegisterSessionEntry[]): Promise<
 // POST /register-session  — create or update a session
 export async function saveRegisterSession(req: Request, res: Response): Promise<void | Response> {
   try {
-    const { sid, step, email, otpVerified, otpSuccessMsg } = req.body;
+    const { sid, step, email, otpVerified, otpSuccessMsg, packageLevel } = req.body;
     if (!email || !step) {
       return res.status(400).json({ message: "email and step are required." });
     }
@@ -101,11 +150,13 @@ export async function saveRegisterSession(req: Request, res: Response): Promise<
         const resolvedOtpVerified = !!otpVerified || existing.otpVerified;
         // otpSuccessMsg: keep existing if the new value is null/undefined
         const resolvedMsg = otpSuccessMsg ?? existing.otpSuccessMsg;
+        const resolvedPackage = packageLevel ? Number(packageLevel) : existing.packageLevel;
 
         sessions[idx] = {
           ...existing,
           step: resolvedStep,
           email: String(email).trim(),
+          packageLevel: resolvedPackage,
           otpVerified: resolvedOtpVerified,
           otpSuccessMsg: resolvedMsg,
         };
@@ -122,6 +173,7 @@ export async function saveRegisterSession(req: Request, res: Response): Promise<
         sid: sessionId,
         step,
         email: String(email).trim(),
+        packageLevel: packageLevel ? Number(packageLevel) : undefined,
         otpVerified: !!otpVerified,
         otpSuccessMsg: otpSuccessMsg ?? null,
         createdAt: Date.now(),
@@ -419,6 +471,43 @@ export async function createCompany(req: Request, res: Response): Promise<void |
       if (adminIdx !== -1) {
         admins[adminIdx].companyId = newId;
         await writeAdmins(admins);
+
+        // Update chiefAdminClientLists.json
+        try {
+          const adminEmail = (admins[adminIdx].email || "").trim().toLowerCase();
+          if (adminEmail) {
+            const clients = await readChiefAdminClients();
+            const clientIdx = clients.findIndex(
+              (c) => c.adminEmail && c.adminEmail.trim().toLowerCase() === adminEmail
+            );
+            const now = new Date();
+            const startDateStr = now.toISOString().split("T")[0];
+
+            if (clientIdx !== -1) {
+              const level = Number(clients[clientIdx].packageLevel) || 30;
+              const endDate = new Date(now.getTime() + level * 24 * 60 * 60 * 1000);
+              clients[clientIdx].companyId = newId;
+              clients[clientIdx].status = "active";
+              clients[clientIdx].packageStartDate = startDateStr;
+              clients[clientIdx].packageEndDate = endDate.toISOString().split("T")[0];
+            } else {
+              const level = 30;
+              const endDate = new Date(now.getTime() + level * 24 * 60 * 60 * 1000);
+              clients.push({
+                companyId: newId,
+                adminEmail: admins[adminIdx].email,
+                status: "active",
+                packageStartDate: startDateStr,
+                packageEndDate: endDate.toISOString().split("T")[0],
+                packageLevel: level,
+              });
+            }
+            await writeChiefAdminClients(clients);
+            console.log(`✅ [chiefAdminClientLists] Activated client package for ${adminEmail}: companyId=${newId}, startDate=${startDateStr}`);
+          }
+        } catch (clientErr) {
+          console.error("Failed to update chiefAdminClientLists.json:", clientErr);
+        }
       }
     }
 
@@ -571,6 +660,7 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       username,
       email,
       passwordHash: password, // plain text mock password
+      role: "chief",
     };
 
     admins.push(newAdmin);
@@ -1291,66 +1381,152 @@ export async function deleteAdmin(req: Request, res: Response): Promise<void | R
   }
 }
 
-//New plan subscription restriction for all chief & normal admins
-// ─────────────────────────────────────────────────────────────────────────────
-// 1) ADD these two imports at the top of authController.ts (next to the others):
-//
-   import { getPlanForCompany } from "../services/planService.js";
-   import { getPlanStatus, getBlockedMessage } from "../utils/planStatus.js";
-//
-// 2) REPLACE the whole existing `loginAdmin` function with this one.
-// ─────────────────────────────────────────────────────────────────────────────
+// ─── System Admin Auth & Chief Admin Package Operations ───────────────────────
 
-// POST /login
-export async function loginAdmin(req: Request, res: Response): Promise<void | Response> {
+// POST /system-admin/login
+export async function systemAdminLogin(req: Request, res: Response): Promise<void | Response> {
   try {
     const { username, password } = req.body;
-
     if (!username || !password) {
-      return res.status(400).json({ message: "Username (or email) and password are required." });
+      return res.status(400).json({ message: "Username and password are required." });
     }
 
-    const admins = await readAdmins();
-    const loginInput = String(username).trim().toLowerCase();
+    const profiles = await readSystemAdminProfile();
+    const cleanUser = String(username).trim().toLowerCase();
 
-    // Match by username OR email
-    const admin = admins.find(
-      (a) =>
-        a.username?.toLowerCase().trim() === loginInput ||
-        a.email?.toLowerCase().trim() === loginInput
+    const match = profiles.find(
+      (p) =>
+        p.username?.toLowerCase().trim() === cleanUser &&
+        p.password === String(password)
     );
 
-    if (!admin) {
-      return res.status(404).json({ message: "No account found with that username or email." });
+    if (!match) {
+      return res.status(401).json({ message: "Invalid system admin username or password." });
     }
 
-    if (admin.passwordHash !== password) {
-      return res.status(401).json({ message: "Incorrect password." });
-    }
-
-    // Block login when the company's plan is inactive / expired / missing.
-    // Checked AFTER the password, so a stranger guessing passwords can't learn
-    // which companies are suspended.
-    // companyId 0 / null = registered but hasn't created a company yet -> allow,
-    // otherwise they could never finish setup.
-    if (admin.companyId) {
-      const plan = await getPlanForCompany(admin.companyId);
-      const status = getPlanStatus(plan);
-      if (status !== "Active") {
-        return res.status(403).json({
-          message: getBlockedMessage(status),
-          code: "COMPANY_INACTIVE",
-        });
-      }
-    }
-
-    // Return mock success authentication response
-    const { passwordHash, ...safeAdmin } = admin;
     res.json({
       success: true,
-      message: "Login successful.",
-      admin: safeAdmin,
+      message: "System Admin login successful.",
+      systemAdmin: {
+        username: match.username,
+        name: match.name || "System Administrator",
+        role: "system_admin",
+      },
     });
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
+
+// POST /system-admin/create-chief-registration
+export async function createChiefRegistration(req: Request, res: Response): Promise<void | Response> {
+  try {
+    const { email, packageLevel } = req.body;
+
+    if (!email || !String(email).trim()) {
+      return res.status(400).json({ message: "Email address is required." });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(String(email).trim())) {
+      return res.status(400).json({ message: "Please enter a valid email address format." });
+    }
+
+    const searchStr = String(email).trim().toLowerCase();
+    const admins = await readAdmins();
+
+    // Check if email is already taken
+    const existingAdmin = admins.find(
+      (a) => a.email?.toLowerCase().trim() === searchStr
+    );
+    if (existingAdmin) {
+      return res.status(400).json({ message: "Email is already registered under an existing admin account." });
+    }
+
+    const level = Number(packageLevel) || 30; // 30, 60, 90 days
+
+    // Generate OTP
+    const otp = generateOtp();
+
+    const otps = await readOtps();
+    const filteredOtps = otps.filter(
+      (o) => o.email.toLowerCase() !== searchStr
+    );
+    filteredOtps.push({ email: String(email).trim(), otp, attempts: 0, used: false, createdAt: Date.now() });
+    await writeOtps(filteredOtps);
+
+    // Create / Update Register Session with step 3 (Chief Admin's initial step for OTP input)
+    const sessions = await readRegisterSessions();
+    const existingSessionIdx = sessions.findIndex((s) => s.email.toLowerCase() === searchStr);
+    let registrationSid: string;
+
+    if (existingSessionIdx !== -1) {
+      sessions[existingSessionIdx].step = 3;
+      sessions[existingSessionIdx].packageLevel = level;
+      sessions[existingSessionIdx].otpVerified = false;
+      sessions[existingSessionIdx].otpSuccessMsg = null;
+      registrationSid = sessions[existingSessionIdx].sid;
+    } else {
+      registrationSid = Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
+      sessions.push({
+        sid: registrationSid,
+        step: 3,
+        email: String(email).trim(),
+        packageLevel: level,
+        otpVerified: false,
+        otpSuccessMsg: null,
+        createdAt: Date.now(),
+      });
+    }
+    await writeRegisterSessions(sessions);
+
+    // Save entry to chiefAdminClientLists.json
+    const clients = await readChiefAdminClients();
+    const existingClientIdx = clients.findIndex((c) => c.adminEmail.toLowerCase() === searchStr);
+    const clientEntry: ChiefAdminClient = {
+      companyId: null,
+      adminEmail: String(email).trim(),
+      status: "pending",
+      packageStartDate: null,
+      packageEndDate: null,
+      packageLevel: level,
+    };
+
+    if (existingClientIdx !== -1) {
+      clients[existingClientIdx] = {
+        ...clients[existingClientIdx],
+        packageLevel: level,
+      };
+    } else {
+      clients.push(clientEntry);
+    }
+    await writeChiefAdminClients(clients);
+
+    // Send direct OTP email to chief admin (no steps in email, no warning / please-wait emails)
+    try {
+      await sendOtpEmail(String(email).trim(), otp, registrationSid, level);
+    } catch (emailErr: any) {
+      console.warn("⚠️ SMTP email delivery failed, but OTP was generated:", emailErr.message);
+    }
+
+    res.json({
+      success: true,
+      message: `Registration invitation and OTP sent to ${String(email).trim()} for ${level}-day package.`,
+      sid: registrationSid,
+      email: String(email).trim(),
+      packageLevel: level,
+    });
+  } catch (error: any) {
+    console.error("createChiefRegistration error:", error);
+    res.status(500).json({ message: error.message || "Failed to initiate chief admin registration." });
+  }
+}
+
+// GET /chief-admin-clients
+export async function getChiefAdminClientsController(_req: Request, res: Response): Promise<void | Response> {
+  try {
+    const clients = await readChiefAdminClients();
+    res.json(clients);
   } catch (error) {
     return handleError(res, error);
   }

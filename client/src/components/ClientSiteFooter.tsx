@@ -45,31 +45,51 @@ export default function ClientSiteFooter() {
       }}
     >
       <style>{`
-        .footerSocialBtn {
+        .footerSocialBtn,
+        .mantine-ActionIcon-root.footerSocialBtn {
           width: 38px;
           height: 38px;
           border-radius: 10px;
-          background: rgba(255, 255, 255, 0.15);
-          border: 1px solid rgba(255, 255, 255, 0.3);
-          color: #ffffff;
+          background-color: transparent !important;
+          background: transparent !important;
+          border: 1px solid #ffffff !important;
+          color: #ffffff !important;
           transition: all 0.2s ease;
           display: inline-flex;
           align-items: center;
           justify-content: center;
+          box-shadow: none !important;
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
         }
-        .footerSocialBtn:hover {
+        .footerSocialBtn:hover,
+        .mantine-ActionIcon-root.footerSocialBtn:hover {
+          background-color: #ffffff !important;
           background: #ffffff !important;
           color: #16a34a !important;
+          border-color: #ffffff !important;
           transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+          box-shadow: none !important;
+        }
+        .footerSocialBtn svg,
+        .mantine-ActionIcon-root.footerSocialBtn svg {
+          color: inherit !important;
+          fill: currentColor !important;
+          transition: color 0.2s ease, fill 0.2s ease;
+        }
+        .footerSocialBtn:hover svg,
+        .mantine-ActionIcon-root.footerSocialBtn:hover svg {
+          color: #16a34a !important;
+          fill: #16a34a !important;
         }
         .footerNavLink {
           height: 38px;
           padding: 0 16px;
           border-radius: 10px;
-          background: rgba(255, 255, 255, 0.15);
-          border: 1px solid rgba(255, 255, 255, 0.3);
-          color: #ffffff;
+          background-color: transparent !important;
+          background: transparent !important;
+          border: 1px solid #ffffff !important;
+          color: #ffffff !important;
           font-size: 0.85rem;
           font-weight: 600;
           text-decoration: none;
@@ -80,12 +100,17 @@ export default function ClientSiteFooter() {
           justify-content: center;
           line-height: 1;
           font-family: inherit;
+          box-shadow: none !important;
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
         }
         .footerNavLink:hover {
+          background-color: #ffffff !important;
           background: #ffffff !important;
           color: #16a34a !important;
+          border-color: #ffffff !important;
           transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+          box-shadow: none !important;
         }
       `}</style>
 

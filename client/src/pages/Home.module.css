@@ -4,7 +4,7 @@
    Neutrals:  #F8FAFC page bg / #FFFFFF surface / #E2E8F0 border / #CBD5E1 border-card
    Text:      #1E293B heading / #334155 heading-sec / #475569 body / #64748B dimmed
 */
-:global(html){
+:global(html) {
   scroll-behavior: smooth;
 }
 
@@ -113,7 +113,7 @@
 
 .heroArt {
   width: 100%;
-  max-width: 1100px;
+  max-width: 1140px;
   margin: 2.5rem auto 0;
   padding: 0 1rem;
   animation: heroFadeUp 0.9s ease-out 0.15s both;
@@ -136,6 +136,7 @@
     opacity: 0;
     transform: translateY(16px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -143,16 +144,19 @@
 }
 
 @keyframes heroGlassFloat {
+
   0%,
   100% {
     transform: translateY(0.06em) rotate(0deg);
   }
+
   50% {
     transform: translateY(-0.02em) rotate(-4deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .heroInner,
   .heroArt,
   .heroGlass {
@@ -181,7 +185,7 @@
     padding-top: calc(80px + 2rem);
     padding-bottom: 0;
   }
-  
+
   .heroTitle {
     margin-bottom: 0.75rem;
   }
@@ -219,7 +223,7 @@
     margin-top: 1.25rem;
     padding: 0;
   }
-  
+
   .heroArtImg {
     aspect-ratio: 1024 / 486;
   }
@@ -463,6 +467,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .ecosystemCard,
   .ecosystemCardImg {
     transition: none;
@@ -859,7 +864,7 @@
 .employerContainer {
   position: relative;
   z-index: 1;
-  max-width: 900px;
+  width: 100%;
 }
 
 .employerBadge {
@@ -1263,6 +1268,7 @@
     opacity: 0;
     transform: translateY(-6px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -1344,41 +1350,49 @@
 .contactSection {
   background: #ffffff;
   border-top: 1px solid #e2e8f0;
-  overflow: hidden;
+  padding: 5rem 0;
 }
 
 .contactInner {
   display: flex;
   align-items: stretch;
-  min-height: 480px;
+  gap: 2.5rem;
+  width: 100%;
 }
 
 .contactLeft {
-  flex: 0 0 50%;
-  max-width: 50%;
-  padding: 4rem 3rem 4rem clamp(3rem, 7vw, 12rem);
-}
-
-@media (max-width: 1200px) {
-  .contactLeft {
-    padding: 3.5rem 2.5rem 3.5rem 2.5rem;
-  }
+  flex: 0 0 calc(50% - 1.25rem);
+  max-width: calc(50% - 1.25rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0;
 }
 
 @media (max-width: 992px) {
+  .contactSection {
+    padding: 3.5rem 0;
+  }
+
   .contactInner {
     flex-direction: column;
+    gap: 2rem;
   }
+
   .contactLeft {
     flex: none;
     max-width: 100%;
-    padding: 3rem 2rem 2.5rem;
+    padding: 0;
   }
 }
 
 @media (max-width: 576px) {
+  .contactSection {
+    padding: 2.75rem 0;
+  }
+
   .contactLeft {
-    padding: 2.25rem 1rem 1.75rem;
+    padding: 0;
   }
 }
 
@@ -1474,11 +1488,50 @@
   transform: translateY(-2px) !important;
 }
 
-/* Full-width map */
+/* Contact map */
 .contactMapWrapper {
-  flex: 1;
-  min-height: 420px;
+  flex: 0 0 calc(50% - 1.25rem);
+  max-width: calc(50% - 1.25rem);
+  min-height: 440px;
   overflow: hidden;
+  padding: 0;
+  border-radius: 16px;
+  display: flex;
+  align-items: stretch;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+.contactMapWrapper iframe {
+  width: 100%;
+  height: 100%;
+  min-height: 440px;
+  border-radius: 16px;
+  border: 0;
+  display: block;
+}
+
+@media (max-width: 992px) {
+  .contactMapWrapper {
+    flex: none;
+    max-width: 100%;
+    min-height: 360px;
+    padding: 0;
+  }
+
+  .contactMapWrapper iframe {
+    min-height: 360px;
+  }
+}
+
+@media (max-width: 576px) {
+  .contactMapWrapper {
+    min-height: 300px;
+    padding: 0;
+  }
+
+  .contactMapWrapper iframe {
+    min-height: 300px;
+  }
 }
 
 .input input,

@@ -517,5 +517,17 @@
     "longitude": 141.34846955537796,
     "createdAt": "2026-10-02T08:59:33.294Z",
     "updatedAt": "2026-10-02T08:59:33.294Z"
+  },
+  {
+    "id": 59,
+    "companyId": 29,
+    "title": "Branch 1",
+    "address": "",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 0,
+    "longitude": 0,
+    "createdAt": "2026-10-16T04:26:41.108Z",
+    "updatedAt": "2026-10-16T04:26:41.108Z"
   }
 ]

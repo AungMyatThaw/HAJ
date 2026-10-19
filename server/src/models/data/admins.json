@@ -730,5 +730,14 @@
     "passwordHash": "12345678",
     "role": "admin",
     "assignedJobGroups": []
+  },
+  {
+    "id": 65,
+    "companyId": 29,
+    "name": "chiefAdmin123",
+    "username": "chiefAdmin123",
+    "email": "mikkixmtk@gmail.com",
+    "passwordHash": "12345678",
+    "role": "chief"
   }
 ]
