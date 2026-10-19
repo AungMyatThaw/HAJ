@@ -59,6 +59,7 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
   const [publishing, setPublishing] = useState<boolean>(false);
 
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [isBackHovered, setIsBackHovered] = useState<boolean>(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -264,11 +265,18 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
       <AppShell.Main bg="gray.0">
         <Container size="lg" py="xl">
           <Group justify="flex-end" mb="md">
-            <Anchor
-              component="button"
+            <Button
+              className="btn-outline-transparent-green"
               size="sm"
-              c="#16A34A"
-              fw={600}
+              leftSection={<IconArrowLeft size={16} color={isBackHovered ? "#FFFFFF" : "#16A34A"} />}
+              style={{
+                backgroundColor: isBackHovered ? "#16A34A" : "transparent",
+                color: isBackHovered ? "#FFFFFF" : "#16A34A",
+                border: "1.5px solid #16A34A",
+                transition: "all 0.2s ease",
+              }}
+              onMouseEnter={() => setIsBackHovered(true)}
+              onMouseLeave={() => setIsBackHovered(false)}
               onClick={() => {
                 if (isPreview) {
                   handleBackToEdit();
@@ -279,8 +287,8 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
                 }
               }}
             >
-              {isPreview ? "← Back to Edit" : "← Back to Jobs"}
-            </Anchor>
+              {isPreview ? "Back to Edit" : "Back to Jobs"}
+            </Button>
           </Group>
 
           {/* Header row: job info Paper + separate About Company Paper */}
@@ -301,12 +309,12 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
                   <Group gap="xs">
                     <IconCash size={16} color="#000000" />
                     {job.salaryType === "Negotiable" ? (
-                      <Text size="sm" fw={600} c="black" style={{ color: "#000000" }}>
+                      <Text size="sm" c="black" style={{ color: "#000000" }}>
                         Negotiable
                       </Text>
                     ) : (
                       <>
-                        <Text size="sm" fw={600} c="black" style={{ color: "#000000" }}>
+                        <Text size="sm" c="black" style={{ color: "#000000" }}>
                           {job.salaryMin !== null && job.salaryMin !== undefined ? job.salaryMin.toLocaleString() : "N/A"} {job.currency || "MMK"} - {job.salaryMax !== null && job.salaryMax !== undefined ? job.salaryMax.toLocaleString() : "N/A"} {job.currency || "MMK"}
                         </Text>
                         {job.salaryType && (

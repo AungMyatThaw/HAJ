@@ -59,6 +59,7 @@ export default function ClientSiteHeader({
     showJobGroups !== undefined ? showJobGroups : isHome;
 
   const [jobGroups, setJobGroups] = useState<string[]>([]);
+  const [isBackHovered, setIsBackHovered] = useState(false);
 
   useEffect(() => {
     getJobGroups()
@@ -324,12 +325,16 @@ export default function ClientSiteHeader({
                   size="sm"
                   variant="outline"
                   color="green"
+                  className="btn-outline-transparent-green"
                   style={{
-                    borderColor: "#16a34a",
-                    color: "#16a34a",
-                    backgroundColor: "#ffffff",
+                    borderColor: "#16A34A",
+                    color: isBackHovered ? "#FFFFFF" : "#16A34A",
+                    backgroundColor: isBackHovered ? "#16A34A" : "transparent",
+                    transition: "all 0.2s ease",
                   }}
-                  leftSection={<IconArrowLeft size={16} />}
+                  leftSection={<IconArrowLeft size={16} color={isBackHovered ? "#FFFFFF" : "#16A34A"} />}
+                  onMouseEnter={() => setIsBackHovered(true)}
+                  onMouseLeave={() => setIsBackHovered(false)}
                   onClick={handleBack}
                 >
                   Back

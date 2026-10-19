@@ -23,6 +23,9 @@ import {
   updateAdminJobGroups,
   resetAdminPassword,
   deleteAdmin,
+  systemAdminLogin,
+  createChiefRegistration,
+  getChiefAdminClientsController,
 } from "../controllers/authController.js";
 import { uploadCompanyLogo } from "../middleware/uploadMiddleware.js";
 
@@ -47,6 +50,11 @@ router.post("/register-session", saveRegisterSession);
 router.get("/register-session-by-email", getRegisterSessionByEmail);
 router.get("/register-session/:sid", getRegisterSession);
 router.delete("/register-session/:sid", deleteRegisterSession);
+
+// System Admin & Chief Admin Client routes
+router.post("/system-admin/login", systemAdminLogin);
+router.post("/system-admin/create-chief-registration", createChiefRegistration);
+router.get("/chief-admin-clients", getChiefAdminClientsController);
 
 // Job Groups and Admin Management routes
 router.get("/job-groups", getJobGroups);

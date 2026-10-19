@@ -331,6 +331,57 @@ button.btn-outline-green:hover:not(:disabled) {
   opacity: 0.6 !important;
 }
 
+/* Transparent Outline Primary Green Button (Hover: Solid Primary Green, White Text) */
+.btn-outline-transparent-green,
+.mantine-Button-root.btn-outline-transparent-green,
+button.btn-outline-transparent-green {
+  --button-bg: transparent !important;
+  --button-color: #16A34A !important;
+  --button-bd: 1.5px solid #16A34A !important;
+  --button-hover: #16A34A !important;
+  --button-hover-color: #FFFFFF !important;
+  background-color: transparent !important;
+  background: transparent !important;
+  border: 1.5px solid #16A34A !important;
+  color: #16A34A !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-outline-transparent-green .mantine-Button-label,
+.btn-outline-transparent-green .mantine-Button-section,
+.btn-outline-transparent-green svg {
+  color: #16A34A !important;
+  transition: color 0.2s ease !important;
+}
+
+.btn-outline-transparent-green:hover:not(:disabled),
+.mantine-Button-root.btn-outline-transparent-green:hover:not(:disabled),
+button.btn-outline-transparent-green:hover:not(:disabled) {
+  --button-bg: #16A34A !important;
+  --button-color: #FFFFFF !important;
+  background-color: #16A34A !important;
+  background: #16A34A !important;
+  border-color: #16A34A !important;
+  color: #FFFFFF !important;
+}
+
+.btn-outline-transparent-green:hover:not(:disabled) .mantine-Button-label,
+.btn-outline-transparent-green:hover:not(:disabled) .mantine-Button-section,
+.btn-outline-transparent-green:hover:not(:disabled) svg {
+  color: #FFFFFF !important;
+}
+
+.btn-outline-transparent-green:focus,
+.btn-outline-transparent-green:focus-visible,
+.mantine-Button-root.btn-outline-transparent-green:focus,
+.mantine-Button-root.btn-outline-transparent-green:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25) !important;
+}
+
 .btn-danger {
   background-color: transparent;
   color: var(--color-danger);

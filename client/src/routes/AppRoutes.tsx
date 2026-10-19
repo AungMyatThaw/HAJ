@@ -10,6 +10,7 @@ import JobDetails from "../pages/JobDetails";
 import ApplyJob from "../pages/applyJob";
 import LoginPage from "../pages/LoginPage";
 import RegisterPage from "../pages/RegisterPage";
+import SystemAdminLoginPage from "../pages/SystemAdminLoginPage";
 import DashboardPage from "../pages/DashboardPage";
 import ApplicantsPage from "../pages/ApplicantsPage";
 import AdminJobs from "../pages/AdminJobs";
@@ -63,6 +64,14 @@ function AppRoutes() {
         <Route
           path="/login"
           element={<LoginPage />}
+        />
+        <Route
+          path="/system-admin/login"
+          element={<SystemAdminLoginPage />}
+        />
+        <Route
+          path="/systemadmin/login"
+          element={<SystemAdminLoginPage />}
         />
         <Route
           path="/register"

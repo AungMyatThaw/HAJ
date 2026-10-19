@@ -82,12 +82,13 @@ export async function sendPleaseWaitEmail(toEmail: string): Promise<void> {
  * @param otp      - 6-digit OTP code
  * @param sid      - optional register session ID to embed as a link back to Step 3
  */
-export async function sendOtpEmail(toEmail: string, otp: string, sid?: string): Promise<void> {
+export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, packageLevel?: number | string): Promise<void> {
   // Always log OTP to server console for easy debugging/development testing
   console.log(`\n========================================`);
   console.log(`🔑 [OTP CODE] Target Email: ${toEmail}`);
   console.log(`🔑 [OTP CODE] Code: ${otp}`);
-  if (sid) console.log(`🔗 [OTP LINK] ?sid=${sid}`);
+  if (packageLevel) console.log(`📦 [PACKAGE LEVEL]: ${packageLevel} Days`);
+  if (sid) console.log(`🔗 [REGISTRATION LINK] ?sid=${sid}`);
   console.log(`========================================\n`);
 
   const clientBaseUrl = process.env.CLIENT_URL || "http://localhost:5173";
@@ -95,10 +96,12 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string): 
     ? `${clientBaseUrl}/register?sid=${encodeURIComponent(sid)}`
     : null;
 
+  const packageText = packageLevel ? `${packageLevel} Days Package` : "Chief Admin Package";
+
   const mailOptions = {
     from: `"JKT Recruit" <${process.env.EMAIL_FROM}>`,
     to: toEmail,
-    subject: "JKT Recruit - Your Registration OTP Code",
+    subject: `JKT Recruit - Chief Admin Registration Verification Code (${packageText})`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; background: #f8fafc; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
         <!-- Header -->
@@ -107,23 +110,23 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string): 
             JKT Recruit
           </h1>
           <p style="color: rgba(255,255,255,0.85); margin: 8px 0 0; font-size: 14px;">
-            Admin Registration — OTP Verification
+            Chief Admin Registration (${packageText})
           </p>
         </div>
 
         <!-- Body -->
         <div style="padding: 32px 24px;">
           <p style="color: #374151; font-size: 15px; margin: 0 0 8px;">
-            Your registration request has been <strong style="color:#16A34A;">approved</strong>! 🎉
+            Welcome to JKT Recruit! 🎉
           </p>
           <p style="color: #374151; font-size: 14px; margin: 0 0 20px;">
-            Use the OTP code below to complete your registration. This code is valid for <strong>48 hours</strong>.
+            Your Chief Admin account invitation has been prepared for the <strong>${packageText}</strong>. Use the verification code below to complete your registration. This code is valid for <strong>48 hours</strong>.
           </p>
 
           <!-- OTP Box -->
           <div style="background: #FEFCE8; border: 2px dashed #EAB308; border-radius: 10px; padding: 24px; text-align: center; margin: 0 0 24px;">
             <p style="color: #854D0E; font-size: 13px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 1px;">
-              Your OTP Code
+              Your Verification Code
             </p>
             <span style="font-size: 42px; font-weight: 900; color: #15803D; letter-spacing: 10px; font-family: monospace;">
               ${otp}
@@ -135,21 +138,19 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string): 
           <div style="text-align: center; margin-bottom: 24px;">
             <a href="${registerLink}" target="_self"
               style="display: inline-block; background-color: #16A34A; color: #ffffff; padding: 14px 28px; font-size: 15px; font-weight: bold; text-decoration: none; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
-              ✅ Continue Registration (Step 3: OTP)
+              ✅ Complete Registration
             </a>
             <p style="color: #94A3B8; font-size: 11px; margin-top: 12px;">
-              💡 If you still have the registration page open in your browser, it will
-              <strong>automatically advance to Step 3</strong> — you don't need to click this link.
-              Only use this link if you <strong>closed the browser tab</strong>.
+              Or copy and paste this link in your browser:
             </p>
             <p style="color: #94A3B8; font-size: 11px; margin-top: 4px;">
-              Or open this link: <a href="${registerLink}" style="color: #16A34A;">${registerLink}</a>
+              <a href="${registerLink}" style="color: #16A34A;">${registerLink}</a>
             </p>
           </div>
           ` : ""}
 
           <p style="color: #6B7280; font-size: 13px; margin: 0;">
-            If you did not request admin registration on JKT Recruit, you can safely ignore this email.
+            If you did not expect this invitation, you can safely ignore this email.
           </p>
         </div>
 

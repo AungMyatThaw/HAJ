@@ -458,7 +458,7 @@ function Jobs() {
     });
   }, [jobs, search, activeGroup, activeCompany, activeCountry, searchScope]);
 
-  const typeColors: Record <string, string> = {
+  const typeColors: Record<string, string> = {
     "Full-time": "green",
     "Part-time": "blue",
     "Contract": "orange",
@@ -530,7 +530,7 @@ function Jobs() {
       header={{ height: 60 }}
       footer={{ height: "auto" }}
       padding="md"
-      style={{ minHeight: 'auto'}}
+      style={{ minHeight: 'auto' }}
       styles={(theme) => ({
         root: {
           minHeight: 'auto',
@@ -572,8 +572,8 @@ function Jobs() {
               >
                 To work your dream jobs
               </Badge>
-              
-{/*              <Title order={1} c="white" ta="center" size="h3" fw={900}>
+
+              {/*              <Title order={1} c="white" ta="center" size="h3" fw={900}>
                 Find Your Dream Job Today
               </Title>*/}
               <Text c="gray.3" ta="center" size="md" maw={600}>
@@ -693,13 +693,13 @@ function Jobs() {
           <Group justify="space-between" mb="md" align="flex-start" wrap="wrap">
             <Stack gap={4}>
               {/*<Title order={2} size="h3" className="text-heading-secondary">Featured Opportunities</Title>*/}
-                <Text size="h3" className="text-dimmed">
-                  Showing{" "}
-                  <Text component="span" fw={700}>
-                    {filteredJobs.length}
-                  </Text>{" "}
-                  active job postings
-                </Text>
+              <Text size="h3" className="text-dimmed">
+                Showing{" "}
+                <Text component="span" fw={700}>
+                  {filteredJobs.length}
+                </Text>{" "}
+                active job postings
+              </Text>
             </Stack>
 
             <Group gap="xs">
@@ -852,7 +852,7 @@ function Jobs() {
                     <ScrollArea.Autosize mah={260} type="auto">
                       <Stack gap={0}>
                         {filteredCompanyOptions.length === 0 && (
-                           <Text size="sm" c="dimmed" px="xs" py={6}>
+                          <Text size="sm" c="dimmed" px="xs" py={6}>
                             No companies found.
                           </Text>
                         )}
@@ -1125,7 +1125,7 @@ function Jobs() {
                     onClick={() => {
                       try {
                         sessionStorage.setItem("jobs_current_page", String(page));
-                      } catch {}
+                      } catch { }
                       navigate(`/jobs/${job.id}`);
                     }}
                     onMouseEnter={(e) => {
@@ -1141,126 +1141,129 @@ function Jobs() {
                     }}
                   >
                     <Box style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-                      <Group justify="space-between" align="flex-start" wrap="nowrap" mb="sm">
-                        <Stack gap={4}>
-                          <Title order={3} size="h3">
-                            {job.title}
-                          </Title>
-                          <Text size="md" c="#16A34A" fw={700}>
-                            {job.company
-                              ? job.company.charAt(0).toUpperCase() + job.company.slice(1).toLowerCase()
-                              : "Company Name"}
-                          </Text>
-                        </Stack>
-
-                        <Avatar
-                          src={job.logo || undefined}
-                          name={job.company || undefined}
-                          color="initials"
-                          allowedInitialsColors={["green"]}
-                          alt={job.company || "Company Logo"}
-                          radius="md"
-                          size="lg"
-                        >
-                          {(job.company || "CO").slice(0, 2).toUpperCase()}
-                        </Avatar>
-                      </Group>
-
-                      <Group mb="md">
-                        <Badge
-                          variant="outline"
-                          className="badge-simple"
-                          radius="sm"
-                          style={{
-                            backgroundColor: "#F1F5F9",
-                            color: "#334155",
-                            borderColor: "#E2E8F0",
-                            textTransform: "none",
-                            fontWeight: 500,
-                            fontSize: "0.8125rem",
-                            height: 26,
-                            padding: "0 10px",
-                          }}
-                        >
-                          {job.type
-                            ? job.type.charAt(0).toUpperCase() + job.type.slice(1).toLowerCase()
-                            : "Not specified"}
-                        </Badge>
-                      </Group>
-
-                      <Divider mb="md" variant="dashed" />
-
-                      <Stack gap="xs" mb="xl">
-                        <Group gap="xs" wrap="nowrap" style={{ overflow: "hidden", minWidth: 0 }}>
-                          <IconMapPin size={16} color="var(--mantine-color-dimmed)" style={{ flexShrink: 0 }} />
-                          <Text
-                            size="sm"
-                            c="#000000"
-                            truncate="end"
-                            title={cleanLocation(job.location || undefined)}
-                            style={{
-                              color: "#000000",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                              flex: 1,
-                              minWidth: 0,
-                            }}
-                          >
-                          {cleanLocation(job.location, job.company)}
-                          </Text>
-                        </Group>
-
-                        <Group gap="xs" wrap="nowrap" style={{ overflow: "hidden", minWidth: 0 }}>
-                          <IconWorld size={16} color="var(--mantine-color-dimmed)" style={{ flexShrink: 0 }} />
-                          <Text
-                            size="sm"
-                            c="#000000"
-                            truncate="end"
-                            title={job.countryName || undefined}
-                            style={{
-                              color: "#000000",
-                              flex: 1,
-                              minWidth: 0,
-                            }}
-                          >
-                          {job.countryName ?? "N/A"}
-                          </Text>
-                        </Group>
-
-                        <Group gap="xs">
-                          <IconCash size={16} color="var(--mantine-color-dark-4)" />
-                          {job.salaryType === "Negotiable" ? (
-                            <Text size="sm" fw={600} className="text-heading-primary">
-                              Negotiable
+                      <Box mb="md">
+                        <Group justify="space-between" align="flex-start" wrap="nowrap" mb="sm" gap="sm">
+                          <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
+                            <Title order={3} size="h3" style={{ wordBreak: "break-word", overflowWrap: "break-word", lineHeight: 1.25 }}>
+                              {job.title}
+                            </Title>
+                            <Text size="md" c="#16A34A" fw={700} style={{ wordBreak: "break-word" }}>
+                              {job.company
+                                ? job.company.charAt(0).toUpperCase() + job.company.slice(1).toLowerCase()
+                                : "Company Name"}
                             </Text>
-                          ) : (
-                            <>
+                          </Stack>
+
+                          <Avatar
+                            src={job.logo || undefined}
+                            name={job.company || undefined}
+                            color="initials"
+                            allowedInitialsColors={["green"]}
+                            alt={job.company || "Company Logo"}
+                            radius="md"
+                            size="lg"
+                            style={{ flexShrink: 0 }}
+                          >
+                            {(job.company || "CO").slice(0, 2).toUpperCase()}
+                          </Avatar>
+                        </Group>
+
+                        <Group>
+                          <Badge
+                            variant="outline"
+                            className="badge-simple"
+                            radius="sm"
+                            style={{
+                              backgroundColor: "#F1F5F9",
+                              color: "#334155",
+                              borderColor: "#E2E8F0",
+                              textTransform: "none",
+                              fontWeight: 500,
+                              fontSize: "0.8125rem",
+                              height: 26,
+                              padding: "0 10px",
+                            }}
+                          >
+                            {job.type
+                              ? job.type.charAt(0).toUpperCase() + job.type.slice(1).toLowerCase()
+                              : "Not specified"}
+                          </Badge>
+                        </Group>
+                      </Box>
+
+                      <Box style={{ marginTop: "auto" }}>
+                        <Divider mb="md" variant="dashed" />
+
+                        <Stack gap="xs" mb="lg">
+                          <Group gap="xs" wrap="nowrap" style={{ overflow: "hidden", minWidth: 0 }}>
+                            <IconMapPin size={16} color="#000000" style={{ flexShrink: 0 }} />
+                            <Text
+                              size="sm"
+                              c="#000000"
+                              truncate="end"
+                              title={cleanLocation(job.location || undefined)}
+                              style={{
+                                color: "#000000",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                                flex: 1,
+                                minWidth: 0,
+                              }}
+                            >
+                              {cleanLocation(job.location, job.company)}
+                            </Text>
+                          </Group>
+
+                          <Group gap="xs" wrap="nowrap" style={{ overflow: "hidden", minWidth: 0 }}>
+                            <IconWorld size={16} color="#000000" style={{ flexShrink: 0 }} />
+                            <Text
+                              size="sm"
+                              c="#000000"
+                              truncate="end"
+                              title={job.countryName || undefined}
+                              style={{
+                                color: "#000000",
+                                flex: 1,
+                                minWidth: 0,
+                              }}
+                            >
+                              {job.countryName ?? "N/A"}
+                            </Text>
+                          </Group>
+
+                          <Group gap="xs">
+                            <IconCash size={16} color="var(--mantine-color-dark-4)" />
+                            {job.salaryType === "Negotiable" ? (
                               <Text size="sm" fw={600} className="text-heading-primary">
-                                {job.salaryMin !== null && job.salaryMin !== undefined ? job.salaryMin.toLocaleString() : "N/A"} {job.currency || "MMK"} - {job.salaryMax !== null && job.salaryMax !== undefined ? job.salaryMax.toLocaleString() : "N/A"} {job.currency || "MMK"}
+                                Negotiable
                               </Text>
-                              {job.salaryType && (
-                                <Text size="xs" className="text-dimmed">
-                                  ({job.salaryType})
+                            ) : (
+                              <>
+                                <Text size="sm" fw={600} className="text-heading-primary">
+                                  {job.salaryMin !== null && job.salaryMin !== undefined ? job.salaryMin.toLocaleString() : "N/A"} {job.currency || "MMK"} - {job.salaryMax !== null && job.salaryMax !== undefined ? job.salaryMax.toLocaleString() : "N/A"} {job.currency || "MMK"}
                                 </Text>
-                              )}
-                            </>
-                          )}
-                        </Group>
+                                {job.salaryType && (
+                                  <Text size="xs" className="text-dimmed">
+                                    ({job.salaryType})
+                                  </Text>
+                                )}
+                              </>
+                            )}
+                          </Group>
 
-                        <Group gap="xs">
-                          <IconCalendar size={16} color="var(--mantine-color-dark-4)" />
-                          <Text size="sm" fw={600} className="text-heading-primary">
-                            {job.startDate && job.endDate
-                              ? `${new Date(job.startDate).toLocaleDateString()} - ${new Date(job.endDate).toLocaleDateString()}`
-                              : job.endDate
-                              ? `Deadline: ${new Date(job.endDate).toLocaleDateString()}`
-                              : "Duration not specified"}
-                          </Text>
-                        </Group>
-
-
-                      </Stack>
+                          <Group gap="xs">
+                            <IconCalendar size={16} color="var(--mantine-color-dark-4)" />
+                            <Text size="sm" fw={600} className="text-heading-primary">
+                              {job.startDate && job.endDate
+                                ? `${new Date(job.startDate).toLocaleDateString()} - ${new Date(job.endDate).toLocaleDateString()}`
+                                : job.endDate
+                                  ? `Deadline: ${new Date(job.endDate).toLocaleDateString()}`
+                                  : "Duration not specified"}
+                            </Text>
+                          </Group>
+                        </Stack>
+                      </Box>
                     </Box>
 
                     <Button
@@ -1271,7 +1274,7 @@ function Jobs() {
                         e.stopPropagation();
                         try {
                           sessionStorage.setItem("jobs_current_page", String(page));
-                        } catch {}
+                        } catch { }
                         navigate(`/jobs/${job.id}`);
                       }}
                     >

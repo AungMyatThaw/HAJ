@@ -231,6 +231,7 @@ export interface RegisterSessionData {
   sid?: string;
   step: 1 | 2 | 3 | 4;
   email: string;
+  packageLevel?: number;
   otpVerified: boolean;
   otpSuccessMsg: string | null;
 }
@@ -353,6 +354,76 @@ export async function deleteAdminUser(
   const data = await response.json();
   if (!response.ok) {
     throw new Error(data.message || "Failed to delete admin user.");
+  }
+  return data;
+}
+
+// ─── Chief Admin Client Lists ─────────────────────────────────────────────
+export interface ChiefAdminClient {
+  companyId: number | null;
+  adminEmail: string;
+  status: "active" | "pending" | "expired";
+  packageStartDate: string | null;
+  packageEndDate: string | null;
+  packageLevel: number;
+}
+
+const SYSTEM_ADMIN_KEY = "jkt_system_admin";
+
+export function getSystemAdmin(): { username: string; role: string; name?: string } | null {
+  try {
+    const raw = localStorage.getItem(SYSTEM_ADMIN_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setSystemAdmin(admin: { username: string; role: string; name?: string }): void {
+  localStorage.setItem(SYSTEM_ADMIN_KEY, JSON.stringify(admin));
+}
+
+export function clearSystemAdmin(): void {
+  localStorage.removeItem(SYSTEM_ADMIN_KEY);
+}
+
+export async function loginSystemAdmin(
+  username: string,
+  password: string
+): Promise<{ success: boolean; message: string; systemAdmin: { username: string; role: string; name?: string } }> {
+  const response = await fetch(`${API_BASE_URL}/system-admin/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Invalid system admin credentials.");
+  }
+  return data;
+}
+
+export async function createChiefRegistration(
+  email: string,
+  packageLevel: number
+): Promise<{ success: boolean; message: string; sid: string; email: string; packageLevel: number }> {
+  const response = await fetch(`${API_BASE_URL}/system-admin/create-chief-registration`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, packageLevel }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to initiate chief admin registration.");
+  }
+  return data;
+}
+
+export async function getChiefAdminClients(): Promise<ChiefAdminClient[]> {
+  const response = await fetch(`${API_BASE_URL}/chief-admin-clients`);
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to fetch chief admin clients.");
   }
   return data;
 }
