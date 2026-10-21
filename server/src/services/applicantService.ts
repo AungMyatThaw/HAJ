@@ -4,7 +4,7 @@ import { fileURLToPath } from "url";
 import type { Request } from "express";
 import type { JobPostRow, JobPropertyRow } from "../types/job.js";
 import { readTable, writeTable } from "../utils/jsonDB.js";
-
+import { toUploadsUrl } from "../middleware/uploadMiddleware.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -71,7 +71,7 @@ export async function getApplicantsByJobId(jobId: string): Promise<{ jobTitle: s
 }
 
 function getCvPathFromFile(file?: Express.Multer.File): string {
-  return file ? `/uploads/cvs/${file.filename}` : "";
+  return file ? toUploadsUrl(file) : "";
 }
 
 export async function createApplicant(req: Request) {

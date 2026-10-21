@@ -37,6 +37,22 @@ interface Props {
   onSaved: (updated: CompanyDetail) => void;
 }
 
+const API_HOST = "http://localhost:5000";
+
+// Stored paths look like "/uploads/companies/15/logo/logo.jpg", so the server
+// address has to be added before the browser can load them.
+function fullUrl(p?: string): string {
+  if (!p) return "";
+  return p.startsWith("http") || p.startsWith("blob:") ? p : `${API_HOST}${p}`;
+}
+
+// Adds ?t=<time> so the browser loads the new file even when the file name
+// (logo.jpg) did not change.
+function withCacheBuster(p?: string): string | undefined {
+  if (!p) return p;
+  return `${p.split("?")[0]}?t=${Date.now()}`;
+}
+
 // Picks the language for Google's address suggestion from the pin position.
 // Rough bounding box around Japan; everything else gets English. This is a
 // shortcut for a two-country project. If more countries are added later,
@@ -49,7 +65,7 @@ function langForPin(latitude: number, longitude: number): "ja" | "en" {
 export default function CompanyEditModal({ opened, onClose, company, onSaved }: Props) {
   const [name, setName] = useState(company.name);
   const [phone, setPhone] = useState(company.companyPhone || "");
-  const [logoPreview, setLogoPreview] = useState(company.logo || "");
+  const [logoPreview, setLogoPreview] = useState(fullUrl(company.logo));
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [locations, setLocations] = useState<LocationRow[]>(company.locations || []);
   const [images, setImages] = useState<string[]>(company.images || []);
@@ -68,7 +84,7 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
     if (opened && company) {
       setName(company.name || "");
       setPhone(company.companyPhone || "");
-      setLogoPreview(company.logo || "");
+      setLogoPreview(fullUrl(company.logo));
       setLogoFile(null);
       setLocations(Array.isArray(company.locations) ? company.locations : []);
       setImages(Array.isArray(company.images) ? company.images : []);
@@ -365,8 +381,24 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
       }
 
       const updated = await res.json();
+
+      // Load the company again from the server, exactly like a page refresh does,
+      // so the logo shown right after saving is the one that is really stored.
+      let fresh = updated;
+      try {
+        const freshRes = await fetch(`http://localhost:5000/api/companies/${company.id}`);
+        if (freshRes.ok) fresh = await freshRes.json();
+      } catch {
+        // fall back to the reply of the save request
+      }
+
       const persistedLocations = withUpdates.filter((loc) => loc.id !== 0);
-      onSaved({ ...updated, locations: persistedLocations, images });
+      onSaved({
+        ...fresh,
+        logo: withCacheBuster(fresh.logo),
+        locations: persistedLocations,
+        images,
+      });
       onClose();
     } catch {
       alert("Something went wrong saving the company profile.");

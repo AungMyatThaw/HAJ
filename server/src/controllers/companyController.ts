@@ -8,8 +8,13 @@ import {
 } from "../services/companyService.js";
 import { updateLocationAddress } from "../services/locationService.js";
 
-function getLogoPathFromFile(file?: Express.Multer.File): string | undefined {
-  return file ? `/images/${file.filename}` : undefined;
+function getLogoPathFromFile(
+  file?: Express.Multer.File,
+  companyId?: string
+): string | undefined {
+  return file && companyId
+    ? `/uploads/companies/${companyId}/logo/${file.filename}`
+    : undefined;
 }
 
 export async function getCompany(req: Request, res: Response) {
@@ -30,12 +35,14 @@ export async function handleUpdateCompanyFull(req: Request, res: Response) {
   try {
     const id = String(req.params.id);
     const { name, companyPhone } = req.body;
+    console.log("PUT company", id, "| file:", req.file?.path, "| body:", req.body);
 
     const updated = await updateCompanyFull(id, {
       name,
       companyPhone,
-      logo: getLogoPathFromFile(req.file),
+      logo: getLogoPathFromFile(req.file, id),
     });
+    console.log("after save, logo =", updated?.logo);
 
     if (!updated) {
       return res.status(404).json({ error: "Company not found." });
@@ -47,7 +54,6 @@ export async function handleUpdateCompanyFull(req: Request, res: Response) {
     return res.status(500).json({ error: "Failed to update company profile." });
   }
 }
-
 export async function addLocation(req: Request, res: Response) {
   try {
     const companyId = String(req.params.id);

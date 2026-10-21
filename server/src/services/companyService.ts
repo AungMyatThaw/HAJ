@@ -10,6 +10,28 @@ export interface CompanyDetail extends CompanyRow {
   locations: LocationRow[];
 }
 
+// The logo lives in uploads/companies/<id>/logo/. If that folder has an image,
+// that file is the company's logo, whatever companies.json says.
+// The newest file wins. ?v=<time> stops the browser showing a stale cached logo.
+async function findLogoFromFolder(companyId: number): Promise<string | null> {
+  try {
+    const dir = path.resolve(__dirname, "../../../data/uploads/companies", String(companyId), "logo");
+    const names = await fs.readdir(dir);
+    let best: { name: string; mtime: number } | null = null;
+
+    for (const name of names) {
+      if (!/\.(png|jpe?g|webp|gif|avif)$/i.test(name)) continue;
+      const { mtimeMs } = await fs.stat(path.join(dir, name));
+      if (!best || mtimeMs > best.mtime) best = { name, mtime: mtimeMs };
+    }
+
+    if (!best) return null;
+    return `/uploads/companies/${companyId}/logo/${best.name}?v=${Math.round(best.mtime)}`;
+  } catch {
+    return null; // no logo folder yet
+  }
+}
+
 export async function getCompanyById(id: string | number): Promise<CompanyDetail | null> {
   const companyId = typeof id === "string" ? parseInt(id, 10) : id;
 
@@ -28,8 +50,11 @@ export async function getCompanyById(id: string | number): Promise<CompanyDetail
       displayAddress: l.displayAddress || l.address || "",
     }));
 
+  const folderLogo = await findLogoFromFolder(companyId);
+
   return {
     ...company,
+    logo: folderLogo ?? company.logo,
     locations: companyLocations,
   };
 }

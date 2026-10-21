@@ -5,7 +5,7 @@ import { fileURLToPath } from "url";
 import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
 import { sendOtpEmail, sendRegistrationApprovalRequestEmail, sendPleaseWaitEmail, sendRejectionEmail, sendPasswordResetOtpEmail } from "../utils/emailService.js";
-import { getPlanForCompany } from "../services/planService.js";
+import { getPlanForCompany } from "../services/PlanService.js";
 import { getPlanStatus, getBlockedMessage } from "../utils/planStatus.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -346,8 +346,13 @@ function generateOtp(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
-function getLogoPathFromFile(file?: Express.Multer.File): string {
-  return file ? `/images/${file.filename}` : "";
+function getLogoPathFromFile(
+  file?: Express.Multer.File,
+  companyId?: string
+): string | undefined {
+  return file && companyId
+    ? `/uploads/companies/${companyId}/logo/${file.filename}`
+    : undefined;
 }
 
 // GET /companies
@@ -551,9 +556,9 @@ export async function updateCompany(req: Request, res: Response): Promise<void |
     await writeCompanies(companies);
 
     res.json(updatedCompany);
-} catch (error) {
-  return handleError(res, error);
-}
+  } catch (error) {
+    return handleError(res, error);
+  }
 }
 
 // GET /admins
@@ -653,7 +658,7 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
     //   passwordHash: password, // plain text mock password
     // };
 
-        // Generate adminId
+    // Generate adminId
     const newAdminId = admins.length > 0 ? Math.max(...admins.map((a) => a.id)) + 1 : 1;
     const newAdmin: AdminData = {
       id: newAdminId,
@@ -685,9 +690,9 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       message: "Admin registered successfully.",
       admin: safeAdmin,
     });
-} catch (error) {
-  return handleError(res, error);
-}
+  } catch (error) {
+    return handleError(res, error);
+  }
 }
 
 // POST /login
@@ -1246,9 +1251,9 @@ export async function resetPassword(req: Request, res: Response): Promise<void |
       success: true,
       message: "Password reset successful.",
     });
-} catch (error) {
-  return handleError(res, error);
-}
+  } catch (error) {
+    return handleError(res, error);
+  }
 }
 
 // ─── Job Groups Management & Admin Control Endpoints ──────────────────────────

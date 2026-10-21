@@ -17,27 +17,7 @@
       "/uploads/companies/1/company-image-1788924623602-265540851.jpg",
       "/uploads/companies/1/company-image-1788924627152-890091458.jpg",
       "/uploads/companies/1/company-image-1788924630775-802084974.jpg",
-      "/uploads/companies/1/company-image-1789012935291-617725233.jpg",
-      "/uploads/companies/1/company-image-1789022637620-330940907.png"
-    ]
-  },
-  {
-    "id": 2,
-    "name": "Digital Solutions Ltd.",
-    "prefix": "DSL",
-    "logo": "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-2.png",
-    "companyPhone": "098-765-4321",
-    "images": []
-  },
-  {
-    "id": 3,
-    "name": "Creative Minds Inc.",
-    "prefix": "CMI",
-    "logo": "https://raw.githubusercontent.com/mantinedev/mantine/master/.demo/avatars/avatar-3.png",
-    "companyPhone": "555-0199",
-    "images": [
-      "/uploads/companies/3/company-image-1789619279035-512704865.jpg",
-      "/uploads/companies/3/company-image-1789619288176-997131853.jpg"
+      "/uploads/companies/1/company-image-1789012935291-617725233.jpg"
     ]
   },
   {
@@ -136,19 +116,6 @@
     "images": [
       "/uploads/companies/14/company-image-1789365864451-19310651.jpg",
       "/uploads/companies/14/company-image-1789365864458-162615840.jpg"
-    ]
-  },
-  {
-    "id": 15,
-    "name": "golden myanmar",
-    "prefix": "bk",
-    "companyPhone": "123456788",
-    "logo": "/images/company-logo-1790924217758.jpg",
-    "images": [
-      "/uploads/companies/15/company-image-1790748143330-455760512.jpg",
-      "/uploads/companies/15/company-image-1790748147230-75355307.jpg",
-      "/uploads/companies/15/company-image-1790911067176-905397892.jpg",
-      "/uploads/companies/15/company-image-1790914824341-202576159.jpg"
     ]
   },
   {
@@ -255,13 +222,6 @@
     "id": 27,
     "name": "Creative Minds Inc.155",
     "prefix": "d2555",
-    "companyPhone": "555-0199",
-    "logo": ""
-  },
-  {
-    "id": 28,
-    "name": "Creative Minds Inc.12222",
-    "prefix": "d224",
     "companyPhone": "555-0199",
     "logo": ""
   },

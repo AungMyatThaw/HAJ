@@ -73,7 +73,7 @@ export interface JobListItem {
   companyURL?: string | null;
   location: string | null;
   countryCode?: string | null;
-  countryName?: string;
+  countryName?: string | null;
   jobGroup: string | null;
   skillCategories: string[];
   skills?: string[];

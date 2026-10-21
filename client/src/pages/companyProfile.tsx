@@ -150,13 +150,11 @@ export default function CompanyProfile() {
       </Box>
     );
   }
-
   const logoUrl = company.logo
     ? company.logo.startsWith("http")
       ? company.logo
-      : `http://localhost:5000${company.logo}`
+      : `http://localhost:5000/${company.logo.replace(/^\/+/, "")}`
     : null;
-
   const images = company.images || [];
   const locations = company.locations || [];
   const visibleImages = images.slice(0, MAX_VISIBLE_IMAGES);
@@ -205,7 +203,7 @@ export default function CompanyProfile() {
         {/* Branch Locations Section */}
         <Paper withBorder p="xl" radius="md" mb="lg">
           <Group justify="space-between" align="center" mb="md">
-            <Group gap="xs" style={{alignItems: "center"}}>
+            <Group gap="xs" style={{ alignItems: "center" }}>
               <IconMapPin size={22} color="#16A34A" />
               <Title order={4}>Branch Locations</Title>
               <Badge size="md" h={30} style={{ backgroundColor: "#16A34A", color: "#FFFFFF" }}>
@@ -322,9 +320,9 @@ export default function CompanyProfile() {
                     key={img}
                     withBorder
                     radius="md"
-                    style={{ position: "relative", cursor: "pointer", overflow: "hidden", height: 175}}
+                    style={{ position: "relative", cursor: "pointer", overflow: "hidden", height: 175 }}
                     onClick={() => setLightboxIndex(index)}
-                  > 
+                  >
                     <img
                       src={`http://localhost:5000${img}`}
                       alt={`Company photo ${index + 1}`}
@@ -433,7 +431,7 @@ export default function CompanyProfile() {
             }
           />
         )}
-       
+
       </Container>
     </Box>
   );

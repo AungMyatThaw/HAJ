@@ -1,9 +1,9 @@
 import { readTable, writeTable } from "../utils/jsonDB.js";
 import { MS_PER_DAY } from "../utils/planStatus.js";
-import type { PlanRow } from "../types/super.js";
+import type { PlanRow } from "../types/Super.js";
 
 // Table name == json file name. Keep it in ONE constant (casing bugs!).
-const PLAN_TABLE = "planList";
+export const PLAN_TABLE = "planList";
 
 // Packages the super admin may assign. Edit to match your real plans.
 export const PACKAGE_LEVELS = ["plan1", "plan2", "plan3"];

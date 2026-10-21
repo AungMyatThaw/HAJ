@@ -88,6 +88,6 @@ export default function LocationPicker({
         width: "100%",
         height: "400px",
       }}
-    />
+    /> 
   );
 }

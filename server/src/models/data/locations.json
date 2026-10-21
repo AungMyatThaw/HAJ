@@ -108,18 +108,6 @@
     "updatedAt": "2026-09-14T06:04:24.415Z"
   },
   {
-    "id": 12,
-    "companyId": 2,
-    "title": "Digital Solutions Ltd. Japan Regional Office",
-    "address": "Digital Solutions Ltd., Osaka, Japan",
-    "postalCodes": "11181",
-    "country": "Japan",
-    "latitude": 34.6937,
-    "longitude": 135.5023,
-    "createdAt": "2026-09-16T04:34:56.935Z",
-    "updatedAt": "2026-09-16T04:34:56.935Z"
-  },
-  {
     "id": 14,
     "companyId": 4,
     "title": "JKT Main Headquarters",
@@ -432,55 +420,6 @@
     "longitude": 0,
     "createdAt": "2026-09-21T05:12:46.417Z",
     "updatedAt": "2026-09-21T05:12:46.417Z"
-  },
-  {
-    "id": 49,
-    "companyId": 15,
-    "title": "",
-    "displayAddress": "mandalay",
-    "address": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
-    "postalCodes": "05024",
-    "country": "မြန်မာ",
-    "latitude": 21.9596834,
-    "longitude": 96.0948743,
-    "createdAt": "2026-09-21T07:53:57.686Z",
-    "updatedAt": "2026-09-21T07:53:57.686Z"
-  },
-  {
-    "id": 51,
-    "companyId": 28,
-    "title": "",
-    "displayAddress": "hgghhghgddd",
-    "postalCodes": "",
-    "country": "",
-    "latitude": 0,
-    "longitude": 0,
-    "createdAt": "2026-09-21T08:15:01.231Z",
-    "updatedAt": "2026-09-21T08:15:01.231Z"
-  },
-  {
-    "id": 54,
-    "companyId": 15,
-    "title": "",
-    "displayAddress": "2855 Waizayandar Rd, Yangon, Myanmar (Burma)",
-    "postalCodes": "",
-    "country": "",
-    "latitude": 16.830866065970667,
-    "longitude": 96.17954629109151,
-    "createdAt": "2026-10-02T04:51:12.485Z",
-    "updatedAt": "2026-10-05T03:10:26.631Z"
-  },
-  {
-    "id": 55,
-    "companyId": 15,
-    "title": "",
-    "displayAddress": "Parami Bus Station, Yangon, Myanmar (Burma)",
-    "postalCodes": "",
-    "country": "",
-    "latitude": 16.8546116526066,
-    "longitude": 96.16905587826766,
-    "createdAt": "2026-10-02T07:03:52.784Z",
-    "updatedAt": "2026-10-05T03:07:55.827Z"
   },
   {
     "id": 56,

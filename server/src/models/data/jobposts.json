@@ -1,29 +1,5 @@
 [
   {
-    "id": 2,
-    "companyId": 2,
-    "jobGroup": "Food & Beverage",
-    "startDate": "2026-06-10",
-    "endDate": "2026-09-10",
-    "createdAt": "2026-06-10T09:00:00.000Z",
-    "images": [
-      "/uploads/jobs/2/job-image-1787714794283-721078686.jpg",
-      "/uploads/jobs/2/job-image-1787714794295-352381494.avif",
-      "/uploads/jobs/2/job-image-1787714794302-2331839.jpg",
-      "/uploads/jobs/2/job-image-1787714794314-443884154.avif"
-    ],
-    "countryCode": "MM"
-  },
-  {
-    "id": 3,
-    "companyId": 3,
-    "jobGroup": "Construction",
-    "startDate": "2026-07-13",
-    "endDate": "2026-10-13",
-    "createdAt": "2026-07-13T09:00:00.000Z",
-    "countryCode": "MM"
-  },
-  {
     "id": 4,
     "companyId": 4,
     "jobGroup": "Information Technology (IT)",
@@ -387,26 +363,6 @@
     "countryCode": "JP"
   },
   {
-    "id": 41,
-    "images": [],
-    "companyId": 2,
-    "jobGroup": "Engineering (Technical)",
-    "startDate": "2026-09-23",
-    "endDate": "2026-09-23",
-    "createdAt": "2026-09-23T03:17:22.098Z",
-    "countryCode": "MM"
-  },
-  {
-    "id": 42,
-    "images": [],
-    "companyId": 2,
-    "jobGroup": "Software & Engineering",
-    "startDate": "2026-09-23",
-    "endDate": "2026-10-01",
-    "createdAt": "2026-09-23T03:18:35.821Z",
-    "countryCode": "MM"
-  },
-  {
     "id": 43,
     "images": [],
     "companyId": 1,
@@ -417,16 +373,6 @@
     "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
     "countryCode": "MM",
     "updatedAt": "2026-10-02T06:58:14.754Z"
-  },
-  {
-    "id": 44,
-    "images": [],
-    "companyId": 2,
-    "jobGroup": "Engineering (Technical)",
-    "startDate": "2026-09-23",
-    "endDate": "2026-10-02",
-    "createdAt": "2026-09-23T03:22:28.912Z",
-    "countryCode": "MM"
   },
   {
     "id": 45,
@@ -475,18 +421,6 @@
     "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
     "updatedAt": "2026-10-02T08:22:02.857Z",
     "countryCode": "MM"
-  },
-  {
-    "id": 49,
-    "images": [],
-    "companyId": 15,
-    "jobGroup": "Administration & Office Support",
-    "location": "mandalay",
-    "startDate": "2026-10-02",
-    "endDate": "2026-10-31",
-    "createdAt": "2026-10-02T04:11:50.973Z",
-    "updatedAt": "2026-10-12T03:58:08.781Z",
-    "countryCode": "DZ"
   },
   {
     "id": 50,

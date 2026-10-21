@@ -8,25 +8,46 @@ import {
   Group,
   Loader,
   Modal,
-  NumberInput,
   Paper,
-  Select,
+  SegmentedControl,
   Stack,
   Switch,
   Table,
   Text,
+  TextInput,
   Title,
 } from "@mantine/core";
-import { IconAlertTriangle, IconArrowDown, IconArrowUp, IconSelector } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconArrowDown,
+  IconArrowsSort,
+  IconArrowUp,
+  IconSearch,
+  IconTrash,
+} from "@tabler/icons-react";
 import type { CompanyPlanRow, PlanStatus } from "../types/super";
 
 const API = "http://localhost:5000/api/super";
 
-// Must match PACKAGE_LEVELS in the server's planService.ts
-const PACKAGE_LEVELS = ["plan1", "plan2", "plan3"];
+// The 4 choices shown in the Manage modal.
+// packageLvl must match PACKAGE_LEVELS in the server's planService.ts
+// NOTE: these are placeholders, change them to your real combinations.
+const PLAN_OPTIONS = [
+  { value: "plan1-30", label: "plan 1 - 30 days", packageLvl: "plan1", days: 30 },
+  { value: "plan2-90", label: "plan 2 - 90 days", packageLvl: "plan2", days: 90 },
+  { value: "plan3-180", label: "plan 3 - 180 days", packageLvl: "plan3", days: 180 },
+  { value: "plan3-360", label: "plan 3 - 360 days", packageLvl: "plan3", days: 360 },
+];
 
 // Show a warning banner for active plans ending within this many days
 const EXPIRY_WARNING_DAYS = 7;
+
+// Days Left at or below this number is shown in red (0 = expired)
+const RED_DAYS_THRESHOLD = 1;
+
+// A company can only be deleted after its plan has been expired this long.
+// The server must enforce the same number.
+const DELETE_AFTER_EXPIRED_DAYS = 365;
 
 const MS_PER_DAY = 86_400_000;
 
@@ -65,6 +86,18 @@ function previewEndDate(row: CompanyPlanRow, addDays: number): string {
   return new Date(base + addDays * MS_PER_DAY).toISOString().slice(0, 10);
 }
 
+// How many full days ago the plan ended. null = no plan or not expired yet.
+function daysSinceExpired(row: CompanyPlanRow): number | null {
+  if (!row.endDate) return null;
+  const diff = Math.floor((Date.now() - new Date(row.endDate).getTime()) / MS_PER_DAY);
+  return diff > 0 ? diff : null;
+}
+
+function canDelete(row: CompanyPlanRow): boolean {
+  const days = daysSinceExpired(row);
+  return days !== null && days >= DELETE_AFTER_EXPIRED_DAYS;
+}
+
 interface SortableThProps {
   label: string;
   field: SortField;
@@ -75,13 +108,22 @@ interface SortableThProps {
 
 function SortableTh({ label, field, sortField, sortOrder, onSort }: SortableThProps) {
   const isSorted = sortField === field;
-  const Icon = !isSorted ? IconSelector : sortOrder === "asc" ? IconArrowUp : IconArrowDown;
 
   return (
     <Table.Th onClick={() => onSort(field)} style={{ cursor: "pointer", userSelect: "none" }}>
-      <Group gap={4} wrap="nowrap">
+      <Group gap={6} align="center" wrap="nowrap" style={{ display: "inline-flex" }}>
         <span>{label}</span>
-        <Icon size={14} color={isSorted ? "#16A34A" : "#94A3B8"} />
+        <Box style={{ display: "inline-flex", alignItems: "center" }}>
+          {isSorted ? (
+            sortOrder === "asc" ? (
+              <IconArrowUp size={15} stroke={2.5} color="#FFFFFF" />
+            ) : (
+              <IconArrowDown size={15} stroke={2.5} color="#FFFFFF" />
+            )
+          ) : (
+            <IconArrowsSort size={15} stroke={1.8} style={{ opacity: 0.65, color: "#FFFFFF" }} />
+          )}
+        </Box>
       </Group>
     </Table.Th>
   );
@@ -97,13 +139,20 @@ function SuperDashboard() {
   const [sortField, setSortField] = useState<SortField>("startDate");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
 
+  // Search text (matches company name or chief admin email)
+  const [filterSearch, setFilterSearch] = useState("");
+
   // Manage modal: which company is open + the form values
   const [selected, setSelected] = useState<CompanyPlanRow | null>(null);
   const [formActive, setFormActive] = useState(true);
-  const [formDays, setFormDays] = useState<number | "">("");
-  const [formPackage, setFormPackage] = useState<string | null>(null);
+  const [formOption, setFormOption] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
+
+  // Delete: the super admin must type the company name to enable the button
+  const [showDelete, setShowDelete] = useState(false);
+  const [deleteText, setDeleteText] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   const loadCompanies = () => {
     setLoading(true);
@@ -134,8 +183,19 @@ function SuperDashboard() {
     }
   };
 
+  // Filter first, then sort the filtered rows
+  const filteredRows = useMemo(() => {
+    const term = filterSearch.trim().toLowerCase();
+    if (!term) return rows;
+    return rows.filter(
+      (r) =>
+        r.companyName.toLowerCase().includes(term) ||
+        (r.chiefAdminEmail ?? "").toLowerCase().includes(term)
+    );
+  }, [rows, filterSearch]);
+
   const sortedRows = useMemo(() => {
-    return [...rows].sort((a, b) => {
+    return [...filteredRows].sort((a, b) => {
       const av = getSortValue(a, sortField);
       const bv = getSortValue(b, sortField);
       // Rows with no value (e.g. no plan yet) always go last
@@ -145,8 +205,9 @@ function SuperDashboard() {
       const cmp = av < bv ? -1 : av > bv ? 1 : 0;
       return sortOrder === "asc" ? cmp : -cmp;
     });
-  }, [rows, sortField, sortOrder]);
+  }, [filteredRows, sortField, sortOrder]);
 
+  // Counts all companies, not just the filtered ones
   const expiringSoonCount = useMemo(
     () =>
       rows.filter(
@@ -158,13 +219,14 @@ function SuperDashboard() {
   const openManage = (row: CompanyPlanRow) => {
     setSelected(row);
     setFormActive(row.status === "No plan" ? true : row.isActive);
-    setFormDays("");
-    setFormPackage(row.packageLvl);
+    setFormOption(null);
+    setShowDelete(false);
+    setDeleteText("");
     setModalError(null);
   };
 
   const closeManage = () => {
-    if (saving) return;
+    if (saving || deleting) return;
     setSelected(null);
   };
 
@@ -173,17 +235,20 @@ function SuperDashboard() {
     setModalError(null);
 
     const hasPlan = selected.status !== "No plan";
+    const option = PLAN_OPTIONS.find((o) => o.value === formOption);
     const body: { isActive?: boolean; addDays?: number; packageLvl?: string } = {};
 
     // Send only what the super admin actually changed
     if (hasPlan && formActive !== selected.isActive) body.isActive = formActive;
-    if (typeof formDays === "number" && formDays > 0) body.addDays = formDays;
-    if (formPackage && formPackage !== selected.packageLvl) body.packageLvl = formPackage;
+    if (option) {
+      body.addDays = option.days;
+      body.packageLvl = option.packageLvl;
+    }
 
     if (!hasPlan) {
-      // First plan for this company needs a package and a number of days
-      if (!formPackage || !body.addDays) {
-        setModalError("This company has no plan yet. Choose a package and enter the number of days.");
+      // First plan for this company needs one of the plan options
+      if (!option) {
+        setModalError("This company has no plan yet. Choose a plan.");
         return;
       }
       body.isActive = formActive;
@@ -219,8 +284,39 @@ function SuperDashboard() {
     }
   };
 
+  const handleDelete = async () => {
+    if (!selected) return;
+    // Double check on the client; the server checks again
+    if (!canDelete(selected) || deleteText !== selected.companyName) return;
+
+    setModalError(null);
+    setDeleting(true);
+    try {
+      const res = await fetch(`${API}/companies/${selected.companyId}`, {
+        method: "DELETE",
+      });
+
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => null);
+        throw new Error(errBody?.message ?? "Delete failed.");
+      }
+
+      const deletedId = selected.companyId;
+      setRows((prev) => prev.filter((r) => r.companyId !== deletedId));
+      setSelected(null);
+    } catch (err) {
+      console.log(err);
+      setModalError(err instanceof Error ? err.message : "Delete failed.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const hasPlan = selected ? selected.status !== "No plan" : false;
-  const daysToAdd = typeof formDays === "number" ? formDays : 0;
+  const selectedOption = PLAN_OPTIONS.find((o) => o.value === formOption);
+  const daysToAdd = selectedOption?.days ?? 0;
+  const deletable = selected ? canDelete(selected) : false;
+  const expiredDays = selected ? daysSinceExpired(selected) : null;
 
   return (
     <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
@@ -228,6 +324,18 @@ function SuperDashboard() {
         <Title order={3} fw={700} c="#1E293B" mb={20} style={{ fontSize: "1.25rem" }}>
           Super Admin Dashboard
         </Title>
+
+        <TextInput
+          className="admin-filter-control"
+          placeholder="Search by company or email"
+          value={filterSearch}
+          onChange={(e) => setFilterSearch(e.currentTarget.value)}
+          size="sm"
+          radius="md"
+          mb="md"
+          leftSection={<IconSearch size={14} color="#94A3B8" />}
+          styles={{ input: { borderColor: "#CBD5E1" }, root: { maxWidth: 320 } }}
+        />
 
         {expiringSoonCount > 0 && (
           <Alert
@@ -261,9 +369,19 @@ function SuperDashboard() {
             <Text c="dimmed" ta="center" py="xl" size="sm">
               No companies yet.
             </Text>
+          ) : sortedRows.length === 0 ? (
+            <Text c="dimmed" ta="center" py="xl" size="sm">
+              No companies match your search.
+            </Text>
           ) : (
             <Table.ScrollContainer minWidth={900}>
-              <Table withTableBorder withColumnBorders highlightOnHover verticalSpacing="sm">
+              <Table
+                withTableBorder
+                withColumnBorders
+                highlightOnHover
+                verticalSpacing="sm"
+                styles={{ th: { backgroundColor: "#16A34A", color: "#FFFFFF" } }}
+              >
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th>#</Table.Th>
@@ -304,6 +422,7 @@ function SuperDashboard() {
 
                 <Table.Tbody>
                   {sortedRows.map((row, index) => {
+                    const isRed = row.remainingDays !== null && row.remainingDays <= RED_DAYS_THRESHOLD;
                     const expiringSoon =
                       row.status === "Active" &&
                       row.remainingDays !== null &&
@@ -325,7 +444,11 @@ function SuperDashboard() {
                           {row.remainingDays === null ? (
                             "-"
                           ) : (
-                            <Text size="sm" fw={expiringSoon ? 700 : 400} c={expiringSoon ? "orange.7" : undefined}>
+                            <Text
+                              size="sm"
+                              fw={isRed || expiringSoon ? 700 : 400}
+                              c={isRed ? "red.7" : expiringSoon ? "orange.7" : undefined}
+                            >
                               {Math.max(0, row.remainingDays)}
                             </Text>
                           )}
@@ -356,7 +479,7 @@ function SuperDashboard() {
         </Paper>
       </Container>
 
-      {/* Manage modal: active/inactive, add days, change package */}
+      {/* Manage modal: active/inactive, choose plan, delete (only after long expiry) */}
       <Modal
         opened={selected !== null}
         onClose={closeManage}
@@ -377,7 +500,7 @@ function SuperDashboard() {
               </Group>
             ) : (
               <Alert color="yellow" variant="light" radius="md">
-                This company has no plan yet. Choose a package and enter the number of days to start one.
+                This company has no plan yet. Choose a plan to start one.
               </Alert>
             )}
 
@@ -389,36 +512,94 @@ function SuperDashboard() {
               color="green"
             />
 
-            <Select
-              label="Package"
-              placeholder="Select package"
-              data={PACKAGE_LEVELS}
-              value={formPackage}
-              onChange={setFormPackage}
-              allowDeselect={false}
-              radius="md"
-            />
-
-            <NumberInput
-              label={hasPlan ? "Add days" : "Number of days"}
-              placeholder="e.g. 30"
-              min={0}
-              max={3650}
-              allowDecimal={false}
-              allowNegative={false}
-              value={formDays}
-              onChange={(val) => setFormDays(typeof val === "number" ? val : "")}
-              description={
-                hasPlan
+            <div>
+              <Text size="sm" fw={500} mb={4}>
+                {hasPlan ? "Add plan" : "Choose plan"}
+              </Text>
+              <SegmentedControl
+                fullWidth
+                orientation="vertical"
+                color="green"
+                value={formOption ?? ""}
+                onChange={setFormOption}
+                data={PLAN_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+              />
+              <Text size="xs" c="dimmed" mt={6}>
+                {hasPlan
                   ? `Current end date: ${formatDate(selected.endDate)}${
                       daysToAdd > 0 ? `  →  New end date: ${previewEndDate(selected, daysToAdd)}` : ""
                     }`
                   : daysToAdd > 0
                     ? `Plan would end on ${previewEndDate(selected, daysToAdd)}`
-                    : undefined
-              }
-              radius="md"
-            />
+                    : ""}
+              </Text>
+            </div>
+
+            {/* Delete section: only for companies expired for DELETE_AFTER_EXPIRED_DAYS or more */}
+            {deletable && (
+              <Paper withBorder p="sm" radius="md" style={{ borderColor: "#FCA5A5", backgroundColor: "#FEF2F2" }}>
+                <Text size="sm" fw={600} c="red.8">
+                  Delete company
+                </Text>
+                <Text size="xs" c="dimmed" mt={2}>
+                  Plan expired {expiredDays} days ago.
+                </Text>
+
+                {!showDelete ? (
+                  <Button
+                    mt="sm"
+                    variant="outline"
+                    color="red"
+                    size="xs"
+                    radius="md"
+                    leftSection={<IconTrash size={14} />}
+                    onClick={() => setShowDelete(true)}
+                    disabled={saving}
+                  >
+                    Delete this company
+                  </Button>
+                ) : (
+                  <Stack gap="xs" mt="sm">
+                    <Text size="xs" c="red.8">
+                      This permanently deletes the company and all of its data: images, addresses, chief admin,
+                      admins, job posts and applicants' CVs. This cannot be undone.
+                    </Text>
+                    <TextInput
+                      size="xs"
+                      radius="md"
+                      label={`Type "${selected.companyName}" to confirm`}
+                      value={deleteText}
+                      onChange={(e) => setDeleteText(e.currentTarget.value)}
+                      disabled={deleting}
+                    />
+                    <Group gap="xs">
+                      <Button
+                        color="red"
+                        size="xs"
+                        radius="md"
+                        onClick={handleDelete}
+                        loading={deleting}
+                        disabled={deleteText !== selected.companyName}
+                      >
+                        Delete permanently
+                      </Button>
+                      <Button
+                        variant="default"
+                        size="xs"
+                        radius="md"
+                        onClick={() => {
+                          setShowDelete(false);
+                          setDeleteText("");
+                        }}
+                        disabled={deleting}
+                      >
+                        Cancel
+                      </Button>
+                    </Group>
+                  </Stack>
+                )}
+              </Paper>
+            )}
 
             {modalError && (
               <Text c="red" size="sm">
@@ -427,10 +608,10 @@ function SuperDashboard() {
             )}
 
             <Group justify="flex-end" mt="xs">
-              <Button variant="default" onClick={closeManage} disabled={saving} radius="md">
+              <Button variant="default" onClick={closeManage} disabled={saving || deleting} radius="md">
                 Cancel
               </Button>
-              <Button color="green" onClick={handleSave} loading={saving} radius="md">
+              <Button color="green" onClick={handleSave} loading={saving} disabled={deleting} radius="md">
                 Save
               </Button>
             </Group>

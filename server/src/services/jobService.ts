@@ -266,16 +266,16 @@ export async function updateJob(
   }
 
   // 2b.
-  if( 
-      data.salaryMin !== undefined || 
-      data.salaryMax !== undefined ||
-      data.salaryType !== undefined || 
-      data.currency !== undefined) {
+  if (
+    data.salaryMin !== undefined ||
+    data.salaryMax !== undefined ||
+    data.salaryType !== undefined ||
+    data.currency !== undefined) {
     const currentSalary = jobsalaries.find((s) => s.jobPostId === jobId);
     const salaryError = validateSalary(
       data.currency ?? currentSalary?.currency ?? "MMK",
       data.salaryType ?? currentSalary?.salaryType ?? "",
-      data.salaryMin !== undefined ? data.salaryMin : currentSalary?. salaryMin
+      data.salaryMin !== undefined ? data.salaryMin : currentSalary?.salaryMin
 
     );
     if (salaryError) throw new Error(salaryError);
@@ -581,7 +581,7 @@ export async function getJobById(id: string | number, includeInactive = false): 
     company: company?.name ?? null,
     logo: company?.logo ?? null,
     companyPhone: company?.companyPhone ?? null,
-    location: jp.location?? (location?.address ?? null),
+    location: jp.location ?? (location?.address ?? null),
     countryCode: jp.countryCode ?? null,
     countryName,
     jobGroup: jp.jobGroup ?? null,
@@ -823,7 +823,7 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     data.salaryMin
   )
 
-  if( salaryError ) throw new Error(salaryError);
+  if (salaryError) throw new Error(salaryError);
 
   // 3. Create jobposts row. `location` is stored as the branch's bare
   // displayAddress, the same format the edit page uses for its dropdown values

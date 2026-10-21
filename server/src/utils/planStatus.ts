@@ -1,4 +1,4 @@
-import type { PlanRow, PlanStatus } from "../types/super.js";
+import type { PlanRow, PlanStatus } from "../types/Super.js";
 
 export const MS_PER_DAY = 86_400_000;
 

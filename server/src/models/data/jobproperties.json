@@ -1,38 +1,5 @@
 [
   {
-    "id": 4,
-    "jobPostId": 2,
-    "jobPropertyKey": "title",
-    "title": null,
-    "body": "Backend Developer"
-  },
-  {
-    "id": 8,
-    "jobPostId": 3,
-    "jobPropertyKey": "title",
-    "title": "Title",
-    "body": "Node.js developer"
-  },
-  {
-    "id": 11,
-    "jobPostId": 2,
-    "jobPropertyKey": "description",
-    "body": "Node.js developer needed for our team."
-  },
-  {
-    "id": 6,
-    "jobPostId": 3,
-    "jobPropertyKey": "Requirement",
-    "title": "Requirements",
-    "body": "3+ years Node.js experience"
-  },
-  {
-    "id": 14,
-    "jobPostId": 3,
-    "jobPropertyKey": "Bonus",
-    "body": "Here is new ones"
-  },
-  {
     "id": 16,
     "jobPostId": 4,
     "jobPropertyKey": "title",
@@ -357,18 +324,6 @@
     "body": "Here is a bonus"
   },
   {
-    "id": 12,
-    "jobPostId": 2,
-    "jobPropertyKey": "Requirement",
-    "body": "Require to add a 10 year experience in full-stack coding"
-  },
-  {
-    "id": 13,
-    "jobPostId": 2,
-    "jobPropertyKey": "Bonus",
-    "body": "This is a new ones!!! Holidays"
-  },
-  {
     "id": 80,
     "jobPostId": 30,
     "jobPropertyKey": "title",
@@ -391,12 +346,6 @@
     "jobPostId": 32,
     "jobPropertyKey": "description",
     "body": "We need a full stuck developerq"
-  },
-  {
-    "id": 87,
-    "jobPostId": 3,
-    "jobPropertyKey": "description",
-    "body": "We are seeking a talented Construction professional to join our expanding team."
   },
   {
     "id": 88,
@@ -657,30 +606,6 @@
     "body": "This is it"
   },
   {
-    "id": 137,
-    "jobPostId": 41,
-    "jobPropertyKey": "title",
-    "body": "gg"
-  },
-  {
-    "id": 138,
-    "jobPostId": 41,
-    "jobPropertyKey": "description",
-    "body": "hello"
-  },
-  {
-    "id": 139,
-    "jobPostId": 42,
-    "jobPropertyKey": "title",
-    "body": "Bank Manager"
-  },
-  {
-    "id": 140,
-    "jobPostId": 42,
-    "jobPropertyKey": "description",
-    "body": "Department of Justice"
-  },
-  {
     "id": 141,
     "jobPostId": 43,
     "jobPropertyKey": "title",
@@ -691,18 +616,6 @@
     "jobPostId": 43,
     "jobPropertyKey": "description",
     "body": "Chiefdfds"
-  },
-  {
-    "id": 143,
-    "jobPostId": 44,
-    "jobPropertyKey": "title",
-    "body": "Firefighter"
-  },
-  {
-    "id": 144,
-    "jobPostId": 44,
-    "jobPropertyKey": "description",
-    "body": "Car Driver"
   },
   {
     "id": 145,
@@ -787,24 +700,6 @@
     "jobPostId": 43,
     "jobPropertyKey": "Workplace Type",
     "body": "sdfs"
-  },
-  {
-    "id": 181,
-    "jobPostId": 49,
-    "jobPropertyKey": "title",
-    "body": "Administration "
-  },
-  {
-    "id": 182,
-    "jobPostId": 49,
-    "jobPropertyKey": "description",
-    "body": "gg"
-  },
-  {
-    "id": 183,
-    "jobPostId": 49,
-    "jobPropertyKey": "Requirement",
-    "body": "2"
   },
   {
     "id": 160,

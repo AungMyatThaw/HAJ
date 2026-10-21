@@ -1,13 +1,5 @@
 [
   {
-    "jobPostId": 2,
-    "name": "Full-time"
-  },
-  {
-    "jobPostId": 3,
-    "name": "Part-time"
-  },
-  {
     "jobPostId": 4,
     "name": "Permanent"
   },
@@ -144,19 +136,7 @@
     "name": "Full-time"
   },
   {
-    "jobPostId": 41,
-    "name": "Part-time"
-  },
-  {
-    "jobPostId": 42,
-    "name": "Freelance"
-  },
-  {
     "jobPostId": 43,
-    "name": "Contract"
-  },
-  {
-    "jobPostId": 44,
     "name": "Contract"
   },
   {
@@ -174,10 +154,6 @@
   {
     "jobPostId": 48,
     "name": "Full-time"
-  },
-  {
-    "jobPostId": 49,
-    "name": "Part-time"
   },
   {
     "jobPostId": 50,
