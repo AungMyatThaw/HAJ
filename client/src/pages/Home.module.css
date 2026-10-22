@@ -1432,8 +1432,8 @@
   width: 42px;
   height: 42px;
   border-radius: 10px;
-  background: #ecfdf5;
-  border: 1px solid #bbf7d0;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1455,19 +1455,36 @@
 }
 
 .contactCopyBtn {
-  color: #16a34a !important;
-  background-color: #ecfdf5 !important;
-  border: 1px solid #bbf7d0 !important;
+  color: #64748b !important;
+  background-color: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
   font-weight: 600 !important;
   font-size: 0.82rem !important;
   padding: 4px 12px !important;
   border-radius: 8px !important;
-  transition: background-color 0.2s ease, border-color 0.2s ease !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease !important;
 }
 
 .contactCopyBtn:hover {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+
+.contactCopyBtnCopied {
+  color: #16a34a !important;
+  background-color: #ecfdf5 !important;
+  border: 1px solid #86efac !important;
+  font-weight: 600 !important;
+  font-size: 0.82rem !important;
+  padding: 4px 12px !important;
+  border-radius: 8px !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease !important;
+}
+
+.contactCopyBtnCopied:hover {
   background-color: #dcfce7 !important;
-  border-color: #86efac !important;
+  border-color: #4ade80 !important;
 }
 
 /* Social buttons */

@@ -189,13 +189,6 @@
     "currency": "MMK"
   },
   {
-    "jobPostId": 32,
-    "salaryMin": 450,
-    "salaryMax": 500,
-    "salaryType": "Hourly",
-    "currency": "MMK"
-  },
-  {
     "jobPostId": 33,
     "salaryMin": 500000,
     "salaryMax": 1200000,
@@ -260,13 +253,6 @@
   },
   {
     "jobPostId": 42,
-    "salaryMin": 0,
-    "salaryMax": 0,
-    "salaryType": "Negotiable",
-    "currency": "MMK"
-  },
-  {
-    "jobPostId": 43,
     "salaryMin": 0,
     "salaryMax": 0,
     "salaryType": "Negotiable",

@@ -285,25 +285,6 @@
     "countryCode": "MM"
   },
   {
-    "id": 32,
-    "images": [
-      "/uploads/companies/1/company-image-1788514180136-457563329.jpg",
-      "/uploads/companies/1/bridge.jpg",
-      "/uploads/companies/1/green.webp",
-      "/uploads/companies/1/tree.jpg",
-      "/uploads/companies/1/farm.avif",
-      "/uploads/companies/1/shows.avif"
-    ],
-    "companyId": 1,
-    "jobGroup": "Engineering (Technical)",
-    "startDate": "2026-08-11",
-    "endDate": "2026-08-29",
-    "createdAt": "2026-09-11T07:17:26.640Z",
-    "location": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
-    "updatedAt": "2026-10-02T04:54:20.515Z",
-    "countryCode": "MM"
-  },
-  {
     "id": 33,
     "companyId": 12,
     "jobGroup": "Software & Engineering",
@@ -405,18 +386,6 @@
     "endDate": "2026-10-01",
     "createdAt": "2026-09-23T03:18:35.821Z",
     "countryCode": "MM"
-  },
-  {
-    "id": 43,
-    "images": [],
-    "companyId": 1,
-    "jobGroup": "Software & Engineering",
-    "startDate": "2026-09-23",
-    "endDate": "2026-10-09",
-    "createdAt": "2026-09-23T03:19:43.748Z",
-    "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
-    "countryCode": "MM",
-    "updatedAt": "2026-10-02T06:58:14.754Z"
   },
   {
     "id": 44,

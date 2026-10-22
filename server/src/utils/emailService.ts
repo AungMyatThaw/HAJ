@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import dotenv from "dotenv";
 import { fileURLToPath } from "url";
 import path from "path";
+import tls from "tls";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, "../../.env.login") });
@@ -77,18 +78,126 @@ export async function sendPleaseWaitEmail(toEmail: string): Promise<void> {
 }
 
 /**
+ * Checks via Gmail IMAP whether Google's mailer-daemon returned
+ * an "Address not found" bounce for the specified email.
+ */
+export async function checkGmailDeliveryBounce(targetEmail: string, waitMs = 3800): Promise<string | null> {
+  const user = process.env.EMAIL_USER;
+  const pass = process.env.EMAIL_PASS;
+  if (!user || !pass) return null;
+
+  // Give Google Mail Delivery Subsystem time to bounce if the address doesn't exist
+  await new Promise((r) => setTimeout(r, waitMs));
+
+  return new Promise((resolve) => {
+    let client: tls.TLSSocket | null = null;
+    let resolved = false;
+
+    const finish = (result: string | null) => {
+      if (!resolved) {
+        resolved = true;
+        clearTimeout(hardTimeout);
+        if (client) {
+          try { client.write("z99 LOGOUT\r\n"); } catch (_) {}
+          setTimeout(() => { try { client?.destroy(); } catch (_) {} }, 200);
+        }
+        resolve(result);
+      }
+    };
+
+    const hardTimeout = setTimeout(() => {
+      finish(null);
+    }, 12000);
+
+    try {
+      client = tls.connect(993, "imap.gmail.com", { rejectUnauthorized: false });
+    } catch (_) {
+      return finish(null);
+    }
+
+    let step = 0;
+    let buffer = "";
+    let attempts = 0;
+
+    const searchBounces = () => {
+      step = 3;
+      buffer = "";
+      client?.write('z3 SEARCH FROM "mailer-daemon"\r\n');
+    };
+
+    client.on("data", (chunk) => {
+      buffer += chunk.toString();
+
+      if (step === 0 && buffer.includes("* OK")) {
+        step = 1;
+        buffer = "";
+        client?.write(`z1 LOGIN "${user}" "${pass}"\r\n`);
+      } else if (step === 1 && buffer.includes("z1 OK")) {
+        step = 2;
+        buffer = "";
+        client?.write("z2 SELECT INBOX\r\n");
+      } else if (step === 2 && buffer.includes("z2 OK")) {
+        searchBounces();
+      } else if (step === 3 && buffer.includes("z3 OK")) {
+        step = 4;
+        const match = buffer.match(/\* SEARCH ([\d ]+)/);
+        if (match && match[1]?.trim()) {
+          const uids = match[1].trim().split(/\s+/);
+          const recentUids = uids.slice(-10);
+          buffer = "";
+          client?.write(`z4 FETCH ${recentUids.join(",")} (BODY[HEADER.FIELDS (DATE SUBJECT TO FROM)] BODY[TEXT]<0.2000>)\r\n`);
+        } else {
+          if (attempts === 0) {
+            attempts++;
+            setTimeout(searchBounces, 1500);
+          } else {
+            finish(null);
+          }
+        }
+      } else if (step === 4 && (buffer.includes("z4 OK") || buffer.includes("Address not found") || buffer.includes("550 5.1.1"))) {
+        const lowerBuf = buffer.toLowerCase();
+        const cleanTarget = targetEmail.trim().toLowerCase();
+        if (
+          lowerBuf.includes(cleanTarget) &&
+          (lowerBuf.includes("address not found") ||
+           lowerBuf.includes("couldn't be found") ||
+           lowerBuf.includes("does not exist") ||
+           lowerBuf.includes("550 5.1.1") ||
+           lowerBuf.includes("550-5.1.1"))
+        ) {
+          finish(`Address not found: The Gmail address "${targetEmail}" does not exist or is unable to receive mail.`);
+          return;
+        }
+
+        if (buffer.includes("z4 OK")) {
+          if (attempts === 0) {
+            attempts++;
+            setTimeout(searchBounces, 1500);
+          } else {
+            finish(null);
+          }
+        }
+      }
+    });
+
+    client.on("error", () => finish(null));
+  });
+}
+
+/**
  * Sends an OTP verification email to the given address.
  * @param toEmail  - recipient email
  * @param otp      - 6-digit OTP code
  * @param sid      - optional register session ID to embed as a link back to Step 3
  */
-export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, packageLevel?: number | string): Promise<void> {
+export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, packageLevel?: number | string, isResend?: boolean): Promise<void> {
   // Always log OTP to server console for easy debugging/development testing
   console.log(`\n========================================`);
   console.log(`🔑 [OTP CODE] Target Email: ${toEmail}`);
   console.log(`🔑 [OTP CODE] Code: ${otp}`);
   if (packageLevel) console.log(`📦 [PACKAGE LEVEL]: ${packageLevel} Days`);
   if (sid) console.log(`🔗 [REGISTRATION LINK] ?sid=${sid}`);
+  if (isResend) console.log(`🔄 [REQUEST NEW OTP] (Resend request - registration button omitted)`);
   console.log(`========================================\n`);
 
   const clientBaseUrl = process.env.CLIENT_URL || "http://localhost:5173";
@@ -120,7 +229,7 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, p
             Welcome to JKT Recruit! 🎉
           </p>
           <p style="color: #374151; font-size: 14px; margin: 0 0 20px;">
-            Your Chief Admin account invitation has been prepared for the <strong>${packageText}</strong>. Use the verification code below to complete your registration. This code is valid for <strong>48 hours</strong>.
+            Your Chief Admin account invitation has been prepared for the <strong>${packageText}</strong>. Use the verification code below to complete your registration.
           </p>
 
           <!-- OTP Box -->
@@ -133,25 +242,15 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, p
             </span>
           </div>
 
-          ${registerLink ? `
+          ${!isResend && registerLink ? `
           <!-- CTA Button -->
           <div style="text-align: center; margin-bottom: 24px;">
             <a href="${registerLink}" target="_self"
               style="display: inline-block; background-color: #16A34A; color: #ffffff; padding: 14px 28px; font-size: 15px; font-weight: bold; text-decoration: none; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);">
               ✅ Complete Registration
             </a>
-            <p style="color: #94A3B8; font-size: 11px; margin-top: 12px;">
-              Or copy and paste this link in your browser:
-            </p>
-            <p style="color: #94A3B8; font-size: 11px; margin-top: 4px;">
-              <a href="${registerLink}" style="color: #16A34A;">${registerLink}</a>
-            </p>
           </div>
           ` : ""}
-
-          <p style="color: #6B7280; font-size: 13px; margin: 0;">
-            If you did not expect this invitation, you can safely ignore this email.
-          </p>
         </div>
 
         <!-- Footer -->
@@ -166,8 +265,20 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, p
 
   try {
     const info = await transporter.sendMail(mailOptions);
-    console.log(`\u2709\ufe0f OTP email successfully sent to ${toEmail}`);
+    console.log(`✉️ OTP email successfully sent to ${toEmail}`);
     console.log(`   Message ID: ${info.messageId}`);
+
+    // If recipient is a Gmail address and Gmail SMTP is used, verify deliverability against Google's bounce subsystem
+    const host = (process.env.EMAIL_HOST || "").toLowerCase();
+    if (toEmail.toLowerCase().includes("@gmail.com") && (host.includes("gmail") || host === "smtp.gmail.com")) {
+      console.log(`🔍 Checking Google mail delivery bounce for ${toEmail}...`);
+      const bounceError = await checkGmailDeliveryBounce(toEmail);
+      if (bounceError) {
+        console.warn(`🚨 Mail delivery bounce detected for ${toEmail}:`, bounceError);
+        throw new Error(bounceError);
+      }
+      console.log(`✅ No bounce detected for ${toEmail}. Recipient mailbox is valid.`);
+    }
   } catch (error: any) {
     console.error(`\u274c Failed to send OTP email to ${toEmail}:`, error.message);
     if (error.code === "EAUTH") {
@@ -333,7 +444,6 @@ export async function sendPasswordResetOtpEmail(toEmail: string, otp: string): P
           </p>
           <p style="color: #374151; font-size: 14px; margin: 0 0 20px;">
             Use the OTP code below to verify your identity and proceed with resetting your password.
-            This code is valid for <strong>48 hours</strong>.
           </p>
 
           <!-- OTP Box: Warm yellow surface with amber dashed border -->

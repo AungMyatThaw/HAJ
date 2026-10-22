@@ -1,6 +1,6 @@
 import { readTable, writeTable } from "../utils/jsonDB.js";
 import { MS_PER_DAY } from "../utils/planStatus.js";
-import type { PlanRow } from "../types/super.js";
+import type { PlanRow } from "../types/Super.js";
 
 // Table name == json file name. Keep it in ONE constant (casing bugs!).
 const PLAN_TABLE = "planList";

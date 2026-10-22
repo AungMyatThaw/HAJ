@@ -30,5 +30,13 @@
     "endDate": "2027-04-13T04:19:25.670Z",
     "packageLvl": "plan2",
     "isActive": true
+  },
+  {
+    "id": 5,
+    "companyId": 29,
+    "startDate": "2026-10-16T04:26:41.108Z",
+    "endDate": "2026-12-15T04:26:41.108Z",
+    "packageLvl": "plan1",
+    "isActive": true
   }
 ]

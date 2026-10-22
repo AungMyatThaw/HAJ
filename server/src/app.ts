@@ -13,7 +13,7 @@ import skillRoutes from "./routes/skillRoutes.js";
 import companyRoutes from "./routes/companyRoutes.js";
 import geocodeRoutes from "./routes/geocodeRoutes.js";
 import countryRoutes from "./routes/countryRoutes.js";
-import SuperRoutes from "./routes/SuperRoutes.js";
+import SuperRoutes from "./routes/superRoutes.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();

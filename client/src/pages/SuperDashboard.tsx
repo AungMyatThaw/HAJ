@@ -4,21 +4,40 @@ import {
   Badge,
   Box,
   Button,
+  CloseButton,
   Container,
   Group,
   Loader,
   Modal,
   NumberInput,
   Paper,
+  Progress,
   Select,
   Stack,
   Switch,
   Table,
   Text,
   Title,
+  TextInput,
+  ActionIcon,
+  Tooltip,
 } from "@mantine/core";
-import { IconAlertTriangle, IconArrowDown, IconArrowUp, IconSelector } from "@tabler/icons-react";
-import type { CompanyPlanRow, PlanStatus } from "../types/super";
+import { useNavigate } from "react-router-dom";
+import {
+  IconAlertTriangle,
+  IconArrowDown,
+  IconArrowUp,
+  IconSelector,
+  IconMail,
+  IconPackage,
+  IconCopy,
+  IconCheck,
+  IconAlertCircle,
+  IconArrowRight,
+  IconLogout,
+} from "@tabler/icons-react";
+import type { CompanyPlanRow, PlanStatus } from "../types/Super";
+import { createChiefRegistration, getSystemAdmin, clearSystemAdmin } from "../services/authService";
 
 const API = "http://localhost:5000/api/super";
 
@@ -38,6 +57,7 @@ const STATUS_COLOR: Record<PlanStatus, string> = {
   Inactive: "gray",
   Expired: "red",
   "No plan": "yellow",
+  Pending: "blue",
 };
 
 function formatDate(iso: string | null): string {
@@ -88,7 +108,20 @@ function SortableTh({ label, field, sortField, sortOrder, onSort }: SortableThPr
 }
 
 function SuperDashboard() {
-  // TODO: when the super admin login is ready, redirect to it here if nobody is logged in.
+  const navigate = useNavigate();
+  const systemAdmin = getSystemAdmin();
+  const [logoutModalOpened, setLogoutModalOpened] = useState(false);
+
+  useEffect(() => {
+    if (!getSystemAdmin()) {
+      navigate("/system-admin/login");
+    }
+  }, [navigate]);
+
+  const handleLogout = () => {
+    clearSystemAdmin();
+    navigate("/system-admin/login");
+  };
 
   const [rows, setRows] = useState<CompanyPlanRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,6 +137,139 @@ function SuperDashboard() {
   const [formPackage, setFormPackage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
+
+  // Set Package Level & Send Invitation Modal state
+  const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [invitePackageLevel, setInvitePackageLevel] = useState<string>("");
+  const [inviting, setInviting] = useState(false);
+  const [inviteProgress, setInviteProgress] = useState<number>(0);
+  const [inviteStageText, setInviteStageText] = useState<string>("");
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [packageError, setPackageError] = useState<string | null>(null);
+  const [createdInvitation, setCreatedInvitation] = useState<{
+    email: string;
+    packageLevel: number;
+    sid: string;
+  } | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleOpenInviteModal = () => {
+    setEmailError(null);
+    setPackageError(null);
+    setCreatedInvitation(null);
+    setInviteEmail("");
+    setInvitePackageLevel("");
+    setCopiedLink(false);
+    setInviteModalOpen(true);
+  };
+
+  // Text-sensitive Gmail validation according to Google account specifications
+  function validateGmail(email: string): string | null {
+    const trimmed = email.trim();
+    if (!trimmed) {
+      return "Please enter the Chief Admin's Gmail address.";
+    }
+    if (!trimmed.includes("@")) {
+      return "Please include an '@' in the email address.";
+    }
+    const parts = trimmed.split("@");
+    if (parts.length !== 2) {
+      return "Please enter a valid email address.";
+    }
+    const [username, domain] = parts;
+    const lowerDomain = domain.toLowerCase();
+    if (lowerDomain !== "gmail.com" && lowerDomain !== "googlemail.com") {
+      return "Only valid Gmail accounts (@gmail.com) are allowed.";
+    }
+    if (username.length < 6 || username.length > 30) {
+      return `Gmail username must be between 6 and 30 characters long (currently ${username.length}).`;
+    }
+    if (!/^[a-zA-Z0-9.]+$/.test(username)) {
+      return "Gmail username can only contain letters (a-z), numbers (0-9), and periods (.).";
+    }
+    if (username.startsWith(".") || username.endsWith(".")) {
+      return "Gmail username cannot begin or end with a period (.).";
+    }
+    if (username.includes("..")) {
+      return "Gmail username cannot contain consecutive periods (..).";
+    }
+    return null;
+  }
+
+  const handleSendInvitation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEmailError(null);
+    setPackageError(null);
+    const cleanEmail = inviteEmail.trim().toLowerCase();
+
+    // Text-sensitive Gmail validation
+    const validationError = validateGmail(cleanEmail);
+    if (validationError) {
+      setEmailError(validationError);
+      return;
+    }
+    if (!invitePackageLevel) {
+      setPackageError("Please select a package level.");
+      return;
+    }
+
+    setInviting(true);
+    setInviteProgress(10);
+    setInviteStageText("Connecting to Gmail SMTP server...");
+
+    const startTime = Date.now();
+    const progressTimer = setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 1600) {
+        const p = 10 + (elapsed / 1600) * 25; // 10% -> 35%
+        setInviteProgress(Math.min(35, p));
+        setInviteStageText("Connecting & sending OTP code...");
+      } else if (elapsed < 5500) {
+        const p = 35 + ((elapsed - 1600) / 3900) * 40; // 35% -> 75%
+        setInviteProgress(Math.min(75, p));
+        setInviteStageText("Waiting for Google delivery verification...");
+      } else if (elapsed < 8500) {
+        const p = 75 + ((elapsed - 5500) / 3000) * 18; // 75% -> 93%
+        setInviteProgress(Math.min(93, p));
+        setInviteStageText("Checking mailbox existence via IMAP...");
+      } else {
+        setInviteProgress((prev) => Math.min(98, prev + 0.3));
+        setInviteStageText("Finalizing verification...");
+      }
+    }, 150);
+
+    try {
+      const res = await createChiefRegistration(cleanEmail, Number(invitePackageLevel));
+      clearInterval(progressTimer);
+      setInviteProgress(100);
+      setInviteStageText("Verified & invitation sent successfully!");
+      await new Promise((r) => setTimeout(r, 400));
+
+      setCreatedInvitation({
+        email: res.email,
+        packageLevel: res.packageLevel,
+        sid: res.sid,
+      });
+      setInviteEmail("");
+      setInvitePackageLevel("");
+      loadCompanies();
+    } catch (err: any) {
+      setEmailError(err.message || "Failed to send invitation.");
+    } finally {
+      clearInterval(progressTimer);
+      setInviting(false);
+      setInviteProgress(0);
+      setInviteStageText("");
+    }
+  };
+
+  const handleCopyLink = (sid: string) => {
+    const url = `${window.location.origin}/register?sid=${encodeURIComponent(sid)}`;
+    navigator.clipboard.writeText(url);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
 
   const loadCompanies = () => {
     setLoading(true);
@@ -225,9 +391,39 @@ function SuperDashboard() {
   return (
     <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
       <Container size="xl" py={28}>
-        <Title order={3} fw={700} c="#1E293B" mb={20} style={{ fontSize: "1.25rem" }}>
-          Super Admin Dashboard
-        </Title>
+        <Group justify="space-between" align="center" mb={24} wrap="wrap" gap="md">
+          <Box>
+            <Title order={3} fw={700} c="#1E293B" style={{ fontSize: "1.25rem" }}>
+              Super Admin Dashboard
+            </Title>
+            {systemAdmin && (
+              <Text size="xs" c="#64748B" mt={2}>
+                Logged in as <Text component="span" fw={600} c="#334155">{systemAdmin.name || systemAdmin.username}</Text>
+              </Text>
+            )}
+          </Box>
+          <Group gap="sm" align="center">
+            <Button
+              className="btn-primary"
+              leftSection={<IconMail size={16} />}
+              onClick={handleOpenInviteModal}
+            >
+              Set Package Level &amp; Send Invitation
+            </Button>
+            <Button
+              variant="outline"
+              color="red"
+              leftSection={<IconLogout size={16} />}
+              onClick={() => setLogoutModalOpened(true)}
+              style={{
+                borderColor: "#EF4444",
+                color: "#EF4444",
+              }}
+            >
+              Logout
+            </Button>
+          </Group>
+        </Group>
 
         {expiringSoonCount > 0 && (
           <Alert
@@ -313,9 +509,31 @@ function SuperDashboard() {
                       <Table.Tr key={row.companyId}>
                         <Table.Td>{index + 1}</Table.Td>
                         <Table.Td>
-                          <Text size="sm" fw={600} c="#1E293B">
-                            {row.companyName}
-                          </Text>
+                          {row.status === "Pending" ? (
+                            <Stack gap={4}>
+                              <Text size="sm" fw={600} c="#1E293B">
+                                Company Name:{" "}
+                                <Text component="span" fw={500} c="dimmed">
+                                  pending
+                                </Text>
+                              </Text>
+                              <Text size="sm" fw={600} c="#1E293B">
+                                Admin Name:{" "}
+                                <Text
+                                  component="span"
+                                  fw={500}
+                                  c={row.adminStatus === "created" ? "teal.7" : "dimmed"}
+                                  title={row.adminName || undefined}
+                                >
+                                  {row.adminStatus === "created" ? "created" : "pending"}
+                                </Text>
+                              </Text>
+                            </Stack>
+                          ) : (
+                            <Text size="sm" fw={600} c="#1E293B">
+                              {row.companyName}
+                            </Text>
+                          )}
                         </Table.Td>
                         <Table.Td>{row.chiefAdminEmail ?? "-"}</Table.Td>
                         <Table.Td>{row.packageLvl ?? "-"}</Table.Td>
@@ -339,11 +557,12 @@ function SuperDashboard() {
                           <Button
                             size="xs"
                             variant="outline"
-                            color="green"
+                            color={row.companyId <= 0 ? "gray" : "green"}
                             radius="md"
+                            disabled={row.companyId <= 0}
                             onClick={() => openManage(row)}
                           >
-                            Manage
+                            {row.companyId <= 0 ? "Pending Setup" : "Manage"}
                           </Button>
                         </Table.Td>
                       </Table.Tr>
@@ -410,9 +629,8 @@ function SuperDashboard() {
               onChange={(val) => setFormDays(typeof val === "number" ? val : "")}
               description={
                 hasPlan
-                  ? `Current end date: ${formatDate(selected.endDate)}${
-                      daysToAdd > 0 ? `  →  New end date: ${previewEndDate(selected, daysToAdd)}` : ""
-                    }`
+                  ? `Current end date: ${formatDate(selected.endDate)}${daysToAdd > 0 ? `  →  New end date: ${previewEndDate(selected, daysToAdd)}` : ""
+                  }`
                   : daysToAdd > 0
                     ? `Plan would end on ${previewEndDate(selected, daysToAdd)}`
                     : undefined
@@ -436,6 +654,168 @@ function SuperDashboard() {
             </Group>
           </Stack>
         )}
+      </Modal>
+
+      {/* Set Package Level & Send Invitation Modal */}
+      <Modal
+        opened={inviteModalOpen}
+        onClose={() => setInviteModalOpen(false)}
+        title={
+          <Group gap="xs">
+            <IconPackage size={20} color="#16A34A" />
+            <Text fw={700} size="md" c="#1E293B">
+              Set Package Level &amp; Send Invitation
+            </Text>
+          </Group>
+        }
+        centered
+        radius="md"
+        size="md"
+      >
+        <Stack gap="md">
+          <Text size="xs" c="dimmed">
+            Enter the Chief Admin's email address and specify the charged package duration. The registration
+            link and OTP verification code will be dispatched directly to their email.
+          </Text>
+
+          {createdInvitation && (
+            <Alert
+              icon={<IconCheck size={18} />}
+              color="green"
+              radius="md"
+            >
+              <Text size="sm" c="#15803D" fw={600}>
+                Success! Invitation sent.
+              </Text>
+            </Alert>
+          )}
+
+          <form onSubmit={handleSendInvitation} noValidate>
+            <Stack gap="md">
+              <TextInput
+                label="Chief Admin Gmail Address"
+                placeholder="e.g. chiefadmin@gmail.com"
+                type="email"
+                value={inviteEmail}
+                error={emailError ? emailError : undefined}
+                onChange={(e) => {
+                  setInviteEmail(e.target.value);
+                  if (emailError) setEmailError(null);
+                }}
+                required
+                leftSection={<IconMail size={16} color="#94A3B8" />}
+                rightSection={
+                  inviteEmail ? (
+                    <CloseButton
+                      aria-label="Clear email"
+                      size="sm"
+                      onClick={() => {
+                        setInviteEmail("");
+                        if (emailError) setEmailError(null);
+                      }}
+                    />
+                  ) : null
+                }
+              />
+
+              <Select
+                label="Package Level (Duration)"
+                placeholder="Select package duration"
+                value={invitePackageLevel || null}
+                error={packageError ? packageError : undefined}
+                onChange={(val) => {
+                  setInvitePackageLevel(val || "");
+                  if (packageError) setPackageError(null);
+                }}
+                data={[
+                  { value: "30", label: "30 Days (Standard Package - plan1)" },
+                  { value: "60", label: "60 Days (Extended Package - plan2)" },
+                  { value: "90", label: "90 Days (Quarterly Package - plan3)" },
+                ]}
+                required
+                leftSection={<IconPackage size={16} color="#94A3B8" />}
+              />
+
+              {inviting && (
+                <Paper withBorder p="sm" radius="md" bg="#F8FAFC" style={{ borderColor: "#E2E8F0" }}>
+                  <Stack gap={6}>
+                    <Group justify="space-between" align="center">
+                      <Group gap={6} align="center">
+                        <Loader size={14} color="green" />
+                        <Text size="xs" fw={600} c="#16A34A">
+                          {inviteStageText}
+                        </Text>
+                      </Group>
+                      <Text size="xs" fw={700} c="#64748B">
+                        {Math.round(inviteProgress)}%
+                      </Text>
+                    </Group>
+                    <Progress
+                      value={inviteProgress}
+                      animated
+                      striped
+                      color="green"
+                      radius="xl"
+                      size="sm"
+                    />
+                  </Stack>
+                </Paper>
+              )}
+
+              <Group justify="flex-end" mt="sm">
+                <Button variant="default" onClick={() => setInviteModalOpen(false)} disabled={inviting}>
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={inviting}
+                  className="btn-primary"
+                  leftSection={inviting ? <Loader size={16} color="white" /> : undefined}
+                  rightSection={!inviting ? <IconArrowRight size={16} /> : undefined}
+                >
+                  {inviting ? "Verifying & Sending..." : "Confirm & Send Invitation"}
+                </Button>
+              </Group>
+            </Stack>
+          </form>
+        </Stack>
+      </Modal>
+
+      {/* Logout Confirmation Modal */}
+      <Modal
+        opened={logoutModalOpened}
+        onClose={() => setLogoutModalOpened(false)}
+        title={<Text fw={700} size="md">Confirm Logout</Text>}
+        centered
+        radius="md"
+        size="sm"
+      >
+        <Stack gap="md" align="center">
+          <Text size="sm" c="#1E293B" ta="center">
+            Are you sure you want to log out from Super Admin?
+          </Text>
+          <Group justify="center" gap="md" w="100%">
+            <Button
+              color="red"
+              radius="md"
+              w={100}
+              onClick={() => {
+                setLogoutModalOpened(false);
+                handleLogout();
+              }}
+            >
+              Log Out
+            </Button>
+            <Button
+              variant="default"
+              radius="md"
+              w={100}
+              onClick={() => setLogoutModalOpened(false)}
+            >
+              Cancel
+            </Button>
+          </Group>
+        </Stack>
       </Modal>
     </Box>
   );

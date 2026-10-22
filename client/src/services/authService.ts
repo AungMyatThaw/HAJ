@@ -229,11 +229,11 @@ export async function resetPassword(
 
 export interface RegisterSessionData {
   sid?: string;
-  step: 1 | 2 | 3 | 4;
+  step: 1 | 2;
   email: string;
   packageLevel?: number;
   otpVerified: boolean;
-  otpSuccessMsg: string | null;
+  otpSuccessMsg?: string | null;
 }
 
 export async function saveRegisterSessionApi(
@@ -405,12 +405,13 @@ export async function loginSystemAdmin(
 
 export async function createChiefRegistration(
   email: string,
-  packageLevel: number
+  packageLevel: number,
+  isResend?: boolean
 ): Promise<{ success: boolean; message: string; sid: string; email: string; packageLevel: number }> {
   const response = await fetch(`${API_BASE_URL}/system-admin/create-chief-registration`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, packageLevel }),
+    body: JSON.stringify({ email, packageLevel, isResend }),
   });
   const data = await response.json();
   if (!response.ok) {

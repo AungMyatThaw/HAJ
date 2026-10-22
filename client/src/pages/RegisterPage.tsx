@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link, Navigate } from "react-router-dom";
 import {
   TextInput,
   Button,
@@ -14,27 +14,17 @@ import {
   Box,
   CloseButton,
   Divider,
-  Select,
-  Table,
-  Tooltip,
-  ActionIcon,
-  PasswordInput,
+  Modal,
 } from "@mantine/core";
 import {
   IconCheck,
   IconAlertCircle,
-  IconMail,
   IconArrowRight,
-  IconArrowLeft,
   IconShieldCheck,
   IconLock,
   IconUser,
-  IconCopy,
-  IconLogout,
-  IconPackage,
   IconEye,
   IconEyeOff,
-  IconShieldLock,
 } from "@tabler/icons-react";
 import {
   registerAdmin,
@@ -43,13 +33,7 @@ import {
   getRegisterSessionApi,
   deleteRegisterSessionApi,
   verifyOtp,
-  loginSystemAdmin,
-  getSystemAdmin,
-  setSystemAdmin,
-  clearSystemAdmin,
   createChiefRegistration,
-  getChiefAdminClients,
-  ChiefAdminClient,
   AdminUser,
 } from "../services/authService";
 
@@ -108,28 +92,6 @@ export default function RegisterPage() {
   const sidFromUrl = searchParams.get("sid");
   const isChiefAdminFlow = Boolean(sidFromUrl);
 
-  // System Admin auth state (for Step 1 - System Admin package assignment)
-  const [systemAdmin, setSysAdminState] = useState(() => getSystemAdmin());
-  const [sysAdminUsername, setSysAdminUsername] = useState("");
-  const [sysAdminPassword, setSysAdminPassword] = useState("");
-  const [sysAdminLoggingIn, setSysAdminLoggingIn] = useState(false);
-  const [sysAdminLoginError, setSysAdminLoginError] = useState<string | null>(null);
-
-  // Chief Admin Client list (for System Admin view)
-  const [chiefAdminClients, setChiefAdminClients] = useState<ChiefAdminClient[]>([]);
-  const [loadingClients, setLoadingClients] = useState(false);
-
-  // System Admin Step 1 Input States
-  const [targetEmail, setTargetEmail] = useState("");
-  const [packageLevel, setPackageLevel] = useState<string>("30");
-  const [submittingPackage, setSubmittingPackage] = useState(false);
-  const [createdSessionInfo, setCreatedSessionInfo] = useState<{
-    email: string;
-    packageLevel: number;
-    sid: string;
-  } | null>(null);
-  const [copiedLink, setCopiedLink] = useState(false);
-
   // Data for validation
   const [admins, setAdmins] = useState<AdminUser[]>([]);
 
@@ -143,6 +105,9 @@ export default function RegisterPage() {
   const [verifyingOtp, setVerifyingOtp] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
   const [otpSuccessMsg, setOtpSuccessMsg] = useState<string | null>(null);
+  const [otpFailedAttempts, setOtpFailedAttempts] = useState(0);
+  const [resendingOtp, setResendingOtp] = useState(false);
+  const [resendSuccess, setResendSuccess] = useState<string | null>(null);
 
   // Profile Credentials (Step 2)
   const [username, setUsername] = useState("");
@@ -155,6 +120,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<RegisterFormErrors>({});
   const [success, setSuccess] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
 
   // Ref to prevent duplicate session saves
   const savingRef = useRef(false);
@@ -169,28 +135,9 @@ export default function RegisterPage() {
     }
   };
 
-  // Load chief admin clients list for system admin
-  const loadClients = async () => {
-    setLoadingClients(true);
-    try {
-      const list = await getChiefAdminClients();
-      setChiefAdminClients(list);
-    } catch (err) {
-      console.error("Failed to load chief admin clients:", err);
-    } finally {
-      setLoadingClients(false);
-    }
-  };
-
   useEffect(() => {
     loadAdmins();
   }, []);
-
-  useEffect(() => {
-    if (!isChiefAdminFlow && systemAdmin) {
-      loadClients();
-    }
-  }, [isChiefAdminFlow, systemAdmin]);
 
   // ─── Restore Chief Admin session when ?sid= is present ───────────────────────
   useEffect(() => {
@@ -203,10 +150,10 @@ export default function RegisterPage() {
         setChiefEmail(session.email);
         setChiefPackageLevel(session.packageLevel || 30);
         setOtpVerified(session.otpVerified);
-        setOtpSuccessMsg(session.otpSuccessMsg);
+        setOtpSuccessMsg(session.otpSuccessMsg || null);
 
-        // Map server step: step 4 or otpVerified -> chiefStep 2 (Profile Setup), else chiefStep 1 (OTP)
-        const mappedStep = session.otpVerified || session.step >= 4 ? 2 : 1;
+        // Step 2 = Profile Setup (if otpVerified or step >= 2), Step 1 = OTP Verification
+        const mappedStep = session.otpVerified || session.step >= 2 ? 2 : 1;
         setChiefStep(mappedStep);
 
         saveRegisterProgressLocal({
@@ -214,7 +161,7 @@ export default function RegisterPage() {
           email: session.email,
           packageLevel: session.packageLevel || 30,
           otpVerified: session.otpVerified,
-          otpSuccessMsg: session.otpSuccessMsg,
+          otpSuccessMsg: session.otpSuccessMsg || null,
           sid: session.sid,
         });
       } catch (err: any) {
@@ -246,15 +193,13 @@ export default function RegisterPage() {
 
       savingRef.current = true;
       try {
-        // Map chiefStep 1 -> backend step 3, chiefStep 2 -> backend step 4
-        const backendStep = newChiefStep === 2 ? 4 : 3;
+        const backendStep = (newChiefStep === 2 ? 2 : 1) as 1 | 2;
         await saveRegisterSessionApi({
           sid: currentSid,
           step: backendStep,
           email: newEmail,
           packageLevel: chiefPackageLevel,
           otpVerified: newOtpVerified,
-          otpSuccessMsg: newOtpSuccessMsg,
         });
 
         saveRegisterProgressLocal({
@@ -291,88 +236,6 @@ export default function RegisterPage() {
     [setSearchParams]
   );
 
-  // ─── System Admin In-Page Login ──────────────────────────────────────────────
-  const handleSysAdminLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSysAdminLoginError(null);
-    if (!sysAdminUsername.trim() || !sysAdminPassword) {
-      setSysAdminLoginError("Please enter both username and password.");
-      return;
-    }
-
-    setSysAdminLoggingIn(true);
-    try {
-      const res = await loginSystemAdmin(sysAdminUsername.trim(), sysAdminPassword);
-      if (res.systemAdmin) {
-        setSystemAdmin(res.systemAdmin);
-        setSysAdminState(res.systemAdmin);
-        setSysAdminUsername("");
-        setSysAdminPassword("");
-      }
-    } catch (err: any) {
-      setSysAdminLoginError(err.message || "Invalid system admin credentials.");
-    } finally {
-      setSysAdminLoggingIn(false);
-    }
-  };
-
-  const handleSysAdminLogout = () => {
-    clearSystemAdmin();
-    setSysAdminState(null);
-    setCreatedSessionInfo(null);
-  };
-
-  // ─── Step 1 (System Admin): Create Chief Admin Package Registration ──────────
-  const handleCreatePackageRegistration = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrors({});
-    setCreatedSessionInfo(null);
-
-    const trimmedEmail = targetEmail.trim().toLowerCase();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!trimmedEmail) {
-      setErrors((prev) => ({ ...prev, email: "Chief admin email is required." }));
-      return;
-    }
-
-    if (!emailRegex.test(trimmedEmail)) {
-      setErrors((prev) => ({ ...prev, email: "Please enter a valid email address format." }));
-      return;
-    }
-
-    // Check if email is already registered in admins
-    const isRegistered = admins.some(
-      (a) => a.email?.toLowerCase().trim() === trimmedEmail
-    );
-    if (isRegistered) {
-      setErrors((prev) => ({
-        ...prev,
-        email: "This email address is already registered as an admin account.",
-      }));
-      return;
-    }
-
-    setSubmittingPackage(true);
-    try {
-      const res = await createChiefRegistration(trimmedEmail, Number(packageLevel));
-      setCreatedSessionInfo({
-        email: res.email,
-        packageLevel: res.packageLevel,
-        sid: res.sid,
-      });
-      setTargetEmail("");
-      await loadClients();
-    } catch (err: any) {
-      setErrors((prev) => ({
-        ...prev,
-        general: err.message || "Failed to create chief admin registration.",
-      }));
-    } finally {
-      setSubmittingPackage(false);
-    }
-  };
-
   // ─── Chief Admin Step 1: Verify OTP ──────────────────────────────────────────
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -393,21 +256,59 @@ export default function RegisterPage() {
       await persistSession(2, chiefEmail.trim(), true, msg, sessionId);
     } catch (err: any) {
       if (err.sessionInvalidated) {
-        await clearSession(sessionId);
-        setErrors({
-          general:
-            err.message ||
-            "Too many failed attempts. Registration session has been invalidated. Please contact system admin.",
-        });
+        // Force attempts to 3 so the "Request New OTP Code" box appears immediately below input
+        setOtpFailedAttempts(3);
+        setOtpCode("");
+        setErrors({});
       } else {
-        setErrors((prev) => ({
-          ...prev,
-          otpCode: err.message || "Invalid verification code. Please try again.",
-        }));
+        const newAttempts = otpFailedAttempts + 1;
+        setOtpFailedAttempts(newAttempts);
+        if (newAttempts >= 3) {
+          setOtpCode("");
+          setErrors({});
+        } else {
+          setErrors((prev) => ({
+            ...prev,
+            otpCode: err.message || "Invalid verification code. Please try again.",
+          }));
+        }
       }
     } finally {
       setVerifyingOtp(false);
     }
+  };
+
+  // ─── Resend OTP ────────────────────────────────────────────────────────────
+  const handleResendOtp = async () => {
+    if (!chiefEmail || !chiefPackageLevel) return;
+    setResendingOtp(true);
+    setResendSuccess(null);
+    setErrors({});
+    try {
+      // createChiefRegistration regenerates the OTP and creates a fresh session (omits registration button in email)
+      const res = await createChiefRegistration(chiefEmail.trim(), chiefPackageLevel, true);
+      // Update session ID in state and in the URL so the new session is used
+      setSessionId(res.sid);
+      setSearchParams({ sid: res.sid }, { replace: true });
+      setOtpCode("");
+      setOtpFailedAttempts(0);
+      setResendSuccess(
+        "A new OTP code has been sent to " + chiefEmail + ". Please check your email."
+      );
+    } catch (err: any) {
+      setErrors((prev) => ({
+        ...prev,
+        general: err.message || "Failed to resend OTP. Please try again.",
+      }));
+    } finally {
+      setResendingOtp(false);
+    }
+  };
+
+  const handleGoToLogin = () => {
+    clearRegisterProgressLocal();
+    setSearchParams({}, { replace: true });
+    navigate("/login");
   };
 
   // ─── Chief Admin Step 2: Complete Registration ───────────────────────────────
@@ -458,8 +359,16 @@ export default function RegisterPage() {
       };
 
       await registerAdmin(payload, null);
-      await clearSession(sessionId);
+      if (sessionId) {
+        try {
+          await deleteRegisterSessionApi(sessionId);
+        } catch {
+          // ignore
+        }
+      }
+      clearRegisterProgressLocal();
       setSuccess(true);
+      setShowSuccessModal(true);
       await loadAdmins();
     } catch (err: any) {
       const msg = err instanceof Error ? err.message : "";
@@ -473,17 +382,10 @@ export default function RegisterPage() {
     }
   };
 
-  const copyRegistrationUrl = (sid: string) => {
-    const url = `${window.location.origin}/register?sid=${encodeURIComponent(sid)}`;
-    navigator.clipboard.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
-  };
-
   // ===========================================================================
-  // RENDER: CHIEF ADMIN ONBOARDING FLOW (?sid=...)
+  // RENDER: CHIEF ADMIN ONBOARDING FLOW (?sid=...) OR SUCCESS STATE
   // ===========================================================================
-  if (isChiefAdminFlow) {
+  if (isChiefAdminFlow || success) {
     return (
       <Box style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
         {/* Top Banner */}
@@ -574,7 +476,7 @@ export default function RegisterPage() {
 
             {/* Form Card */}
             <Paper withBorder shadow="sm" radius="md" p={30} bg="#FFFFFF">
-              {errors.general && (
+              {errors.general && otpFailedAttempts < 3 && (
                 <Alert
                   icon={<IconAlertCircle size={16} />}
                   color="red"
@@ -599,9 +501,6 @@ export default function RegisterPage() {
                       <Title order={3} size="h4" c="#1E293B">
                         Step 1: Enter OTP Verification Code
                       </Title>
-                      <Text size="xs" c="dimmed" mt={4}>
-                        We have dispatched a 6-digit code to <strong>{chiefEmail}</strong>
-                      </Text>
                       <Badge color="green" variant="light" mt={8}>
                         {chiefPackageLevel} Days Package Assigned
                       </Badge>
@@ -614,22 +513,70 @@ export default function RegisterPage() {
                       onChange={(e) => {
                         setOtpCode(e.target.value);
                         if (errors.otpCode) setErrors((prev) => ({ ...prev, otpCode: null }));
+                        if (resendSuccess) setResendSuccess(null);
                       }}
                       error={errors.otpCode}
                       maxLength={6}
                       required
                       leftSection={<IconShieldCheck size={16} color="#94A3B8" />}
+                      rightSection={
+                        otpCode ? (
+                          <CloseButton
+                            aria-label="Clear verification code"
+                            onClick={() => {
+                              setOtpCode("");
+                              if (errors.otpCode) setErrors((prev) => ({ ...prev, otpCode: null }));
+                            }}
+                          />
+                        ) : null
+                      }
                     />
+
+                    {resendSuccess && (
+                      <Alert
+                        icon={<IconCheck size={16} />}
+                        color="green"
+                        radius="md"
+                        withCloseButton
+                        onClose={() => setResendSuccess(null)}
+                      >
+                        {resendSuccess}
+                      </Alert>
+                    )}
+
+                    {otpFailedAttempts >= 3 && (
+                      <Alert
+                        icon={<IconAlertCircle size={16} />}
+                        color="orange"
+                        title="Notice"
+                        radius="md"
+                      >
+                        <Text size="xs" mb={12}>
+                          Too many incorrect OTP attempts (maximum 3 reached). Please click &quot;Request New OTP Code&quot; below to receive a new code.
+                        </Text>
+                        <Button
+                          size="xs"
+                          color="orange"
+                          variant="filled"
+                          loading={resendingOtp}
+                          onClick={handleResendOtp}
+                          leftSection={<IconShieldCheck size={14} />}
+                        >
+                          Request New OTP Code
+                        </Button>
+                      </Alert>
+                    )}
 
                     <Button
                       type="submit"
                       fullWidth
                       loading={verifyingOtp}
+                      disabled={otpFailedAttempts >= 3}
                       className="btn-primary"
                       size="md"
                       rightSection={<IconArrowRight size={16} />}
                     >
-                      Verify Code & Continue to Step 2
+                      Verify Code &amp; Continue to Step 2
                     </Button>
                   </Stack>
                 </form>
@@ -765,10 +712,10 @@ export default function RegisterPage() {
                     <IconCheck size={38} />
                   </Badge>
                   <Title order={3} ta="center" c="#15803D">
-                    Registration Successful!
+                    Admin Account Created Successfully!
                   </Title>
                   <Text size="sm" c="dimmed" ta="center">
-                    Chief Admin account <strong>{username}</strong> has been created successfully.
+                    Chief Admin account has been created successfully.
                   </Text>
                   <Paper withBorder p="md" radius="md" bg="#FEFCE8" style={{ border: "1px solid #FEF08A" }}>
                     <Text size="xs" fw={700} c="#854D0E" ta="center">
@@ -785,357 +732,64 @@ export default function RegisterPage() {
                     mt="md"
                     className="btn-primary"
                     size="md"
-                    onClick={() => navigate("/login")}
+                    onClick={handleGoToLogin}
                   >
-                    Proceed to Login
+                    Go to Login
                   </Button>
                 </Stack>
               )}
             </Paper>
           </Container>
         </Box>
+
+        {/* Success Modal */}
+        <Modal
+          opened={showSuccessModal}
+          onClose={handleGoToLogin}
+          centered
+          radius="md"
+          padding="xl"
+          withCloseButton={false}
+          closeOnClickOutside={false}
+          title=""
+        >
+          <Stack align="center" gap="md" py="xs">
+            <Badge circle size="xl" color="green" variant="filled" style={{ width: 64, height: 64 }}>
+              <IconCheck size={38} />
+            </Badge>
+
+            <Title order={3} size="h3" ta="center" c="#16A34A" fw={800}>
+              Admin Account Created Successfully!
+            </Title>
+
+            <Text size="sm" c="#475569" ta="center">
+              Chief Admin account has been created successfully.
+            </Text>
+
+            <Paper withBorder p="md" radius="md" bg="#FEFCE8" style={{ border: "1px solid #FEF08A", width: "100%" }}>
+              <Text size="xs" fw={700} c="#854D0E" ta="center">
+                📌 Next Step: Company Profile Setup
+              </Text>
+              <Text size="xs" c="#713F12" ta="center" mt={4}>
+                Please log in with your credentials and complete your company profile to activate your subscription package.
+              </Text>
+            </Paper>
+
+            <Button
+              fullWidth
+              mt="md"
+              className="btn-primary"
+              size="md"
+              onClick={handleGoToLogin}
+            >
+              Go to Login
+            </Button>
+          </Stack>
+        </Modal>
       </Box>
     );
   }
 
-  // ===========================================================================
-  // RENDER: SYSTEM ADMIN PORTAL (STEP 1: PACKAGE LEVEL SETUP)
-  // ===========================================================================
-  return (
-    <Box style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      {/* Top Banner */}
-      <Box
-        style={{
-          backgroundColor: "#0F172A",
-          padding: "45px 20px 30px",
-          textAlign: "center",
-          borderBottom: "1px solid #1E293B",
-        }}
-      >
-        <Group justify="center" mb="xs">
-          <Badge color="blue" variant="filled" size="md">
-            System Admin Panel
-          </Badge>
-        </Group>
-        <Title
-          ta="center"
-          style={{
-            fontFamily: "Greycliff CF, sans-serif",
-            fontWeight: 900,
-            color: "#FFFFFF",
-            fontSize: "26px",
-          }}
-        >
-          Chief Admin Registration & Package Control
-        </Title>
-        <Text size="sm" ta="center" mt={5} style={{ color: "#94A3B8" }}>
-          Step 1: Input chief admin email and select package duration (30, 60, or 90 days)
-        </Text>
-      </Box>
-
-      {/* Main Content Container */}
-      <Box
-        style={{
-          backgroundColor: "var(--color-bg-page, #F8FAFC)",
-          flex: 1,
-          padding: "36px 20px 60px",
-        }}
-      >
-        <Container size={740} style={{ width: "100%", maxWidth: "740px" }}>
-          {/* If System Admin is NOT logged in: Prompt for credentials */}
-          {!systemAdmin ? (
-            <Paper withBorder shadow="sm" radius="md" p={32} bg="#FFFFFF">
-              <Box style={{ textAlign: "center" }} mb={20}>
-                <IconShieldLock size={46} color="#2563EB" style={{ marginBottom: "8px" }} />
-                <Title order={3} size="h4" c="#1E293B">
-                  System Admin Authentication Required
-                </Title>
-                <Text size="xs" c="dimmed" mt={4}>
-                  Step 1 (package assignment) is restricted to system administrators only.
-                </Text>
-              </Box>
-
-              {sysAdminLoginError && (
-                <Alert
-                  icon={<IconAlertCircle size={16} />}
-                  color="red"
-                  title="Authentication Error"
-                  mb={18}
-                  radius="md"
-                  withCloseButton
-                  onClose={() => setSysAdminLoginError(null)}
-                >
-                  {sysAdminLoginError}
-                </Alert>
-              )}
-
-              <form onSubmit={handleSysAdminLogin} noValidate>
-                <Stack gap="md">
-                  <TextInput
-                    label="System Admin Username"
-                    placeholder="e.g. systemadmin"
-                    value={sysAdminUsername}
-                    onChange={(e) => setSysAdminUsername(e.target.value)}
-                    required
-                    leftSection={<IconUser size={16} color="#94A3B8" />}
-                  />
-
-                  <PasswordInput
-                    label="Password"
-                    placeholder="Enter system admin password"
-                    value={sysAdminPassword}
-                    onChange={(e) => setSysAdminPassword(e.target.value)}
-                    required
-                    leftSection={<IconLock size={16} color="#94A3B8" />}
-                  />
-
-                  <Button
-                    type="submit"
-                    fullWidth
-                    loading={sysAdminLoggingIn}
-                    color="blue"
-                    size="md"
-                    mt="sm"
-                    rightSection={<IconArrowRight size={16} />}
-                  >
-                    Authenticate as System Admin
-                  </Button>
-
-                  <Group justify="space-between" mt="xs">
-                    <Link
-                      to="/system-admin/login"
-                      style={{ color: "#2563EB", fontSize: "13px", textDecoration: "none" }}
-                    >
-                      Dedicated System Admin Login Page →
-                    </Link>
-                    <Link
-                      to="/login"
-                      style={{ color: "#64748B", fontSize: "13px", textDecoration: "none" }}
-                    >
-                      Regular Admin Login
-                    </Link>
-                  </Group>
-                </Stack>
-              </form>
-            </Paper>
-          ) : (
-            /* System Admin is Logged In: Show Step 1 Form */
-            <Stack gap="xl">
-              {/* Admin status bar */}
-              <Paper withBorder p="sm" radius="md" bg="#FFFFFF">
-                <Group justify="space-between">
-                  <Group gap="xs">
-                    <Badge color="blue" variant="dot">
-                      Logged in: {systemAdmin.username}
-                    </Badge>
-                    <Text size="xs" c="dimmed">
-                      Role: System Administrator
-                    </Text>
-                  </Group>
-                  <Button
-                    variant="subtle"
-                    color="red"
-                    size="xs"
-                    leftSection={<IconLogout size={14} />}
-                    onClick={handleSysAdminLogout}
-                  >
-                    Log Out
-                  </Button>
-                </Group>
-              </Paper>
-
-              {/* Form Card for Step 1 */}
-              <Paper withBorder shadow="sm" radius="md" p={30} bg="#FFFFFF">
-                <Box mb={20}>
-                  <Group gap="xs" mb={4}>
-                    <IconPackage size={24} color="#2563EB" />
-                    <Title order={3} size="h4" c="#1E293B">
-                      Step 1: Set Package Level & Send Invitation
-                    </Title>
-                  </Group>
-                  <Text size="xs" c="dimmed">
-                    Enter the Chief Admin's email address and specify the charged package duration. The registration
-                    link and OTP verification code will be dispatched directly to their email.
-                  </Text>
-                </Box>
-
-                {errors.general && (
-                  <Alert
-                    icon={<IconAlertCircle size={16} />}
-                    color="red"
-                    title="Error"
-                    mb={18}
-                    radius="md"
-                    withCloseButton
-                    onClose={() => setErrors((prev) => ({ ...prev, general: null }))}
-                  >
-                    {errors.general}
-                  </Alert>
-                )}
-
-                {/* Success Card when invitation is dispatched */}
-                {createdSessionInfo && (
-                  <Alert
-                    icon={<IconCheck size={18} />}
-                    color="green"
-                    title="Chief Admin Package Initialized!"
-                    mb={20}
-                    radius="md"
-                  >
-                    <Text size="xs" c="#15803D" mb={6}>
-                      Invitation email with OTP verification code was sent to{" "}
-                      <strong>{createdSessionInfo.email}</strong> for a{" "}
-                      <strong>{createdSessionInfo.packageLevel} Days Package</strong>.
-                    </Text>
-                    <Group gap="xs" mt={8}>
-                      <TextInput
-                        readOnly
-                        size="xs"
-                        value={`${window.location.origin}/register?sid=${encodeURIComponent(
-                          createdSessionInfo.sid
-                        )}`}
-                        style={{ flex: 1 }}
-                      />
-                      <Tooltip label={copiedLink ? "Copied!" : "Copy Link"} withArrow>
-                        <ActionIcon
-                          variant="filled"
-                          color={copiedLink ? "green" : "blue"}
-                          size="md"
-                          onClick={() => copyRegistrationUrl(createdSessionInfo.sid)}
-                        >
-                          <IconCopy size={14} />
-                        </ActionIcon>
-                      </Tooltip>
-                    </Group>
-                  </Alert>
-                )}
-
-                <form onSubmit={handleCreatePackageRegistration} noValidate>
-                  <Stack gap="md">
-                    <TextInput
-                      label="Chief Admin Email"
-                      placeholder="e.g. chiefadmin@clientcompany.com"
-                      type="email"
-                      value={targetEmail}
-                      onChange={(e) => {
-                        setTargetEmail(e.target.value);
-                        if (errors.email) setErrors((prev) => ({ ...prev, email: null }));
-                      }}
-                      error={errors.email}
-                      required
-                      leftSection={<IconMail size={16} color="#94A3B8" />}
-                    />
-
-                    <Select
-                      label="Package Level (Duration)"
-                      placeholder="Select package days"
-                      value={packageLevel}
-                      onChange={(val) => setPackageLevel(val || "30")}
-                      data={[
-                        { value: "30", label: "30 Days (Standard Package)" },
-                        { value: "60", label: "60 Days (Extended Package)" },
-                        { value: "90", label: "90 Days (Quarterly Package)" },
-                      ]}
-                      required
-                      leftSection={<IconPackage size={16} color="#94A3B8" />}
-                    />
-
-                    <Button
-                      type="submit"
-                      fullWidth
-                      loading={submittingPackage}
-                      color="blue"
-                      size="md"
-                      mt="sm"
-                      rightSection={<IconArrowRight size={16} />}
-                    >
-                      Confirm & Send Chief Admin Registration Link
-                    </Button>
-                  </Stack>
-                </form>
-              </Paper>
-
-              {/* Client List Table: chiefAdminClientLists.json */}
-              <Paper withBorder shadow="sm" radius="md" p={24} bg="#FFFFFF">
-                <Group justify="space-between" mb="md">
-                  <Box>
-                    <Title order={4} size="h5" c="#1E293B">
-                      Chief Admin Client Packages
-                    </Title>
-                    <Text size="xs" c="dimmed">
-                      Records stored in chiefAdminClientLists.json
-                    </Text>
-                  </Box>
-                  <Button variant="light" size="xs" onClick={loadClients} loading={loadingClients}>
-                    Refresh
-                  </Button>
-                </Group>
-
-                {chiefAdminClients.length === 0 ? (
-                  <Text size="xs" c="dimmed" ta="center" py={16}>
-                    No chief admin clients created yet.
-                  </Text>
-                ) : (
-                  <Table.ScrollContainer minWidth={600}>
-                    <Table striped highlightOnHover verticalSpacing="xs">
-                      <Table.Thead>
-                        <Table.Tr>
-                          <Table.Th style={{ fontSize: "12px" }}>Admin Email</Table.Th>
-                          <Table.Th style={{ fontSize: "12px" }}>Package Level</Table.Th>
-                          <Table.Th style={{ fontSize: "12px" }}>Status</Table.Th>
-                          <Table.Th style={{ fontSize: "12px" }}>Company ID</Table.Th>
-                          <Table.Th style={{ fontSize: "12px" }}>Start Date</Table.Th>
-                          <Table.Th style={{ fontSize: "12px" }}>End Date</Table.Th>
-                        </Table.Tr>
-                      </Table.Thead>
-                      <Table.Tbody>
-                        {chiefAdminClients.map((client, idx) => (
-                          <Table.Tr key={idx}>
-                            <Table.Td style={{ fontSize: "12px", fontWeight: 600 }}>
-                              {client.adminEmail}
-                            </Table.Td>
-                            <Table.Td style={{ fontSize: "12px" }}>
-                              <Badge color="blue" variant="light" size="sm">
-                                {client.packageLevel} Days
-                              </Badge>
-                            </Table.Td>
-                            <Table.Td style={{ fontSize: "12px" }}>
-                              <Badge
-                                color={client.status === "active" ? "green" : "yellow"}
-                                variant="filled"
-                                size="sm"
-                              >
-                                {client.status}
-                              </Badge>
-                            </Table.Td>
-                            <Table.Td style={{ fontSize: "12px" }}>
-                              {client.companyId ? (
-                                <Text size="xs" fw={700} c="green.8">
-                                  #{client.companyId}
-                                </Text>
-                              ) : (
-                                <Text size="xs" c="dimmed">
-                                  Pending Profile
-                                </Text>
-                              )}
-                            </Table.Td>
-                            <Table.Td style={{ fontSize: "12px" }}>
-                              {client.packageStartDate || "—"}
-                            </Table.Td>
-                            <Table.Td style={{ fontSize: "12px" }}>
-                              {client.packageEndDate || "—"}
-                            </Table.Td>
-                          </Table.Tr>
-                        ))}
-                      </Table.Tbody>
-                    </Table>
-                  </Table.ScrollContainer>
-                )}
-              </Paper>
-            </Stack>
-          )}
-        </Container>
-      </Box>
-    </Box>
-  );
+  // Private registration link: redirect to /login if opened without a valid invitation link
+  return <Navigate to="/login" replace />;
 }

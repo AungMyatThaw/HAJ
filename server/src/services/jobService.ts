@@ -21,6 +21,7 @@ import { fileURLToPath } from "url";
 import { validateSalary } from "../utils/salaryRules.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const cvsDir = path.resolve(__dirname, "../../../data/uploads/cvs");
 
 // Returns true if the given date string (YYYY-MM-DD or ISO) is in the past
 function isDateExpired(dateStr: string | undefined | null): boolean {
@@ -34,8 +35,32 @@ function isDateExpired(dateStr: string | undefined | null): boolean {
   return end < today;
 }
 
+// Returns true if the job is expired and inactive for more than three months (90 days)
+export function isExpiredAndInactiveOverThreeMonths(endDateStr: string | undefined | null, isActive: boolean): boolean {
+  if (isActive) return false;
+  if (!endDateStr) return false;
+  const end = new Date(endDateStr);
+  if (isNaN(end.getTime())) return false;
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  end.setHours(0, 0, 0, 0);
+
+  // Must be expired
+  if (end >= today) return false;
+
+  // More than 3 months (either calendar 3 months or 90 days)
+  const threeMonthsAfterEnd = new Date(end);
+  threeMonthsAfterEnd.setMonth(threeMonthsAfterEnd.getMonth() + 3);
+
+  const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
+  return today >= threeMonthsAfterEnd || (today.getTime() - end.getTime() >= ninetyDaysMs);
+}
+
 interface ApplicationRow {
+  id?: number;
   jobId: string | number;
+  cvPath?: string;
   [key: string]: unknown;
 }
 
@@ -622,6 +647,8 @@ export interface AdminJobOverviewItem {
 }
 
 export async function getAdminJobOverview(companyId?: number, assignedGroups?: string[]): Promise<AdminJobOverviewItem[]> {
+  await cleanupExpiredInactiveJobs();
+
   const [jobposts, jobproperties] = await Promise.all([
     readTable<JobPostRow>("jobposts"),
     readTable<JobPropertyRow>("jobproperties"),
@@ -1016,6 +1043,19 @@ export async function deleteJob(id: string | number): Promise<{ success: boolean
   const relatedApps = applications.filter((app) => String(app.jobId) === String(jobId));
   const newApplications = applications.filter((app) => String(app.jobId) !== String(jobId));
 
+  // Delete associated CV files from disk
+  for (const app of relatedApps) {
+    if (app.cvPath && typeof app.cvPath === "string") {
+      const filename = path.basename(app.cvPath);
+      const cvFilePath = path.resolve(cvsDir, filename);
+      try {
+        await fs.unlink(cvFilePath);
+      } catch {
+        // file may already be removed or missing
+      }
+    }
+  }
+
   // Write updated tables
   await Promise.all([
     writeTable("jobposts", newJobPosts),
@@ -1033,4 +1073,110 @@ export async function deleteJob(id: string | number): Promise<{ success: boolean
     deletedJobId: jobId,
     deletedApplicantsCount: relatedApps.length,
   };
+}
+
+// Auto-delete job posts that are expired and inactive for more than three months,
+// along with their related CV files and applicant records.
+export async function cleanupExpiredInactiveJobs(): Promise<number> {
+  const [
+    jobposts,
+    jobproperties,
+    jobsalaries,
+    jobemploymenttypes,
+    joblocations,
+    skillsets,
+  ] = await Promise.all([
+    readTable<JobPostRow>("jobposts"),
+    readTable<JobPropertyRow>("jobproperties"),
+    readTable<JobSalaryRow>("jobsalaries"),
+    readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
+    readTable<JobLocationRow>("joblocations"),
+    readTable<SkillSetRow>("skillsets"),
+  ]);
+
+  let jobStatuses: JobStatusRow[] = [];
+  try {
+    jobStatuses = await readTable<JobStatusRow>("jobStatus");
+  } catch {
+    jobStatuses = [];
+  }
+
+  let applications: ApplicationRow[] = [];
+  try {
+    applications = await readTable<ApplicationRow>("applications");
+  } catch {
+    applications = [];
+  }
+
+  const jobsToDelete: JobPostRow[] = [];
+
+  for (const jp of jobposts) {
+    const statusEntry = jobStatuses.find((s) => s.jobPostId === jp.id);
+    const manualActive = statusEntry ? statusEntry.isActive : true;
+    const isExpired = isDateExpired(jp.endDate);
+    const isActive = manualActive && !isExpired;
+
+    if (isExpiredAndInactiveOverThreeMonths(jp.endDate, isActive)) {
+      jobsToDelete.push(jp);
+    }
+  }
+
+  if (jobsToDelete.length === 0) {
+    return 0;
+  }
+
+  const deleteIds = new Set(jobsToDelete.map((j) => j.id));
+
+  // Delete CV files for applicants associated with these jobs
+  const relatedApps = applications.filter((app) => deleteIds.has(Number(app.jobId)));
+  for (const app of relatedApps) {
+    if (app.cvPath && typeof app.cvPath === "string") {
+      const filename = path.basename(app.cvPath);
+      const cvFilePath = path.resolve(cvsDir, filename);
+      try {
+        await fs.unlink(cvFilePath);
+      } catch {
+        // file might not exist or already removed
+      }
+    }
+  }
+
+  // Delete job images if any
+  for (const jp of jobsToDelete) {
+    if (Array.isArray(jp.images)) {
+      for (const img of jp.images) {
+        if (typeof img === "string" && img.trim()) {
+          const imgPath = path.resolve(__dirname, "../../../data", img.replace(/^\/+/, ""));
+          try {
+            await fs.unlink(imgPath);
+          } catch {
+            // image might not exist
+          }
+        }
+      }
+    }
+  }
+
+  // Filter out deleted jobs from all tables
+  const newJobPosts = jobposts.filter((jp) => !deleteIds.has(jp.id));
+  const newProperties = jobproperties.filter((p) => !deleteIds.has(p.jobPostId));
+  const newSalaries = jobsalaries.filter((s) => !deleteIds.has(s.jobPostId));
+  const newEmpTypes = jobemploymenttypes.filter((e) => !deleteIds.has(e.jobPostId));
+  const newLocations = joblocations.filter((l) => !deleteIds.has(l.jobPostId));
+  const newSkillSets = skillsets.filter((s) => !deleteIds.has(s.jobPostId));
+  const newJobStatuses = jobStatuses.filter((s) => !deleteIds.has(s.jobPostId));
+  const newApplications = applications.filter((app) => !deleteIds.has(Number(app.jobId)));
+
+  await Promise.all([
+    writeTable("jobposts", newJobPosts),
+    writeTable("jobproperties", newProperties),
+    writeTable("jobsalaries", newSalaries),
+    writeTable("jobemploymenttypes", newEmpTypes),
+    writeTable("joblocations", newLocations),
+    writeTable("skillsets", newSkillSets),
+    writeTable("jobStatus", newJobStatuses),
+    writeTable("applications", newApplications),
+  ]);
+
+  return jobsToDelete.length;
 }

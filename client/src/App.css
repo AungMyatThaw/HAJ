@@ -280,8 +280,8 @@ button.btn-outline-green {
   --button-bg: #FFFFFF !important;
   --button-color: #16A34A !important;
   --button-bd: 1px solid #16A34A !important;
-  --button-hover: #F0FDF4 !important;
-  --button-hover-color: #15803D !important;
+  --button-hover: #16A34A !important;
+  --button-hover-color: #FFFFFF !important;
   background-color: #FFFFFF !important;
   background: #FFFFFF !important;
   border: 1px solid #16A34A !important;
@@ -295,10 +295,12 @@ button.btn-outline-green {
 .btn-outline-green:hover:not(:disabled),
 .mantine-Button-root.btn-outline-green:hover:not(:disabled),
 button.btn-outline-green:hover:not(:disabled) {
-  background-color: #F0FDF4 !important;
-  background: #F0FDF4 !important;
-  border-color: #15803D !important;
-  color: #15803D !important;
+  --button-bg: #16A34A !important;
+  --button-color: #FFFFFF !important;
+  background-color: #16A34A !important;
+  background: #16A34A !important;
+  border-color: #16A34A !important;
+  color: #FFFFFF !important;
 }
 
 .btn-outline-green:focus,
@@ -314,12 +316,13 @@ button.btn-outline-green:hover:not(:disabled) {
 .btn-outline-green .mantine-Button-section,
 .btn-outline-green svg {
   color: #16A34A !important;
+  transition: color 0.2s ease !important;
 }
 
 .btn-outline-green:hover:not(:disabled) .mantine-Button-label,
 .btn-outline-green:hover:not(:disabled) .mantine-Button-section,
 .btn-outline-green:hover:not(:disabled) svg {
-  color: #15803D !important;
+  color: #FFFFFF !important;
 }
 
 .btn-outline-green:disabled,
@@ -329,6 +332,23 @@ button.btn-outline-green:hover:not(:disabled) {
   color: #94A3B8 !important;
   cursor: not-allowed !important;
   opacity: 0.6 !important;
+}
+
+/* Global Mantine outline green button hover (Primary Green Background, White Text) */
+.mantine-Button-root[data-variant="outline"][data-color="green"]:hover:not(:disabled),
+button.mantine-Button-root[data-variant="outline"][data-color="green"]:hover:not(:disabled) {
+  --button-bg: #16A34A !important;
+  --button-color: #FFFFFF !important;
+  background-color: #16A34A !important;
+  background: #16A34A !important;
+  border-color: #16A34A !important;
+  color: #FFFFFF !important;
+}
+
+.mantine-Button-root[data-variant="outline"][data-color="green"]:hover:not(:disabled) .mantine-Button-label,
+.mantine-Button-root[data-variant="outline"][data-color="green"]:hover:not(:disabled) .mantine-Button-section,
+.mantine-Button-root[data-variant="outline"][data-color="green"]:hover:not(:disabled) svg {
+  color: #FFFFFF !important;
 }
 
 /* Transparent Outline Primary Green Button (Hover: Solid Primary Green, White Text) */

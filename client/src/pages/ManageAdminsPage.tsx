@@ -31,6 +31,7 @@ import {
   IconKey,
   IconTrash,
   IconX,
+  IconCheck,
 } from "@tabler/icons-react";
 import { getJobOverview } from "../services/jobService";
 import { getCurrentAdmin } from "../utils/auth";
@@ -94,6 +95,8 @@ export default function ManageAdminsPage() {
   const [newAdminGroups, setNewAdminGroups] = useState<string[]>([]);
   const [createAdminError, setCreateAdminError] = useState<string | null>(null);
   const [savingAdmin, setSavingAdmin] = useState(false);
+  const [createAdminSuccessModal, setCreateAdminSuccessModal] = useState(false);
+  const [createdAdminName, setCreatedAdminName] = useState<string>("");
 
   const [assignedGroupsOpened, setAssignedGroupsOpened] = useState(false);
   const [selectedAdminForGroups, setSelectedAdminForGroups] = useState<AdminUser | null>(null);
@@ -300,12 +303,9 @@ export default function ManageAdminsPage() {
         setHighlightedId(null);
       }, 3000);
 
-      // Success notification (green)
-      showToast({
-        type: "create",
-        title: "Admin Created!",
-        message: `Admin "${newAdmin.username}" has been created successfully.`,
-      });
+      // Show success modal
+      setCreatedAdminName(newAdmin.username);
+      setCreateAdminSuccessModal(true);
     } catch (err: any) {
       setCreateAdminError(err.message || "Failed to create admin account.");
     } finally {
@@ -1174,6 +1174,44 @@ export default function ManageAdminsPage() {
             </Group>
           </Stack>
         )}
+      </Modal>
+
+      {/* ─────────────────────────────────────────────────── */}
+      {/* MODAL: CREATE ADMIN SUCCESS                        */}
+      {/* ─────────────────────────────────────────────────── */}
+      <Modal
+        opened={createAdminSuccessModal}
+        onClose={() => setCreateAdminSuccessModal(false)}
+        centered
+        radius="md"
+        size="sm"
+        withCloseButton={false}
+        closeOnClickOutside={false}
+        title=""
+      >
+        <Stack align="center" gap="md" py="xs">
+          <Badge circle size="xl" color="green" variant="filled" style={{ width: 64, height: 64 }}>
+            <IconCheck size={38} />
+          </Badge>
+
+          <Title order={3} size="h3" ta="center" c="#16A34A" fw={800}>
+            Admin Account Created Successfully!
+          </Title>
+
+          <Text size="sm" c="#475569" ta="center">
+            Admin account <strong>{createdAdminName}</strong> has been created successfully.
+          </Text>
+
+          <Button
+            fullWidth
+            mt="sm"
+            className="btn-primary"
+            size="md"
+            onClick={() => setCreateAdminSuccessModal(false)}
+          >
+            Close
+          </Button>
+        </Stack>
       </Modal>
     </Box>
   );

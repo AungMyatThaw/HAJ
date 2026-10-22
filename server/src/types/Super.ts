@@ -13,13 +13,15 @@ export interface PlanRow {
   isActive: boolean; // manual switch (super admin suspends a company)
 }
 
-export type PlanStatus = "Active" | "Inactive" | "Expired" | "No plan";
+export type PlanStatus = "Active" | "Inactive" | "Expired" | "No plan" | "Pending";
 
 // Shape returned to the super dashboard (a join of company + chief admin + plan).
 export interface CompanyPlanRow {
   companyId: number;
   companyName: string;
   chiefAdminEmail: string | null;
+  adminName?: string | null;
+  adminStatus?: "pending" | "created" | null;
   packageLvl: string | null;
   startDate: string | null;
   endDate: string | null;

@@ -381,18 +381,6 @@
     "body": "This is a test"
   },
   {
-    "id": 85,
-    "jobPostId": 32,
-    "jobPropertyKey": "title",
-    "body": "Mechanical Engineer"
-  },
-  {
-    "id": 86,
-    "jobPostId": 32,
-    "jobPropertyKey": "description",
-    "body": "We need a full stuck developerq"
-  },
-  {
     "id": 87,
     "jobPostId": 3,
     "jobPropertyKey": "description",
@@ -681,18 +669,6 @@
     "body": "Department of Justice"
   },
   {
-    "id": 141,
-    "jobPostId": 43,
-    "jobPropertyKey": "title",
-    "body": "Full Stack Developer"
-  },
-  {
-    "id": 142,
-    "jobPostId": 43,
-    "jobPropertyKey": "description",
-    "body": "Chiefdfds"
-  },
-  {
     "id": 143,
     "jobPostId": 44,
     "jobPropertyKey": "title",
@@ -715,12 +691,6 @@
     "jobPostId": 45,
     "jobPropertyKey": "description",
     "body": "Sample"
-  },
-  {
-    "id": 113,
-    "jobPostId": 32,
-    "jobPropertyKey": "Requirement",
-    "body": "Relevant experience in Engineering, strong problem-solving skills, and good communication."
   },
   {
     "id": 147,
@@ -765,12 +735,6 @@
     "body": "Bachelor degree in Computer Science or related fields"
   },
   {
-    "id": 164,
-    "jobPostId": 43,
-    "jobPropertyKey": "Requirement",
-    "body": "1qwess"
-  },
-  {
     "id": 152,
     "jobPostId": 47,
     "jobPropertyKey": "Requirements:",
@@ -781,12 +745,6 @@
     "jobPostId": 46,
     "jobPropertyKey": "Requirement",
     "body": "- Diploma or degree in IT, Computer Science, or related field\n- Basic knowledge of Windows, hardware, and networking\n- Good troubleshooting and communication skills\n- 1–2 years of IT support experience is preferredq"
-  },
-  {
-    "id": 180,
-    "jobPostId": 43,
-    "jobPropertyKey": "Workplace Type",
-    "body": "sdfs"
   },
   {
     "id": 181,

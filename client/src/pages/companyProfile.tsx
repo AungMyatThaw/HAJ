@@ -195,7 +195,13 @@ export default function CompanyProfile() {
               </Box>
             </Group>
             {isChief && (
-              <Button className="btn-outline-green" radius="md" onClick={openEdit}>
+              <Button
+                variant="outline"
+                className="btn-outline-green"
+                size="sm"
+                radius="md"
+                onClick={openEdit}
+              >
                 Edit Company Information
               </Button>
             )}
@@ -208,12 +214,18 @@ export default function CompanyProfile() {
             <Group gap="xs" style={{alignItems: "center"}}>
               <IconMapPin size={22} color="#16A34A" />
               <Title order={4}>Branch Locations</Title>
-              <Badge size="md" h={30} style={{ backgroundColor: "#16A34A", color: "#FFFFFF" }}>
+              <Badge size="sm" style={{ backgroundColor: "#16A34A", color: "#FFFFFF" }}>
                 {locations.length} {locations.length === 1 ? "Branch" : "Branches"}
               </Badge>
             </Group>
             {isChief && (
-              <Button variant="subtle" size="md" onClick={openEdit}>
+              <Button
+                variant="outline"
+                className="btn-outline-green"
+                size="sm"
+                radius="md"
+                onClick={openEdit}
+              >
                 Manage Branches
               </Button>
             )}
@@ -242,12 +254,12 @@ export default function CompanyProfile() {
                 >
                   <Stack gap="xs">
                     <Group justify="space-between" align="center">
-                      <Group gap="xs">
-                        <Badge size="md" h={30} style={{ backgroundColor: "#16A34A", color: "#FFFFFF" }}>
+                      <Group gap={6}>
+                        <Badge size="sm" style={{ backgroundColor: "#16A34A", color: "#FFFFFF" }}>
                           {loc.title || `Branch ${index + 1}`}
                         </Badge>
                         {loc.country && (
-                          <Badge variant="outline" color="gray" size="md" h={30} fz="10">
+                          <Badge variant="outline" color="gray" size="sm" fz={11}>
                             {loc.country}
                           </Badge>
                         )}
@@ -297,12 +309,18 @@ export default function CompanyProfile() {
             <Group gap="xs">
               <IconPhoto size={22} color="#16A34A" />
               <Title order={4}>Company Images</Title>
-              <Badge color="green" variant="light" size="sm">
+              <Badge size="sm" style={{ backgroundColor: "#16A34A", color: "#FFFFFF" }}>
                 {images.length} {images.length === 1 ? "Photo" : "Photos"}
               </Badge>
             </Group>
             {isChief && (
-              <Button variant="subtle" size="xs" onClick={openEdit}>
+              <Button
+                variant="outline"
+                className="btn-outline-green"
+                size="sm"
+                radius="md"
+                onClick={openEdit}
+              >
                 Manage Photos
               </Button>
             )}

@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import {
   BrowserRouter,
   Routes,
   Route,
+  useNavigate,
 } from "react-router-dom";
 
 import Home from "../pages/Home";
@@ -22,9 +24,33 @@ import ManageAdminsPage from "../pages/ManageAdminsPage";
 import AdvertisePage from "../pages/AdvertisePage";
 import SuperDashboard from "../pages/SuperDashboard";
 
+function GlobalKeyboardShortcuts() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Shortcut: Alt + Shift + A to open Super/System Admin login
+      if (
+        e.altKey &&
+        e.shiftKey &&
+        (e.code === "KeyA" || (e.key && e.key.toLowerCase() === "a"))
+      ) {
+        e.preventDefault();
+        navigate("/system-admin/login");
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [navigate]);
+
+  return null;
+}
+
 function AppRoutes() {
   return (
     <BrowserRouter>
+      <GlobalKeyboardShortcuts />
       <Routes>
         <Route
           path="/advertise"
@@ -35,7 +61,7 @@ function AppRoutes() {
           element={<AdvertisePage />}
         />
         <Route
-          path="/Home"
+          path="/"
           element={<Home />}
         />
         <Route
@@ -43,8 +69,8 @@ function AppRoutes() {
           element={<Home />}
         />
         <Route
-          path="/"
-          element={<Jobs />}
+          path="/Home"
+          element={<Home />}
         />
         <Route
           path="/jobs"
@@ -72,6 +98,18 @@ function AppRoutes() {
         />
         <Route
           path="/systemadmin/login"
+          element={<SystemAdminLoginPage />}
+        />
+        <Route
+          path="/super-admin/login"
+          element={<SystemAdminLoginPage />}
+        />
+        <Route
+          path="/superadmin/login"
+          element={<SystemAdminLoginPage />}
+        />
+        <Route
+          path="/super/login"
           element={<SystemAdminLoginPage />}
         />
         <Route
@@ -116,6 +154,14 @@ function AppRoutes() {
         />
         <Route 
           path="/super/dashboard"
+          element={<SuperDashboard/>} 
+        />
+        <Route 
+          path="/super-admin/dashboard"
+          element={<SuperDashboard/>} 
+        />
+        <Route 
+          path="/superadmin/dashboard"
           element={<SuperDashboard/>} 
         />
       </Routes>

@@ -21,7 +21,7 @@ import {
   Modal,
   List,
 } from "@mantine/core";
-import { IconUpload, IconFileCheck, IconAlertCircle } from "@tabler/icons-react";
+import { IconUpload, IconFileCheck, IconAlertCircle, IconArrowLeft } from "@tabler/icons-react";
 import ClientSiteHeader from "../components/ClientSiteHeader";
 import TermsModal from '../components/TermsModal';
 import ClientSiteFooter from "../components/ClientSiteFooter";
@@ -89,6 +89,7 @@ function ApplyJob() {
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [termsOpen, setTermsOpen] = useState(false);
+  const [isBackHovered, setIsBackHovered] = useState(false);
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrors({});
@@ -149,6 +150,36 @@ function ApplyJob() {
       {/* --- MAIN CONTENT --- */}
       <AppShell.Main bg="gray.0">
         <Container size={600} py="xl">
+          {!submitted && (
+            <Group justify="flex-end" mb="md">
+              <Button
+                className="btn-outline-transparent-green"
+                size="sm"
+                radius="md"
+                leftSection={<IconArrowLeft size={16} color={isBackHovered ? "#FFFFFF" : "#16A34A"} />}
+                style={{
+                  backgroundColor: isBackHovered ? "#16A34A" : "transparent",
+                  color: isBackHovered ? "#FFFFFF" : "#16A34A",
+                  border: "1.5px solid #16A34A",
+                  transition: "all 0.2s ease",
+                }}
+                onMouseEnter={() => setIsBackHovered(true)}
+                onMouseLeave={() => setIsBackHovered(false)}
+                onClick={() => {
+                  if (window.history.length > 1) {
+                    navigate(-1);
+                  } else if (id) {
+                    navigate(`/jobs/${id}`);
+                  } else {
+                    navigate("/jobs");
+                  }
+                }}
+              >
+                Back
+              </Button>
+            </Group>
+          )}
+
           {submitted ? (
             <Paper shadow="sm" p="xl" radius="md" withBorder bg="white">
               <Stack align="center" gap="sm" py="xl">
@@ -167,7 +198,7 @@ function ApplyJob() {
                     color: "#FFFFFF",
                     fontWeight: 600,
                   }}
-                  onClick={() => navigate("/")}
+                  onClick={() => navigate("/jobs")}
                 >
                   Back to Jobs
                 </Button>
