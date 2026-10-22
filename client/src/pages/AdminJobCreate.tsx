@@ -19,7 +19,7 @@ import {
   Menu,
 } from "@mantine/core";
 import { useNavigate, useLocation } from "react-router-dom";
-import { IconTrash, IconPlus, IconPhoto, IconEye, IconArrowUp, IconArrowDown } from "@tabler/icons-react";
+import { IconTrash, IconPlus, IconPhoto, IconEye, IconArrowUp, IconArrowDown, IconArrowLeft } from "@tabler/icons-react";
 import { useRequireAdmin, isChiefAdminUser } from "../utils/adminCheck";
 import { getMinimumSalary } from "../utils/salaryRules";
 import { getJobGroups } from "../services/authService";
@@ -698,9 +698,27 @@ function AdminJobCreate() {
       <AdminSiteHeader />
 
       <Container size="md" py={28} style={{ maxWidth: 840 }}>
-        <Title order={3} fw={700} c="#1E293B" mb={20} style={{ fontSize: "1.25rem" }}>
-          Post New Job
-        </Title>
+        <Group justify="space-between" align="center" mb={20} wrap="wrap">
+          <Title order={3} fw={700} c="#1E293B" style={{ fontSize: "1.25rem" }}>
+            Post New Job
+          </Title>
+          <Button
+            variant="outline"
+            className="btn-outline-green"
+            size="sm"
+            radius="md"
+            leftSection={<IconArrowLeft size={16} />}
+            onClick={() => {
+              if (window.history.length > 1) {
+                navigate(-1);
+              } else {
+                navigate("/dashboard");
+              }
+            }}
+          >
+            Back
+          </Button>
+        </Group>
 
         <Stack gap="xl">
           {/* Card 1: Basic Details */}
@@ -1079,8 +1097,9 @@ function AdminJobCreate() {
                     styles={{
                       root: {
                         "&:hover": {
-                          backgroundColor: "#F0FDF4",
+                          backgroundColor: "#16A34A",
                           borderColor: "#16A34A",
+                          color: "#FFFFFF",
                         },
                       },
                     }}
@@ -1263,8 +1282,9 @@ function AdminJobCreate() {
                         styles={{
                           root: {
                             "&:hover": {
-                              backgroundColor: "#F0FDF4",
+                              backgroundColor: "#16A34A",
                               borderColor: "#16A34A",
+                              color: "#FFFFFF",
                             },
                           },
                         }}
@@ -1336,8 +1356,9 @@ function AdminJobCreate() {
               styles={{
                 root: {
                   "&:hover": {
-                    backgroundColor: "#F0FDF4",
-                    borderColor: "#15803D",
+                    backgroundColor: "#16A34A",
+                    borderColor: "#16A34A",
+                    color: "#FFFFFF",
                   },
                 },
               }}

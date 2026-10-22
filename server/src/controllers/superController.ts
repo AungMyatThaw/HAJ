@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
 import { listCompanyPlans, companyExists, getCompanyPlanRow } from "../services/superService.js";
-import { updatePlan, ServiceError } from "../services/planService.js";
+import { updatePlan, ServiceError } from "../services/PlanService.js";
 
 // GET /api/super/companies
 export async function getCompanyPlans(_req: Request, res: Response): Promise<void | Response> {

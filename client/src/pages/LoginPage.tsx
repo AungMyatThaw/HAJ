@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Container,
   Paper,
@@ -20,7 +20,7 @@ import { setCurrentAdmin } from "../utils/auth";
 import { loginAdmin, forgotPassword, verifyOtp, resetPassword } from "../services/authService";
 import { isChiefAdminUser } from "../utils/adminCheck";
 import { getCompanyById, isCompanyProfileComplete } from "../services/companyService";
-import { IconEye, IconEyeOff, IconMail, IconCheck } from "@tabler/icons-react";
+import { IconEye, IconEyeOff, IconMail, IconCheck, IconArrowLeft } from "@tabler/icons-react";
 
 
 type ForgotStep = "email" | "otp" | "reset";
@@ -337,6 +337,18 @@ export default function LoginPage() {
         }}
       >
         <Container size={420} style={{ width: "100%" }}>
+          <Group justify="flex-end" mb="md">
+            <Button
+              variant="outline"
+              color="green"
+              className="btn-outline-green"
+              leftSection={<IconArrowLeft size={16} />}
+              onClick={() => navigate("/home")}
+            >
+              Go to home page
+            </Button>
+          </Group>
+
           <Paper
             withBorder
             shadow="sm"
@@ -450,21 +462,6 @@ export default function LoginPage() {
               >
                 Sign In
               </Button>
-
-              <Text size="sm" ta="center" mt="xl">
-                <Link
-                  to="/register"
-                  style={{
-                    color: "var(--color-primary-base)",
-                    fontWeight: 600,
-                    textDecoration: "underline",
-                    textUnderlineOffset: "3px",
-                  }}
-                >
-                  Request New Admin Registration
-                </Link>
-              </Text>
-
             </form>
           </Paper>
         </Container>

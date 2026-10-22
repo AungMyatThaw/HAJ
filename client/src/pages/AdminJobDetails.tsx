@@ -25,6 +25,7 @@ import {
   IconEye,
   IconArrowUp,
   IconArrowDown,
+  IconArrowLeft,
 } from "@tabler/icons-react";
 import { useRequireAdmin } from "../utils/adminCheck";
 import { getMinimumSalary } from "../utils/salaryRules";
@@ -675,9 +676,27 @@ function AdminJobDetails() {
       <AdminSiteHeader />
 
       <Container size="md" py={28} style={{ maxWidth: 840 }}>
-        <Title order={3} fw={700} c="#1E293B" mb={20} style={{ fontSize: "1.25rem" }}>
-          Edit Job
-        </Title>
+        <Group justify="space-between" align="center" mb={20} wrap="wrap">
+          <Title order={3} fw={700} c="#1E293B" style={{ fontSize: "1.25rem" }}>
+            Edit Job
+          </Title>
+          <Button
+            variant="outline"
+            className="btn-outline-green"
+            size="sm"
+            radius="md"
+            leftSection={<IconArrowLeft size={16} />}
+            onClick={() => {
+              if (window.history.length > 1) {
+                navigate(-1);
+              } else {
+                navigate("/dashboard");
+              }
+            }}
+          >
+            Back
+          </Button>
+        </Group>
 
         <Stack gap="xl">
           {/* Card 1: Basic Details */}
@@ -1016,8 +1035,9 @@ function AdminJobDetails() {
                     styles={{
                       root: {
                         "&:hover": {
-                          backgroundColor: "#F0FDF4",
+                          backgroundColor: "#16A34A",
                           borderColor: "#16A34A",
+                          color: "#FFFFFF",
                         },
                       },
                     }}
@@ -1200,8 +1220,9 @@ function AdminJobDetails() {
                         styles={{
                           root: {
                             "&:hover": {
-                              backgroundColor: "#F0FDF4",
+                              backgroundColor: "#16A34A",
                               borderColor: "#16A34A",
+                              color: "#FFFFFF",
                             },
                           },
                         }}
@@ -1279,8 +1300,9 @@ function AdminJobDetails() {
               styles={{
                 root: {
                   "&:hover": {
-                    backgroundColor: "#F0FDF4",
-                    borderColor: "#15803D",
+                    backgroundColor: "#16A34A",
+                    borderColor: "#16A34A",
+                    color: "#FFFFFF",
                   },
                 },
               }}

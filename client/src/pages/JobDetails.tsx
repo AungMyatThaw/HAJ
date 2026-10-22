@@ -173,7 +173,7 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
         <Text size="xl" fw={700}>
           {isPreview ? "No preview data available" : "Job not found"}
         </Text>
-        <Button mt="md" color="green" onClick={() => (isPreview ? handleBackToEdit() : navigate("/"))}>
+        <Button mt="md" color="green" onClick={() => (isPreview ? handleBackToEdit() : navigate("/jobs"))}>
           {isPreview ? "Back to Edit" : "Back to Jobs"}
         </Button>
       </Container>
@@ -188,6 +188,7 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
       padding="md"
     >
       <ClientSiteHeader
+        showLogin={false}
         showJobGroups={false}
         showBackButton={false}
         rightAction={
@@ -283,7 +284,7 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
                 } else if (window.history.length > 1) {
                   navigate(-1);
                 } else {
-                  navigate("/");
+                  navigate("/jobs");
                 }
               }}
             >

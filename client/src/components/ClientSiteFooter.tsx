@@ -18,16 +18,16 @@ export default function ClientSiteFooter() {
   const location = useLocation();
   const [advertiseModalOpen, setAdvertiseModalOpen] = useState(false);
 
-  const isHome = location.pathname.toLowerCase() === "/home";
+  const isHome = location.pathname === "/" || location.pathname.toLowerCase() === "/home";
 
   const goHomeSection = (hash: string) => {
     if (isHome) {
-      window.history.pushState(null, "", `/Home${hash}`);
+      window.history.pushState(null, "", `${location.pathname === "/" ? "" : location.pathname}${hash}`);
       scrollToHash(hash);
       return;
     }
 
-    navigate(`/Home${hash}`);
+    navigate(`/${hash}`);
   };
 
   const handleAdvertiseClick = (e: React.MouseEvent) => {

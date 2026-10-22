@@ -538,6 +538,11 @@ export default function JobPostManagementPage() {
             <SkillCategoryManager companyId={admin?.companyId} />
           ) : (
             <>
+              {/* Policy notice: Text only with warning color at top of filter section */}
+              <Text size="xs" fw={500} c="#D97706" mb={12} ta="right">
+                *If a job post is expired and inactive for more than three months, it will be automatically deleted along with all related CV files and applicant lists.*
+              </Text>
+
               {/* ── Filter Bar ─────────────────────────────── */}
               <Group gap={8} mb={12} align="center" wrap="wrap" justify="flex-end" className="job-filter-bar">
             <Select

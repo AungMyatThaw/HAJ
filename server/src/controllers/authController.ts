@@ -5,8 +5,11 @@ import { fileURLToPath } from "url";
 import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
 import { sendOtpEmail, sendRegistrationApprovalRequestEmail, sendPleaseWaitEmail, sendRejectionEmail, sendPasswordResetOtpEmail } from "../utils/emailService.js";
-import { getPlanForCompany } from "../services/PlanService.js";
+import { getPlanForCompany, getPlans } from "../services/PlanService.js";
 import { getPlanStatus, getBlockedMessage } from "../utils/planStatus.js";
+import { verifyPassword } from "../utils/passwordHash.js";
+import { writeTable } from "../utils/jsonDB.js";
+import { listCompanyPlans } from "../services/superService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,8 +22,7 @@ const otpsPath = path.resolve(__dirname, "../models/data/otps.json");
 const approvalRequestsPath = path.resolve(__dirname, "../models/data/approvalRequests.json");
 const registerSessionsPath = path.resolve(__dirname, "../models/data/registerSessions.json");
 const jobGroupsPath = path.resolve(__dirname, "../models/data/jobgroups.json");
-const systemAdminProfilePath = path.resolve(__dirname, "../models/data/systemAdminProfile.json");
-const chiefAdminClientListsPath = path.resolve(__dirname, "../models/data/chiefAdminClientLists.json");
+const superAdminsPath = path.resolve(__dirname, "../models/data/superAdmins.json");
 
 export interface CompanyData {
   id: number;
@@ -39,6 +41,7 @@ export interface AdminData {
   passwordHash: string;
   role?: "chief" | "admin" | string;
   assignedJobGroups?: string[];
+  packageLevel?: number;
 }
 
 interface OtpEntry {
@@ -55,41 +58,18 @@ interface ApprovalRequestEntry {
   createdAt: number;
 }
 
-// ─── Chief Admin Client Lists ─────────────────────────────────────────────
-export interface ChiefAdminClient {
-  companyId: number | null;
-  adminEmail: string;
-  status: "active" | "pending" | "expired";
-  packageStartDate: string | null;
-  packageEndDate: string | null;
-  packageLevel: number; // 30, 60, 90 days
-}
-
-export async function readChiefAdminClients(): Promise<ChiefAdminClient[]> {
-  try {
-    const data = await fs.readFile(chiefAdminClientListsPath, "utf-8");
-    return JSON.parse(data);
-  } catch {
-    return [];
-  }
-}
-
-export async function writeChiefAdminClients(clients: ChiefAdminClient[]): Promise<void> {
-  await fs.writeFile(chiefAdminClientListsPath, JSON.stringify(clients, null, 2), "utf-8");
-}
-
-// ─── System Admin Profile ──────────────────────────────────────────────────
-export interface SystemAdminUser {
-  id?: number;
-  username: string;
-  password: string;
-  name?: string;
+// ─── Super Admin Profile (superAdmins.json) ──────────────────────────────────
+export interface SuperAdminUser {
+  id: number;
+  userName: string;
+  email: string;
+  passwordHash: string;
   role?: string;
 }
 
-export async function readSystemAdminProfile(): Promise<SystemAdminUser[]> {
+export async function readSuperAdmins(): Promise<SuperAdminUser[]> {
   try {
-    const data = await fs.readFile(systemAdminProfilePath, "utf-8");
+    const data = await fs.readFile(superAdminsPath, "utf-8");
     const parsed = JSON.parse(data);
     return Array.isArray(parsed) ? parsed : [parsed];
   } catch {
@@ -97,18 +77,18 @@ export async function readSystemAdminProfile(): Promise<SystemAdminUser[]> {
   }
 }
 
-export async function writeSystemAdminProfile(profiles: SystemAdminUser[]): Promise<void> {
-  await fs.writeFile(systemAdminProfilePath, JSON.stringify(profiles, null, 2), "utf-8");
+export async function writeSuperAdmins(admins: SuperAdminUser[]): Promise<void> {
+  await fs.writeFile(superAdminsPath, JSON.stringify(admins, null, 2), "utf-8");
 }
 
 // ─── Registration Session (for cross-browser URL sharing) ───────────────────
 interface RegisterSessionEntry {
   sid: string;          // Unique session ID (used in URL ?sid=xxx)
-  step: 1 | 2 | 3 | 4;
+  step: 1 | 2;
   email: string;
   packageLevel?: number; // 30, 60, 90
   otpVerified: boolean;
-  otpSuccessMsg: string | null;
+  otpSuccessMsg?: string | null;
   createdAt: number;    // Unix ms — sessions expire after 48h
 }
 
@@ -131,7 +111,7 @@ async function writeRegisterSessions(sessions: RegisterSessionEntry[]): Promise<
 // POST /register-session  — create or update a session
 export async function saveRegisterSession(req: Request, res: Response): Promise<void | Response> {
   try {
-    const { sid, step, email, otpVerified, otpSuccessMsg, packageLevel } = req.body;
+    const { sid, step, email, otpVerified, packageLevel } = req.body;
     if (!email || !step) {
       return res.status(400).json({ message: "email and step are required." });
     }
@@ -150,18 +130,17 @@ export async function saveRegisterSession(req: Request, res: Response): Promise<
         const resolvedStep = (step as number) >= existing.step ? step : existing.step;
         // otpVerified can only go true→true, never revert to false
         const resolvedOtpVerified = !!otpVerified || existing.otpVerified;
-        // otpSuccessMsg: keep existing if the new value is null/undefined
-        const resolvedMsg = otpSuccessMsg ?? existing.otpSuccessMsg;
         const resolvedPackage = packageLevel ? Number(packageLevel) : existing.packageLevel;
 
-        sessions[idx] = {
+        const updated: RegisterSessionEntry = {
           ...existing,
           step: resolvedStep,
           email: String(email).trim(),
           packageLevel: resolvedPackage,
           otpVerified: resolvedOtpVerified,
-          otpSuccessMsg: resolvedMsg,
         };
+        delete updated.otpSuccessMsg;
+        sessions[idx] = updated;
       } else {
         // sid not found — create fresh
         sessionId = undefined;
@@ -177,7 +156,6 @@ export async function saveRegisterSession(req: Request, res: Response): Promise<
         email: String(email).trim(),
         packageLevel: packageLevel ? Number(packageLevel) : undefined,
         otpVerified: !!otpVerified,
-        otpSuccessMsg: otpSuccessMsg ?? null,
         createdAt: Date.now(),
       });
     }
@@ -479,41 +457,43 @@ export async function createCompany(req: Request, res: Response): Promise<void |
         admins[adminIdx].companyId = newId;
         await writeAdmins(admins);
 
-        // Update chiefAdminClientLists.json
+        // Update planList.json
         try {
           const adminEmail = (admins[adminIdx].email || "").trim().toLowerCase();
           if (adminEmail) {
-            const clients = await readChiefAdminClients();
-            const clientIdx = clients.findIndex(
-              (c) => c.adminEmail && c.adminEmail.trim().toLowerCase() === adminEmail
-            );
-            const now = new Date();
-            const startDateStr = now.toISOString().split("T")[0];
+            const sessions = await readRegisterSessions();
+            const session = sessions.find((s) => s.email.toLowerCase() === adminEmail);
+            const days = admins[adminIdx].packageLevel
+              ? Number(admins[adminIdx].packageLevel)
+              : (session?.packageLevel ? Number(session.packageLevel) : 30);
+            const packageLvl = days >= 90 ? "plan3" : days >= 60 ? "plan2" : "plan1";
 
-            if (clientIdx !== -1) {
-              const level = Number(clients[clientIdx].packageLevel) || 30;
-              const endDate = new Date(now.getTime() + level * 24 * 60 * 60 * 1000);
-              clients[clientIdx].companyId = newId;
-              clients[clientIdx].status = "active";
-              clients[clientIdx].packageStartDate = startDateStr;
-              clients[clientIdx].packageEndDate = endDate.toISOString().split("T")[0];
+            const plans = await getPlans();
+            const now = new Date();
+            const endDate = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+
+            const existingIdx = plans.findIndex((p) => p.companyId === newId);
+            if (existingIdx !== -1) {
+              plans[existingIdx].startDate = now.toISOString();
+              plans[existingIdx].endDate = endDate.toISOString();
+              plans[existingIdx].packageLvl = packageLvl;
+              plans[existingIdx].isActive = true;
             } else {
-              const level = 30;
-              const endDate = new Date(now.getTime() + level * 24 * 60 * 60 * 1000);
-              clients.push({
+              const newPlanId = plans.length > 0 ? Math.max(...plans.map((p) => p.id)) + 1 : 1;
+              plans.push({
+                id: newPlanId,
                 companyId: newId,
-                adminEmail: admins[adminIdx].email,
-                status: "active",
-                packageStartDate: startDateStr,
-                packageEndDate: endDate.toISOString().split("T")[0],
-                packageLevel: level,
+                startDate: now.toISOString(),
+                endDate: endDate.toISOString(),
+                packageLvl,
+                isActive: true,
               });
             }
-            await writeChiefAdminClients(clients);
-            console.log(`✅ [chiefAdminClientLists] Activated client package for ${adminEmail}: companyId=${newId}, startDate=${startDateStr}`);
+            await writeTable("planList", plans);
+            console.log(`✅ [planList] Activated company plan for companyId=${newId} (${adminEmail}): ${packageLvl}, ${days} days`);
           }
-        } catch (clientErr) {
-          console.error("Failed to update chiefAdminClientLists.json:", clientErr);
+        } catch (planErr) {
+          console.error("Failed to update planList.json:", planErr);
         }
       }
     }
@@ -648,18 +628,9 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
     }
 
     // Generate adminId
-    // const newAdminId = admins.length > 0 ? Math.max(...admins.map((a) => a.id)) + 1 : 1;
-    // const newAdmin: AdminData = {
-    //   id: newAdminId,
-    //   companyId: companyId ? parseInt(String(companyId), 10) : null,
-    //   name: username,
-    //   username,
-    //   email,
-    //   passwordHash: password, // plain text mock password
-    // };
-
-    // Generate adminId
     const newAdminId = admins.length > 0 ? Math.max(...admins.map((a) => a.id)) + 1 : 1;
+
+    const sessionLevel = verifiedSession?.packageLevel;
     const newAdmin: AdminData = {
       id: newAdminId,
       companyId: 0,
@@ -668,6 +639,7 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       email,
       passwordHash: password, // plain text mock password
       role: "chief",
+      packageLevel: sessionLevel ? Number(sessionLevel) : 30,
     };
 
     admins.push(newAdmin);
@@ -838,24 +810,23 @@ export async function approveRegistration(req: Request, res: Response): Promise<
     });
     await writeOtps(filteredOtps);
 
-    // Look up or create session for this email, updating it to Step 3
+    // Look up or create session for this email, updating it to Step 1
     let registrationSid: string | undefined;
     try {
       const sessions = await readRegisterSessions();
       const existingSessionIdx = sessions.findIndex((s) => s.email.toLowerCase() === searchStr);
       if (existingSessionIdx !== -1) {
-        sessions[existingSessionIdx].step = 3;
+        sessions[existingSessionIdx].step = 1;
         sessions[existingSessionIdx].otpVerified = false;
-        sessions[existingSessionIdx].otpSuccessMsg = `Registration approved by system admin! The 6-digit OTP code has been dispatched to ${String(email).trim()}.`;
+        delete sessions[existingSessionIdx].otpSuccessMsg;
         registrationSid = sessions[existingSessionIdx].sid;
       } else {
         registrationSid = Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
         sessions.push({
           sid: registrationSid,
-          step: 3,
+          step: 1,
           email: String(email).trim(),
           otpVerified: false,
-          otpSuccessMsg: `Registration approved by system admin! The 6-digit OTP code has been dispatched to ${String(email).trim()}.`,
           createdAt: Date.now(),
         });
       }
@@ -1139,12 +1110,6 @@ export async function verifyOtp(req: Request, res: Response): Promise<void | Res
       return res.status(400).json({ message: "No active verification code found for this email. Please request a new one." });
     }
 
-    // Check 48-hour expiry
-    const OTP_TTL_MS = 48 * 60 * 60 * 1000;
-    if (entry.createdAt && Date.now() - entry.createdAt > OTP_TTL_MS) {
-      return res.status(400).json({ message: "OTP code has expired. Please restart the registration process from Step 1." });
-    }
-
     // Track failed attempts (Max 3)
     entry.attempts = entry.attempts ?? 0;
 
@@ -1195,14 +1160,14 @@ export async function verifyOtp(req: Request, res: Response): Promise<void | Res
     entry.used = true;
     await writeOtps(otps);
 
-    // Update server registration session to step 4 & otpVerified = true
+    // Update server registration session to step 2 & otpVerified = true
     try {
       const sessions = await readRegisterSessions();
       const session = sessions.find((s) => s.email.toLowerCase() === searchStr);
       if (session) {
-        session.step = 4;
+        session.step = 2;
         session.otpVerified = true;
-        session.otpSuccessMsg = "OTP verified successfully! Please fill out your company & admin profile details.";
+        delete session.otpSuccessMsg;
         await writeRegisterSessions(sessions);
       }
     } catch (err) {
@@ -1404,7 +1369,7 @@ export async function deleteAdmin(req: Request, res: Response): Promise<void | R
   }
 }
 
-// ─── System Admin Auth & Chief Admin Package Operations ───────────────────────
+// ─── Super Admin Auth & Chief Admin Package Operations ───────────────────────
 
 // POST /system-admin/login
 export async function systemAdminLogin(req: Request, res: Response): Promise<void | Response> {
@@ -1414,13 +1379,14 @@ export async function systemAdminLogin(req: Request, res: Response): Promise<voi
       return res.status(400).json({ message: "Username and password are required." });
     }
 
-    const profiles = await readSystemAdminProfile();
+    const superAdmins = await readSuperAdmins();
     const cleanUser = String(username).trim().toLowerCase();
 
-    const match = profiles.find(
+    const match = superAdmins.find(
       (p) =>
-        p.username?.toLowerCase().trim() === cleanUser &&
-        p.password === String(password)
+        (p.userName?.toLowerCase().trim() === cleanUser ||
+         p.email?.toLowerCase().trim() === cleanUser) &&
+        (verifyPassword(String(password), p.passwordHash) || p.passwordHash === String(password))
     );
 
     if (!match) {
@@ -1431,9 +1397,11 @@ export async function systemAdminLogin(req: Request, res: Response): Promise<voi
       success: true,
       message: "System Admin login successful.",
       systemAdmin: {
-        username: match.username,
-        name: match.name || "System Administrator",
-        role: "system_admin",
+        id: match.id,
+        username: match.userName,
+        name: match.userName || "System Administrator",
+        email: match.email,
+        role: match.role || "super",
       },
     });
   } catch (error) {
@@ -1444,18 +1412,42 @@ export async function systemAdminLogin(req: Request, res: Response): Promise<voi
 // POST /system-admin/create-chief-registration
 export async function createChiefRegistration(req: Request, res: Response): Promise<void | Response> {
   try {
-    const { email, packageLevel } = req.body;
+    const { email, packageLevel, isResend } = req.body;
+    const isResendEmail = Boolean(isResend || req.body.resend);
 
     if (!email || !String(email).trim()) {
-      return res.status(400).json({ message: "Email address is required." });
+      return res.status(400).json({ message: "Gmail address is required." });
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(String(email).trim())) {
+    const trimmedEmail = String(email).trim();
+    const parts = trimmedEmail.split("@");
+    if (parts.length !== 2) {
       return res.status(400).json({ message: "Please enter a valid email address format." });
     }
 
-    const searchStr = String(email).trim().toLowerCase();
+    const [username, domain] = parts;
+    const lowerDomain = domain.toLowerCase();
+    if (lowerDomain !== "gmail.com" && lowerDomain !== "googlemail.com") {
+      return res.status(400).json({ message: "Only valid Gmail accounts (@gmail.com) are allowed." });
+    }
+    if (username.length < 6 || username.length > 30) {
+      return res.status(400).json({
+        message: `Gmail username must be between 6 and 30 characters long (currently ${username.length}).`,
+      });
+    }
+    if (!/^[a-zA-Z0-9.]+$/.test(username)) {
+      return res.status(400).json({
+        message: "Gmail username can only contain letters (a-z), numbers (0-9), and periods (.).",
+      });
+    }
+    if (username.startsWith(".") || username.endsWith(".")) {
+      return res.status(400).json({ message: "Gmail username cannot begin or end with a period (.)." });
+    }
+    if (username.includes("..")) {
+      return res.status(400).json({ message: "Gmail username cannot contain consecutive periods (..)." });
+    }
+
+    const searchStr = trimmedEmail.toLowerCase();
     const admins = await readAdmins();
 
     // Check if email is already taken
@@ -1478,58 +1470,49 @@ export async function createChiefRegistration(req: Request, res: Response): Prom
     filteredOtps.push({ email: String(email).trim(), otp, attempts: 0, used: false, createdAt: Date.now() });
     await writeOtps(filteredOtps);
 
-    // Create / Update Register Session with step 3 (Chief Admin's initial step for OTP input)
+    // Create / Update Register Session with step 1 (Chief Admin's initial step for OTP input)
     const sessions = await readRegisterSessions();
     const existingSessionIdx = sessions.findIndex((s) => s.email.toLowerCase() === searchStr);
     let registrationSid: string;
 
     if (existingSessionIdx !== -1) {
-      sessions[existingSessionIdx].step = 3;
+      sessions[existingSessionIdx].step = 1;
       sessions[existingSessionIdx].packageLevel = level;
       sessions[existingSessionIdx].otpVerified = false;
-      sessions[existingSessionIdx].otpSuccessMsg = null;
+      delete sessions[existingSessionIdx].otpSuccessMsg;
       registrationSid = sessions[existingSessionIdx].sid;
     } else {
       registrationSid = Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
       sessions.push({
         sid: registrationSid,
-        step: 3,
+        step: 1,
         email: String(email).trim(),
         packageLevel: level,
         otpVerified: false,
-        otpSuccessMsg: null,
         createdAt: Date.now(),
       });
     }
     await writeRegisterSessions(sessions);
 
-    // Save entry to chiefAdminClientLists.json
-    const clients = await readChiefAdminClients();
-    const existingClientIdx = clients.findIndex((c) => c.adminEmail.toLowerCase() === searchStr);
-    const clientEntry: ChiefAdminClient = {
-      companyId: null,
-      adminEmail: String(email).trim(),
-      status: "pending",
-      packageStartDate: null,
-      packageEndDate: null,
-      packageLevel: level,
-    };
-
-    if (existingClientIdx !== -1) {
-      clients[existingClientIdx] = {
-        ...clients[existingClientIdx],
-        packageLevel: level,
-      };
-    } else {
-      clients.push(clientEntry);
-    }
-    await writeChiefAdminClients(clients);
-
-    // Send direct OTP email to chief admin (no steps in email, no warning / please-wait emails)
+    // Send direct OTP email to chief admin
     try {
-      await sendOtpEmail(String(email).trim(), otp, registrationSid, level);
+      await sendOtpEmail(String(email).trim(), otp, registrationSid, level, isResendEmail);
     } catch (emailErr: any) {
-      console.warn("⚠️ SMTP email delivery failed, but OTP was generated:", emailErr.message);
+      console.warn("⚠️ SMTP email delivery failed:", emailErr.message);
+
+      // Roll back the newly created session and OTP if email delivery failed or bounced
+      try {
+        const curSessions = await readRegisterSessions();
+        await writeRegisterSessions(curSessions.filter((s) => s.sid !== registrationSid));
+        const curOtps = await readOtps();
+        await writeOtps(curOtps.filter((o) => o.email.toLowerCase() !== searchStr));
+      } catch (cleanupErr: any) {
+        console.error("Failed to clean up session/OTP after email failure:", cleanupErr);
+      }
+
+      return res.status(400).json({
+        message: emailErr.message || "Failed to deliver invitation email. Please check if the email address is correct.",
+      });
     }
 
     res.json({
@@ -1548,8 +1531,44 @@ export async function createChiefRegistration(req: Request, res: Response): Prom
 // GET /chief-admin-clients
 export async function getChiefAdminClientsController(_req: Request, res: Response): Promise<void | Response> {
   try {
-    const clients = await readChiefAdminClients();
-    res.json(clients);
+    const [companyPlans, sessions] = await Promise.all([
+      listCompanyPlans(),
+      readRegisterSessions(),
+    ]);
+
+    // Active & registered company plans from planList.json
+    const registeredClients = companyPlans.map((row) => ({
+      companyId: row.companyId,
+      companyName: row.companyName,
+      adminEmail: row.chiefAdminEmail || "—",
+      status: row.status === "Active" ? "active" : row.status === "Expired" ? "expired" : "inactive",
+      packageStartDate: row.startDate ? row.startDate.split("T")[0] : null,
+      packageEndDate: row.endDate ? row.endDate.split("T")[0] : null,
+      packageLevel: row.packageLvl || "plan1",
+      remainingDays: row.remainingDays,
+      isActive: row.isActive,
+    }));
+
+    // Pending chief admin sessions (awaiting profile/company completion)
+    const pendingSessions = sessions
+      .filter(
+        (s) =>
+          s.packageLevel &&
+          !registeredClients.some((c) => c.adminEmail.toLowerCase() === s.email.toLowerCase())
+      )
+      .map((s) => ({
+        companyId: null,
+        companyName: "Pending Setup",
+        adminEmail: s.email,
+        status: "pending",
+        packageStartDate: null,
+        packageEndDate: null,
+        packageLevel: `${s.packageLevel} Days`,
+        remainingDays: s.packageLevel,
+        isActive: false,
+      }));
+
+    res.json([...pendingSessions, ...registeredClients]);
   } catch (error) {
     return handleError(res, error);
   }

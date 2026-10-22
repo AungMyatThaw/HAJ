@@ -46,8 +46,7 @@ export default function SystemAdminLoginPage() {
       const res = await loginSystemAdmin(cleanUser, password);
       if (res.systemAdmin) {
         setSystemAdmin(res.systemAdmin);
-        // Navigate to the register page where Step 1 (package setup) is ready for system admin
-        navigate("/register");
+        navigate("/super/dashboard");
       }
     } catch (err: any) {
       setError(err.message || "Invalid system admin credentials.");
@@ -172,17 +171,17 @@ export default function SystemAdminLoginPage() {
 
                 <Group justify="center" mt="xs">
                   <Link
-                    to="/login"
+                    to="/"
                     style={{
                       color: "#64748B",
                       fontSize: "13px",
                       textDecoration: "none",
                       display: "flex",
                       alignItems: "center",
-                      gap: "4px",
+                      gap: "6px",
                     }}
                   >
-                    <IconArrowLeft size={14} /> Back to Regular Admin Login
+                    <IconArrowLeft size={14} /> Back to Home Page
                   </Link>
                 </Group>
               </Stack>

@@ -1,5 +1,7 @@
 
 
+const API_BASE_URL = "http://localhost:5000/api";
+
 export interface superAdmin {
 	id: number;
 	userName: string;
@@ -33,9 +35,9 @@ export async function loginSuper(
 	const response = await fetch(`${API_BASE_URL}/superLogin`, {
 		method: "POST",
 		headers: {
-			"Content-type:" "application/json",
+			"Content-Type": "application/json",
 		},
-		body: JSON.stringfy({ userName, email, password }),
+		body: JSON.stringify({ userName, email, password }),
 	});
 
 	const data = await response.json();

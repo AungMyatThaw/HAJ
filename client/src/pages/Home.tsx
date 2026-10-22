@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
   AppShell,
@@ -226,12 +226,17 @@ export default function Home() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const handleCopy = (text: string, field: string) => {
     navigator.clipboard.writeText(text);
     setCopiedField(field);
-    setTimeout(() => {
+    if (copyTimeoutRef.current) {
+      clearTimeout(copyTimeoutRef.current);
+    }
+    copyTimeoutRef.current = setTimeout(() => {
       setCopiedField(null);
-    }, 2000);
+    }, 5000);
   };
 
   useEffect(() => {
@@ -269,7 +274,7 @@ export default function Home() {
       });
   }, []);
 
-  const handleBrowseJobs = () => navigate("/");
+  const handleBrowseJobs = () => navigate("/jobs");
 
   const handlePostJob = () => {
     // Gate behind admin session; send unauthenticated users to login first
@@ -277,7 +282,7 @@ export default function Home() {
     navigate(admin ? "/admin/jobs/create" : "/admin/login");
   };
 
-  const handleViewJob = (id: number | string) => navigate(`/?jobId=${id}`);
+  const handleViewJob = (id: number | string) => navigate(`/jobs?jobId=${id}`);
 
   return (
     <AppShell
@@ -731,7 +736,7 @@ export default function Home() {
                 Latest job posts
               </Title>
             </Box>
-            <Button className={classes.primaryBtn} onClick={() => navigate("/")}>
+            <Button className={classes.primaryBtn} onClick={() => navigate("/jobs")}>
               View all jobs →
             </Button>
           </Group>
@@ -950,7 +955,7 @@ export default function Home() {
                   <Box className={classes.contactCopyRow}>
                     <Group gap="md" align="center" style={{ flex: 1 }}>
                       <Box className={classes.contactPhoneIconBox}>
-                        <IconPhone size={20} color="#16a34a" />
+                        <IconPhone size={20} color={copiedField === "phone" ? "#16a34a" : "#64748b"} />
                       </Box>
                       <Stack gap={2}>
                         <Text className={classes.contactLabel}>DIRECT LINE / VIBER / WHATSAPP</Text>
@@ -960,9 +965,9 @@ export default function Home() {
                     <Button
                       variant="subtle"
                       size="xs"
-                      className={classes.contactCopyBtn}
+                      className={copiedField === "phone" ? classes.contactCopyBtnCopied : classes.contactCopyBtn}
                       onClick={() => handleCopy("+95 (0) 9 789 123 456", "phone")}
-                      leftSection={copiedField === "phone" ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                      leftSection={copiedField === "phone" ? <IconCheck size={14} color="#16a34a" /> : <IconCopy size={14} color="#64748b" />}
                     >
                       {copiedField === "phone" ? "Copied!" : "Copy"}
                     </Button>
@@ -972,7 +977,7 @@ export default function Home() {
                   <Box className={classes.contactCopyRow}>
                     <Group gap="md" align="center" style={{ flex: 1 }}>
                       <Box className={classes.contactMailIconBox}>
-                        <IconMail size={20} color="#16a34a" />
+                        <IconMail size={20} color={copiedField === "email" ? "#16a34a" : "#64748b"} />
                       </Box>
                       <Stack gap={2}>
                         <Text className={classes.contactLabel}>CORPORATE PARTNERSHIP EMAIL</Text>
@@ -982,9 +987,9 @@ export default function Home() {
                     <Button
                       variant="subtle"
                       size="xs"
-                      className={classes.contactCopyBtn}
+                      className={copiedField === "email" ? classes.contactCopyBtnCopied : classes.contactCopyBtn}
                       onClick={() => handleCopy("partnerships@jkt-careers.com", "email")}
-                      leftSection={copiedField === "email" ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                      leftSection={copiedField === "email" ? <IconCheck size={14} color="#16a34a" /> : <IconCopy size={14} color="#64748b" />}
                     >
                       {copiedField === "email" ? "Copied!" : "Copy"}
                     </Button>

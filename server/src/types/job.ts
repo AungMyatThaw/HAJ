@@ -1,3 +1,4 @@
+import type { PlanRow } from "../types/Super.js";
 export interface JobPostRow {
   id: number;
   images: string[];
@@ -81,6 +82,7 @@ export interface JobListItem {
   countryCode?: string | null;
   companyURL?: string | null;
   location: string | null;
+
   countryName?: string | null;
   jobGroup: string | null;
   skillCategories: string[];
@@ -107,7 +109,7 @@ export interface JobDetail extends Omit<JobListItem, "title"> {
   startDate?: string;
   endDate?: string;
   locationId?: number | null;
-
+  countryCode?: string | null;
   // logo?: string | null;          
   // companyPhone?: string | null;
   // createdAt: string;

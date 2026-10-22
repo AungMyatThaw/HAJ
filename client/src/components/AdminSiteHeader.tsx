@@ -30,11 +30,11 @@ export default function AdminSiteHeader() {
   const navigate = useNavigate();
   const location = useLocation();
   const admin = getCurrentAdmin();
-  const isHome = location.pathname.toLowerCase() === "/home";
-  const isJobs = location.pathname === "/" || location.pathname.toLowerCase().startsWith("/jobs");
+  const isHome = location.pathname === "/" || location.pathname.toLowerCase() === "/home";
+  const isJobs = location.pathname.toLowerCase().startsWith("/jobs");
 
   const [activeSection, setActiveSection] = useState<string>(() => {
-    if (location.pathname.toLowerCase() === "/home") {
+    if (location.pathname === "/" || location.pathname.toLowerCase() === "/home") {
       if (location.hash === "#about") return "about";
       if (location.hash === "#contact") return "contact";
       return "hero";
@@ -117,11 +117,11 @@ export default function AdminSiteHeader() {
     const sectionName = hash.replace("#", "");
     setActiveSection(sectionName);
     if (isHome) {
-      window.history.pushState(null, "", `/Home${hash}`);
+      window.history.pushState(null, "", `${location.pathname === "/" ? "" : location.pathname}${hash}`);
       scrollToHash(hash);
       return;
     }
-    navigate(`/Home${hash}`);
+    navigate(`/${hash}`);
   };
 
   const handleGoHome = () => {
@@ -130,7 +130,7 @@ export default function AdminSiteHeader() {
 
   const handleGoJobs = () => {
     startAdminClientPreview();
-    navigate("/");
+    navigate("/jobs");
   };
 
   return (
