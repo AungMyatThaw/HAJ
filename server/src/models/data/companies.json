@@ -85,9 +85,10 @@
     "id": 11,
     "name": "Tech Innovators",
     "prefix": "TIN",
-    "logo": "",
     "companyPhone": "09-011-122221",
-    "images": []
+    "images": [
+      "/uploads/companies/11/company-image-1792639892223-292429101.jpg"
+    ]
   },
   {
     "id": 12,
