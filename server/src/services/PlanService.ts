@@ -75,9 +75,14 @@ export async function updatePlan(companyId: number, changes: PlanChanges): Promi
     if (isActive !== undefined) plan.isActive = isActive;
     if (packageLvl !== undefined) plan.packageLvl = packageLvl;
     if (addDays !== undefined) {
-      // Extend from the current end date, or from today if the plan already expired
-      const base = Math.max(new Date(plan.endDate).getTime(), now);
-      plan.endDate = new Date(base + addDays * MS_PER_DAY).toISOString();
+      const endMs = new Date(plan.endDate).getTime();
+      if (endMs < now) {
+        plan.startDate = new Date(now).toISOString();
+        plan.endDate = new Date(now + addDays * MS_PER_DAY).toISOString();
+      }
+      else {
+        plan.endDate = new Date(endMs + addDays * MS_PER_DAY).toISOString();
+      }
     }
   }
 

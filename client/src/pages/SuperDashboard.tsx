@@ -25,7 +25,7 @@ import {
   IconSearch,
   IconTrash,
 } from "@tabler/icons-react";
-import type { CompanyPlanRow, PlanStatus } from "../types/super";
+import type { CompanyPlanRow, PlanStatus } from "../types/Super";
 
 const API = "http://localhost:5000/api/super";
 
@@ -39,15 +39,13 @@ const PLAN_OPTIONS = [
   { value: "plan3-360", label: "plan 3 - 360 days", packageLvl: "plan3", days: 360 },
 ];
 
-// Show a warning banner for active plans ending within this many days
-const EXPIRY_WARNING_DAYS = 7;
-
-// Days Left at or below this number is shown in red (0 = expired)
-const RED_DAYS_THRESHOLD = 1;
+// Active plans with this many days left or fewer (down to 1) are shown in orange.
+// 0 days left and everything after expiry is shown in red.
+const ORANGE_MAX_DAYS = 19;
 
 // A company can only be deleted after its plan has been expired this long.
 // The server must enforce the same number.
-const DELETE_AFTER_EXPIRED_DAYS = 365;
+const DELETE_AFTER_EXPIRED_DAYS = 90;
 
 const MS_PER_DAY = 86_400_000;
 
@@ -65,6 +63,21 @@ function formatDate(iso: string | null): string {
   return iso ? iso.slice(0, 10) : "-";
 }
 
+// Midnight of a calendar day, as a number, so two dates can be compared by day
+function startOfDay(d: Date): number {
+  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+// Whole calendar days from today to the end date.
+// Positive = days left, 0 = ends today, negative = expired (-12 = expired 12 days ago).
+// null = no plan.
+function calendarDaysLeft(endDate: string | null): number | null {
+  if (!endDate) return null;
+  const end = new Date(endDate);
+  if (isNaN(end.getTime())) return null;
+  return Math.round((startOfDay(end) - startOfDay(new Date())) / MS_PER_DAY);
+}
+
 function getSortValue(row: CompanyPlanRow, field: SortField): string | number | null {
   switch (field) {
     case "companyName":
@@ -74,7 +87,7 @@ function getSortValue(row: CompanyPlanRow, field: SortField): string | number | 
     case "endDate":
       return row.endDate;
     case "remainingDays":
-      return row.remainingDays;
+      return calendarDaysLeft(row.endDate);
   }
 }
 
@@ -84,6 +97,12 @@ function previewEndDate(row: CompanyPlanRow, addDays: number): string {
   const current = row.endDate ? new Date(row.endDate).getTime() : 0;
   const base = Math.max(current, Date.now());
   return new Date(base + addDays * MS_PER_DAY).toISOString().slice(0, 10);
+}
+
+// True when the plan's end date has already passed. Adding a plan then starts a
+// new period: the start date is replaced with today.
+function isExpiredNow(row: CompanyPlanRow): boolean {
+  return !!row.endDate && new Date(row.endDate).getTime() < Date.now();
 }
 
 // How many full days ago the plan ended. null = no plan or not expired yet.
@@ -207,12 +226,14 @@ function SuperDashboard() {
     });
   }, [filteredRows, sortField, sortOrder]);
 
-  // Counts all companies, not just the filtered ones
+  // Active plans ending within ORANGE_MAX_DAYS (0 to 19 days left).
+  // Counts all companies, not just the filtered ones.
   const expiringSoonCount = useMemo(
     () =>
-      rows.filter(
-        (r) => r.status === "Active" && r.remainingDays !== null && r.remainingDays <= EXPIRY_WARNING_DAYS
-      ).length,
+      rows.filter((r) => {
+        const left = calendarDaysLeft(r.endDate);
+        return r.status === "Active" && left !== null && left >= 0 && left <= ORANGE_MAX_DAYS;
+      }).length,
     [rows]
   );
 
@@ -317,6 +338,8 @@ function SuperDashboard() {
   const daysToAdd = selectedOption?.days ?? 0;
   const deletable = selected ? canDelete(selected) : false;
   const expiredDays = selected ? daysSinceExpired(selected) : null;
+  const expiredNow = selected ? isExpiredNow(selected) : false;
+  const todayText = new Date().toISOString().slice(0, 10);
 
   return (
     <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
@@ -347,7 +370,7 @@ function SuperDashboard() {
             title="Subscriptions ending soon"
           >
             {expiringSoonCount} {expiringSoonCount === 1 ? "company's plan ends" : "companies' plans end"} within{" "}
-            {EXPIRY_WARNING_DAYS} days. Add more days before they expire.
+            {ORANGE_MAX_DAYS} days. Add more days before they expire.
           </Alert>
         )}
 
@@ -422,11 +445,11 @@ function SuperDashboard() {
 
                 <Table.Tbody>
                   {sortedRows.map((row, index) => {
-                    const isRed = row.remainingDays !== null && row.remainingDays <= RED_DAYS_THRESHOLD;
-                    const expiringSoon =
-                      row.status === "Active" &&
-                      row.remainingDays !== null &&
-                      row.remainingDays <= EXPIRY_WARNING_DAYS;
+                    // left: positive = days left, 0 = ends today, negative = expired
+                    const left = calendarDaysLeft(row.endDate);
+                    const isRed = left !== null && left <= 0;
+                    const isOrange =
+                      !isRed && left !== null && left <= ORANGE_MAX_DAYS && row.status === "Active";
 
                     return (
                       <Table.Tr key={row.companyId}>
@@ -441,15 +464,15 @@ function SuperDashboard() {
                         <Table.Td>{formatDate(row.startDate)}</Table.Td>
                         <Table.Td>{formatDate(row.endDate)}</Table.Td>
                         <Table.Td>
-                          {row.remainingDays === null ? (
+                          {left === null ? (
                             "-"
                           ) : (
                             <Text
                               size="sm"
-                              fw={isRed || expiringSoon ? 700 : 400}
-                              c={isRed ? "red.7" : expiringSoon ? "orange.7" : undefined}
+                              fw={isRed || isOrange ? 700 : 400}
+                              c={isRed ? "red.7" : isOrange ? "orange.7" : undefined}
                             >
-                              {Math.max(0, row.remainingDays)}
+                              {Math.abs(left)}
                             </Text>
                           )}
                         </Table.Td>
@@ -527,7 +550,11 @@ function SuperDashboard() {
               <Text size="xs" c="dimmed" mt={6}>
                 {hasPlan
                   ? `Current end date: ${formatDate(selected.endDate)}${
-                      daysToAdd > 0 ? `  →  New end date: ${previewEndDate(selected, daysToAdd)}` : ""
+                      daysToAdd > 0
+                        ? `  →  New end date: ${previewEndDate(selected, daysToAdd)}${
+                            expiredNow ? `  |  New start date: ${todayText}` : ""
+                          }`
+                        : ""
                     }`
                   : daysToAdd > 0
                     ? `Plan would end on ${previewEndDate(selected, daysToAdd)}`
