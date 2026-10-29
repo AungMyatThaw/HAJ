@@ -270,7 +270,7 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, p
 
     // If recipient is a Gmail address and Gmail SMTP is used, verify deliverability against Google's bounce subsystem
     const host = (process.env.EMAIL_HOST || "").toLowerCase();
-    if (toEmail.toLowerCase().includes("@gmail.com") && (host.includes("gmail") || host === "smtp.gmail.com")) {
+    if ((toEmail.toLowerCase().includes("@gmail.com") || toEmail.toLowerCase().includes("@googlemail.com")) && (host.includes("gmail") || host === "smtp.gmail.com")) {
       console.log(`🔍 Checking Google mail delivery bounce for ${toEmail}...`);
       const bounceError = await checkGmailDeliveryBounce(toEmail);
       if (bounceError) {
@@ -481,3 +481,246 @@ export async function sendPasswordResetOtpEmail(toEmail: string, otp: string): P
     throw error;
   }
 }
+
+/**
+ * Clean date formatter for email templates ("MMM DD, YYYY")
+ */
+function formatEmailDate(dateStr: string): string {
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return dateStr;
+    return d.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  } catch {
+    return dateStr;
+  }
+}
+
+/**
+ * Formats package plan display string (e.g. "Plan 2 ( 90 Days Package )")
+ */
+function getPackagePlanDisplay(packageLvl: string, description?: string): string {
+  if (description) {
+    return `${packageLvl} ( ${description} )`;
+  }
+  const normalized = (packageLvl || "").trim().toLowerCase();
+  if (normalized === "plan 1" || normalized === "plan1") return `${packageLvl} ( 30 Days Package )`;
+  if (normalized === "plan 2" || normalized === "plan2") return `${packageLvl} ( 90 Days Package )`;
+  if (normalized === "plan 3" || normalized === "plan3") return `${packageLvl} ( 180 Days Package )`;
+  if (normalized === "plan 4" || normalized === "plan4") return `${packageLvl} ( 360 Days Package )`;
+  return packageLvl;
+}
+
+export interface ExpirationNotificationParams {
+  toEmail: string;
+  adminName?: string;
+  companyName: string;
+  packageLvl: string;
+  packageDescription?: string;
+  remainingDays: number;
+  milestone: 20 | 10 | 0;
+  endDate: string;
+}
+
+/**
+ * 1. Expire notify email (milestones: 20, 10, 0)
+ * Subjects:
+ * - 20: [JKT] Your service will expire in 20 days.
+ * - 10: [JKT] Your service will expire in 10 days.
+ * - 0:  [JKT] Your service expires today.
+ */
+export async function sendExpirationNotificationEmail(
+  params: ExpirationNotificationParams
+): Promise<void> {
+  const { toEmail, adminName = "Chief Admin", companyName, packageLvl, packageDescription, milestone, endDate } = params;
+  const isExpired = milestone === 0;
+  const dayLeftText = String(milestone);
+  const formattedEndDate = formatEmailDate(endDate);
+  const formattedPackagePlan = getPackagePlanDisplay(packageLvl, packageDescription);
+
+  let subject = "";
+  let leadText = "";
+  let headerTitle = "";
+  let headerColor = "";
+
+  if (milestone === 20) {
+    subject = "[JKT] Your service will expire in 20 days.";
+    leadText = `This is a reminder that your service package will expire in <strong>20 days</strong>. Please review your subscription package and renew in advance to ensure uninterrupted recruitment service.`;
+    headerTitle = "Service Expiration Notice (20 Days Left)";
+    headerColor = "#D97706"; // Orange for day 20-11
+  } else if (milestone === 10) {
+    subject = "[JKT] Your service will expire in 10 days.";
+    leadText = `This is an important reminder that your service package will expire in <strong>10 days</strong>. Please renew your package soon to avoid any interruption to your job postings and applicants.`;
+    headerTitle = "Service Expiration Notice (10 Days Left)";
+    headerColor = "#DC2626"; // Red for day 0-10
+  } else {
+    subject = "[JKT] Your service expires today.";
+    leadText = `Notice: Your service package expires <strong>today</strong> (${formattedEndDate}). Please renew your package immediately to maintain continuous access to your Admin Dashboard and active job posts.`;
+    headerTitle = "Service Expires Today";
+    headerColor = "#DC2626"; // Red for day 0-10
+  }
+
+  console.log(`\n========================================`);
+  console.log(`📢 [SERVICE EXPIRY NOTIFICATION] Milestone: ${milestone} days`);
+  console.log(`📢 Target Email: ${toEmail}`);
+  console.log(`📢 Company: ${companyName}`);
+  console.log(`📢 Subject: ${subject}`);
+  console.log(`========================================\n`);
+
+  const mailOptions = {
+    from: `"JKT Recruit" <${process.env.EMAIL_FROM}>`,
+    to: toEmail,
+    subject,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
+        <!-- Header -->
+        <div style="background: ${headerColor}; padding: 28px 24px; text-align: center;">
+          <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">JKT Recruit</h1>
+          <p style="color: rgba(255,255,255,0.9); margin: 6px 0 0; font-size: 14px;">${headerTitle}</p>
+        </div>
+
+        <!-- Body -->
+        <div style="padding: 28px 24px;">
+          <p style="color: #334155; font-size: 15px; margin: 0 0 16px;">
+            Dear <strong>${adminName}</strong>,
+          </p>
+          <p style="color: #475569; font-size: 14px; line-height: 1.6; margin: 0 0 20px;">
+            ${leadText}
+          </p>
+
+          <!-- Plan Details Card -->
+          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 20px; margin-bottom: 20px;">
+            <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;">
+              <span style="font-size: 13px; color: #64748B; font-weight: 600;">Package Plan:</span>
+              <span style="font-size: 13px; font-weight: 500; color: #1E293B;">${formattedPackagePlan}</span>
+            </div>
+
+            <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;">
+              <span style="font-size: 13px; color: #64748B; font-weight: 600;">Day Left:</span>
+              <span style="font-size: 13px; font-weight: 600; color: ${headerColor};">${dayLeftText} Days</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 13px; color: #64748B; font-weight: 600;">Expiration Date:</span>
+              <span style="font-size: 13px; font-weight: 500; color: #1E293B;">${formattedEndDate}</span>
+            </div>
+          </div>
+
+          <p style="color: #64748B; font-size: 13px; line-height: 1.5; margin: 0;">
+            ${isExpired
+              ? "To reactivate full service access, please contact our system administrator or submit a package renewal."
+              : "To maintain uninterrupted access to candidate applications and job postings, please arrange for your renewal before the expiration date."
+            }
+          </p>
+        </div>
+
+        <!-- Footer -->
+        <div style="background: #F8FAFC; padding: 16px 24px; text-align: center; border-top: 1px solid #e2e8f0;">
+          <p style="color: #94A3AF; font-size: 12px; margin: 0;">© ${new Date().getFullYear()} JKT Recruit. All rights reserved.</p>
+        </div>
+      </div>
+    `,
+  };
+
+  try {
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`✉️ Expiration notification email successfully sent to ${toEmail}`);
+    console.log(`   Message ID: ${info.messageId}`);
+  } catch (error: any) {
+    console.error(`❌ Failed to send expiration notification email to ${toEmail}:`, error.message);
+  }
+}
+
+export interface RenewalSuccessParams {
+  toEmail: string;
+  adminName?: string;
+  companyName: string;
+  packageLvl: string;
+  addDays: number;
+  startDate: string;
+  endDate: string;
+  remainingDays: number;
+}
+
+/**
+ * 2. Service renewal successful (package renew) email
+ * Auto email sent to each company chief admin to confirm renewal and remind them of package expiration.
+ */
+export async function sendPackageRenewalSuccessEmail(
+  params: RenewalSuccessParams
+): Promise<void> {
+  const { toEmail, adminName = "Chief Admin", companyName, packageLvl, addDays, endDate, remainingDays } = params;
+  const formattedEndDate = formatEmailDate(endDate);
+  const subject = "[JKT] Service renewal successful";
+
+  console.log(`\n========================================`);
+  console.log(`🎉 [SERVICE RENEWAL SUCCESS EMAIL] Sending to: ${toEmail}`);
+  console.log(`🎉 Company: ${companyName}`);
+  console.log(`🎉 Renewed Package: ${packageLvl} (+${addDays} days)`);
+  console.log(`🎉 New Expiry Date: ${formattedEndDate} (${remainingDays} days left)`);
+  console.log(`========================================\n`);
+
+  const mailOptions = {
+    from: `"JKT Recruit" <${process.env.EMAIL_FROM}>`,
+    to: toEmail,
+    subject,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
+        <!-- Header -->
+        <div style="background: #16A34A; padding: 28px 24px; text-align: center;">
+          <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">JKT Recruit</h1>
+          <p style="color: rgba(255,255,255,0.9); margin: 6px 0 0; font-size: 14px;">Service Renewal Successful</p>
+        </div>
+
+        <!-- Body -->
+        <div style="padding: 28px 24px;">
+          <p style="color: #334155; font-size: 15px; margin: 0 0 16px;">
+            Dear <strong>${adminName}</strong>,
+          </p>
+          <p style="color: #475569; font-size: 14px; line-height: 1.6; margin: 0 0 20px;">
+            We are pleased to inform you that your service package renewal for <strong>${companyName}</strong> has been completed successfully! Your company recruitment portal and dashboard access are fully active.
+          </p>
+
+          <!-- Renewal Details Card -->
+          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 20px; margin-bottom: 20px;">
+            <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;">
+              <span style="font-size: 13px; color: #64748B; font-weight: 600;">Renewed Package:</span>
+              <span style="font-size: 13px; font-weight: 500; color: #1E293B;">${getPackagePlanDisplay(packageLvl)}</span>
+            </div>
+
+            <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;">
+              <span style="font-size: 13px; color: #64748B; font-weight: 600;">New Expiration Date:</span>
+              <span style="font-size: 13px; font-weight: 500; color: #1E293B;">${formattedEndDate}</span>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 13px; color: #64748B; font-weight: 600;">Total Days Remaining:</span>
+              <span style="font-size: 13px; font-weight: 500; color: #1E293B;">${remainingDays} Days</span>
+            </div>
+          </div>
+
+          <p style="color: #64748B; font-size: 13px; line-height: 1.5; margin: 0;">
+            Thank you for continuing with JKT Recruit. If you have any inquiries, feel free to reach out to our system administrator.
+          </p>
+        </div>
+
+        <!-- Footer -->
+        <div style="background: #F8FAFC; padding: 16px 24px; text-align: center; border-top: 1px solid #e2e8f0;">
+          <p style="color: #94A3AF; font-size: 12px; margin: 0;">© ${new Date().getFullYear()} JKT Recruit. All rights reserved.</p>
+        </div>
+      </div>
+    `,
+  };
+
+  try {
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`✉️ Renewal success email successfully sent to ${toEmail}`);
+    console.log(`   Message ID: ${info.messageId}`);
+  } catch (error: any) {
+    console.error(`❌ Failed to send renewal success email to ${toEmail}:`, error.message);
+  }
+}
+

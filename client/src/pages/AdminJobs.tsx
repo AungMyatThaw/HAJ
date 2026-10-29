@@ -27,6 +27,7 @@ import {
 import { useNavigate, useLocation } from "react-router-dom";
 import type { JobListItem } from "../types/job";
 import { IconMapPin, IconCash, IconFilter, IconX, IconSearch, IconAlignJustified } from "@tabler/icons-react";
+import { getPaginationRange } from "../utils/pagination";
 
 const PAGE_SIZE = 9;
 
@@ -171,6 +172,7 @@ function AdminJobs() {
     "permanent": "teal",
   }
   const totalPages = Math.max(1, Math.ceil(filteredJobs.length / PAGE_SIZE));
+  const pageNumbers = useMemo(() => getPaginationRange(page, totalPages), [page, totalPages]);
   const pagedJobs = filteredJobs.slice(
     (page - 1) * PAGE_SIZE,
     page * PAGE_SIZE
@@ -466,19 +468,40 @@ function AdminJobs() {
             </Box>
           )}
 
-          <Box pt={60} pb={60}>
-            <Center>
-              <Pagination
-                total={totalPages}
-                value={page}
-                onChange={setPage}
-                color="green"
-                radius="md"
-                size="lg"
-                withEdges
-              />
-            </Center>
-          </Box>
+          {totalPages > 1 && (
+            <Box pt={60} pb={60}>
+              <Center>
+                <Pagination.Root
+                  total={totalPages}
+                  value={page}
+                  onChange={setPage}
+                  color="green"
+                  radius="md"
+                  size="lg"
+                >
+                  <Group gap={6} justify="center">
+                    <Pagination.Previous aria-label="Previous page" />
+                    {pageNumbers.map((item, i) =>
+                      item === "ellipsis" ? (
+                        <Pagination.Dots key={`dots-${i}`} />
+                      ) : (
+                        <Pagination.Control
+                          key={item}
+                          value={item}
+                          active={page === item}
+                          onClick={() => setPage(item)}
+                          aria-label={`Page ${item}`}
+                        >
+                          {item}
+                        </Pagination.Control>
+                      )
+                    )}
+                    <Pagination.Next aria-label="Next page" />
+                  </Group>
+                </Pagination.Root>
+              </Center>
+            </Box>
+          )}
         </Container>
       </AppShell.Main>
     </AppShell>
