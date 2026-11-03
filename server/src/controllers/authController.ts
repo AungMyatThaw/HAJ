@@ -478,6 +478,7 @@ export async function createCompany(req: Request, res: Response): Promise<void |
               plans[existingIdx].endDate = endDate.toISOString();
               plans[existingIdx].packageLvl = packageLvl;
               plans[existingIdx].isActive = true;
+              plans[existingIdx].notifiedMilestone = null;
             } else {
               const newPlanId = plans.length > 0 ? Math.max(...plans.map((p) => p.id)) + 1 : 1;
               plans.push({
@@ -487,6 +488,7 @@ export async function createCompany(req: Request, res: Response): Promise<void |
                 endDate: endDate.toISOString(),
                 packageLvl,
                 isActive: true,
+                notifiedMilestone: null,
               });
             }
             await writeTable("planList", plans);

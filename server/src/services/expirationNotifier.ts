@@ -96,7 +96,7 @@ function msUntilMidnight(): number {
 
 /**
  * Checks all active company plans and sends expiration notification emails
- * ONLY when daysLeft is exactly 20, 10, or 0 (your method).
+ * ONLY when daysLeft is exactly 20, 10, or 0 .
  *
  * Formula:  daysLeft = packageEndDate - today
  * Triggers: daysLeft === 20  →  send "20 days left" email

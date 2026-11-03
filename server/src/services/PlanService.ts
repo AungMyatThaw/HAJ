@@ -53,7 +53,11 @@ export class ServiceError extends Error {
 
 export async function getPlans(): Promise<PlanRow[]> {
   try {
-    return await readTable<PlanRow>(PLAN_TABLE);
+    const plans = await readTable<PlanRow>(PLAN_TABLE);
+    return plans.map((p) => ({
+      ...p,
+      notifiedMilestone: p.notifiedMilestone !== undefined ? p.notifiedMilestone : null,
+    }));
   } catch {
     return [];
   }
