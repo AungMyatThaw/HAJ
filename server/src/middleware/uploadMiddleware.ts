@@ -2,7 +2,7 @@ import fs from "fs/promises";
 import multer from "multer";
 import path from "path";
 import { fileURLToPath } from "url";
-import type { Request } from "express";
+import type { Request, Response, NextFunction } from "express";
 import { readTable } from "../utils/jsonDB.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -13,6 +13,10 @@ export const imagesDir = path.resolve(__dirname, "../../../client/public/images"
 export const cvsDir = path.resolve(__dirname, "../../../data/uploads/cvs");
 export const jobImagesBaseDir = path.resolve(__dirname, "../../../data/uploads/jobs");
 export const companyImagesBaseDir = path.resolve(__dirname, "../../../data/uploads/companies");
+
+// A company can have at most this many gallery photos in total.
+// The edit modal has the same number; keep them equal.
+export const MAX_COMPANY_IMAGES = 20;
 
 // Everything under this folder is served at /uploads
 const uploadsRoot = path.resolve(__dirname, "../../../data/uploads");
@@ -211,4 +215,35 @@ export const uploadCompanyImages = multer({
     }
     cb(new Error("Only image files are allowed."))
   },
-}).array("images", 6);
+}).array("images", MAX_COMPANY_IMAGES);
+
+// Runs AFTER uploadCompanyImages has saved the files.
+// A company can have at most MAX_COMPANY_IMAGES gallery photos in total. If this upload
+// would go over, the files that were just saved are deleted again and nothing is added.
+export async function enforceCompanyImageLimit(req: Request, res: Response, next: NextFunction) {
+  try {
+    const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+    const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const companyId = Number(rawId);
+
+    const companies = await readTable<{ id: number; images?: string[] }>("companies");
+    const company = companies.find((c) => Number(c.id) === companyId);
+    const current = company?.images?.length ?? 0;
+
+    if (current + files.length > MAX_COMPANY_IMAGES) {
+      await Promise.all(files.map((f) => fs.unlink(f.path).catch(() => {})));
+      const left = Math.max(0, MAX_COMPANY_IMAGES - current);
+      res.status(400).json({
+        error:
+          left === 0
+            ? `A company can have at most ${MAX_COMPANY_IMAGES} photos. Remove a photo before adding a new one.`
+            : `A company can have at most ${MAX_COMPANY_IMAGES} photos. You can add ${left} more.`,
+      });
+      return;
+    }
+
+    next();
+  } catch (error) {
+    next(error);
+  }
+}

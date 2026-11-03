@@ -51,6 +51,7 @@ export default function ClientSiteHeader({
   const isHome = location.pathname === "/" || location.pathname.toLowerCase() === "/home";
   const isJobs = location.pathname.toLowerCase().startsWith("/jobs");
   const isJobPage = location.pathname.toLowerCase() === "/jobs";
+  const isCompanies = location.pathname.toLowerCase().startsWith("/companies");
   const isJobDetailsPage =
     location.pathname.toLowerCase().startsWith("/jobs/") &&
     location.pathname.toLowerCase() !== "/jobs";
@@ -197,6 +198,10 @@ export default function ClientSiteHeader({
   const handleGoJobs = () => {
     navigate("/jobs");
   };
+
+  const handleGoCompanies = () => {
+    navigate("/companies");
+  }
 
   return (
     <>
@@ -358,6 +363,17 @@ export default function ClientSiteHeader({
             onClick={handleGoJobs}
           >
             Jobs
+          </Anchor>
+          <Anchor
+            component="button"
+            size="sm"
+            underline="never"
+            className={`nav-link ${isCompanies ? "active" : ""}`}
+            c={isCompanies ? "#16A34A" : undefined}
+            style={isCompanies ? { color: "#16A34A", fontWeight: 700 } : undefined}
+            onClick={handleGoCompanies}
+          >
+            Companies
           </Anchor>
           <Anchor
             component="button"

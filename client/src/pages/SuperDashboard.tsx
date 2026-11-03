@@ -681,20 +681,26 @@ function SuperDashboard() {
                           {left === null ? (
                             "-"
                           ) : (
-                            <Text
-                              size="sm"
-                              fw={isRed || isOrange ? 700 : 400}
-                              c={isRed ? "red.7" : isOrange ? "orange.7" : undefined}
+                            <Tooltip
+                              label={`${Math.abs(left)} days overdue`}
+                              withArrow
+                              position="top"
                             >
-                              {Math.abs(left)}
-                            </Text>
+                              <Text
+                                size="sm"
+                                fw={isRed || isOrange ? 700 : 400}
+                                c={isRed ? "red.7" : isOrange ? "orange.7" : undefined}
+                              >
+                                {Math.abs(left)}
+                              </Text>
+                          </Tooltip>
                           )}
                         </Table.Td>
                         <Table.Td>
                           <Badge color={STATUS_COLOR[row.status]} variant="light">
                             {row.status}
                           </Badge>
-                        </Table.Td>
+                        </Table.Td> 
                         <Table.Td>
                           <Button
                             size="xs"
@@ -754,13 +760,16 @@ function SuperDashboard() {
               <Text size="sm" fw={500} mb={4}>
                 {hasPlan ? "Add plan" : "Choose plan"}
               </Text>
-              <SegmentedControl
-                fullWidth
-                orientation="vertical"
+              <Select
+                w="100%"
                 color="green"
+                placeholder="Select a plan"
                 value={formOption ?? ""}
                 onChange={setFormOption}
-                data={PLAN_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+                data={PLAN_OPTIONS.map((o) => ({
+                  value: o.value,
+                  label: o.label,
+                }))}
               />
               <Text size="xs" c="dimmed" mt={6}>
                 {hasPlan

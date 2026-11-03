@@ -6,6 +6,10 @@ import {
   addCompanyLocation,
   deleteCompanyLocation,
 } from "../services/companyService.js";
+import {
+  setCompanyDescription,
+  MAX_DESCRIPTION_LENGTH,
+} from "../services/companyDescriptionService.js";
 import { updateLocationAddress } from "../services/locationService.js";
 
 function getLogoPathFromFile(
@@ -35,17 +39,31 @@ export async function handleUpdateCompanyFull(req: Request, res: Response) {
   try {
     const id = String(req.params.id);
     const { name, companyPhone } = req.body;
-    console.log("PUT company", id, "| file:", req.file?.path, "| body:", req.body);
+    const rawDescription = req.body.description;
+
+    // Check the description first, so a bad one doesn't leave a half-saved update
+    if (rawDescription !== undefined) {
+      if (typeof rawDescription !== "string" || rawDescription.length > MAX_DESCRIPTION_LENGTH) {
+        return res.status(400).json({
+          error: `Company description must be text of at most ${MAX_DESCRIPTION_LENGTH} characters.`,
+        });
+      }
+    }
 
     const updated = await updateCompanyFull(id, {
       name,
       companyPhone,
       logo: getLogoPathFromFile(req.file, id),
     });
-    console.log("after save, logo =", updated?.logo);
 
     if (!updated) {
       return res.status(404).json({ error: "Company not found." });
+    }
+
+    if (typeof rawDescription === "string") {
+      await setCompanyDescription(id, rawDescription);
+      const fresh = await getCompanyById(id);
+      return res.json(fresh ?? updated);
     }
 
     return res.json(updated);
@@ -54,6 +72,7 @@ export async function handleUpdateCompanyFull(req: Request, res: Response) {
     return res.status(500).json({ error: "Failed to update company profile." });
   }
 }
+
 export async function addLocation(req: Request, res: Response) {
   try {
     const companyId = String(req.params.id);

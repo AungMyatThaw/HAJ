@@ -2,17 +2,17 @@
   {
     "id": 1,
     "companyId": 1,
-    "startDate": "2015-08-11T08:24:00.375Z",
-    "endDate": "2025-11-19T03:14:54.138Z",
+    "startDate": "2020-10-23T03:25:02.608Z",
+    "endDate": "2026-10-30T03:25:02.608Z",
     "packageLvl": "plan1",
     "isActive": true
   },
   {
     "id": 6,
     "companyId": 11,
-    "startDate": "2026-10-21T08:01:05.498Z",
-    "endDate": "2027-01-19T08:01:05.498Z",
-    "packageLvl": "plan2",
+    "startDate": "2026-11-02T06:35:17.188Z",
+    "endDate": "2026-12-02T06:35:17.188Z",
+    "packageLvl": "plan1",
     "isActive": true
   },
   {

@@ -32,7 +32,7 @@ export default function AdminSiteHeader() {
   const admin = getCurrentAdmin();
   const isHome = location.pathname === "/" || location.pathname.toLowerCase() === "/home";
   const isJobs = location.pathname.toLowerCase().startsWith("/jobs");
-
+  const isCompanies = location.pathname.toLowerCase().startsWith("/companies");
   const [activeSection, setActiveSection] = useState<string>(() => {
     if (location.pathname === "/" || location.pathname.toLowerCase() === "/home") {
       if (location.hash === "#about") return "about";
@@ -132,6 +132,10 @@ export default function AdminSiteHeader() {
     startAdminClientPreview();
     navigate("/jobs");
   };
+
+  const handleGoCompanies = () => {
+    navigate("/companies");
+  }
 
   return (
     <>
@@ -245,6 +249,7 @@ export default function AdminSiteHeader() {
           >
             About
           </Anchor>
+          
           <Anchor
             component="button"
             size="sm"
@@ -255,6 +260,17 @@ export default function AdminSiteHeader() {
             onClick={handleGoJobs}
           >
             Jobs
+          </Anchor>
+          <Anchor
+            component="button"
+            size="sm"
+            underline="never"
+            className={`nav-link ${isCompanies ? "active" : ""}`}
+            c={isCompanies ? "#16A34A" : undefined}
+            style={isCompanies ? { color: "#16A34A", fontWeight: 700 } : undefined}
+            onClick={handleGoCompanies}
+          >
+            Companies
           </Anchor>
           <Anchor
             component="button"

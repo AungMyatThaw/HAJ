@@ -57,7 +57,8 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
   const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [publishing, setPublishing] = useState<boolean>(false);
-
+  // Id of the job's company. null until it is found (see the effect below).
+  const [companyId, setCompanyId] = useState<number | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [isBackHovered, setIsBackHovered] = useState<boolean>(false);
 
@@ -92,6 +93,30 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
       })
       .catch(() => setLoading(false));
   }, [id, isPreview]);
+
+  // The job data has the company's name but not its id, so the id is found by name
+  // in the public companies list. It is only needed to open the company page.
+  useEffect(() => {
+    const name = job?.company?.trim().toLowerCase();
+    if (!name) return;
+
+    let isMounted = true;
+    fetch("http://localhost:5000/api/company-display/public")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((list: { id: number; name: string }[]) => {
+        const match = Array.isArray(list)
+          ? list.find((c) => c.name.trim().toLowerCase() === name)
+          : undefined;
+        if (isMounted) setCompanyId(match ? match.id : null);
+      })
+      .catch(() => {
+        // the card simply stays not clickable
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [job?.company]);
 
   const handleBackToEdit = () => {
     const defaultUrl = previewState?.isEdit
@@ -180,7 +205,8 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
     );
 
   const companyName = job.company ?? "Unknown Company";
-
+  // The About Company card opens the company page (not in preview mode)
+  const canOpenCompany = !isPreview && companyId !== null;
   return (
     <AppShell
       header={{ height: 60 }}
@@ -337,9 +363,27 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
               </Paper>
             </Grid.Col>
 
-            {/* About Company - now its own Paper, outside the job info Paper */}
+            {/* About Company - now its own Paper, outside the job info Paper.
+                Click it to open the company's profile page. */}
             <Grid.Col span={{ base: 12, md: 4 }}>
-              <Paper shadow="sm" radius="md" withBorder className="card-paper" h="100%">
+              <Paper
+                shadow="sm"
+                radius="md"
+                withBorder
+                className="card-paper"
+                h="100%"
+                onClick={canOpenCompany ? () => navigate(`/companies/${companyId}`) : undefined}
+                onKeyDown={
+                  canOpenCompany
+                    ? (e: React.KeyboardEvent) => {
+                        if (e.key === "Enter") navigate(`/companies/${companyId}`);
+                      }
+                    : undefined
+                }
+                role={canOpenCompany ? "link" : undefined}
+                tabIndex={canOpenCompany ? 0 : undefined}
+                style={{ cursor: canOpenCompany ? "pointer" : "default" }}
+              >
                 <Title order={3}>About Company</Title>
                 <Divider my="sm" />
 
@@ -388,6 +432,15 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
                     ? new Date(job.endDate).toLocaleDateString()
                     : "N/A"}
                 </Text>
+
+                {canOpenCompany && (
+                  <Group gap={4} mt="sm">
+                    <Text size="sm" fw={600} c="#16A34A">
+                      View company profile
+                    </Text>
+                    <IconChevronRight size={14} color="#16A34A" />
+                  </Group>
+                )}
               </Paper>
             </Grid.Col>
           </Grid>

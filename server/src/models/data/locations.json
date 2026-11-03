@@ -468,5 +468,17 @@
     "longitude": 0,
     "createdAt": "2026-10-16T04:26:41.108Z",
     "updatedAt": "2026-10-16T04:26:41.108Z"
+  },
+  {
+    "id": 60,
+    "companyId": 11,
+    "title": "",
+    "displayAddress": "X689+VM Yangon, Myanmar (Burma)",
+    "postalCodes": "",
+    "country": "",
+    "latitude": 16.967241153649653,
+    "longitude": 96.21918119720758,
+    "createdAt": "2026-10-23T03:41:39.566Z",
+    "updatedAt": "2026-10-23T03:41:39.566Z"
   }
 ]

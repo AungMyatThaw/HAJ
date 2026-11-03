@@ -7,6 +7,7 @@ const TABS: { label: string; path: string; matchPaths: string[] }[] = [
   { label: "Job Post Lists", path: "/dashboard", matchPaths: ["/dashboard", "/admin/jobs", "/admin/job-posts"] },
   { label: "Manage Admins", path: "/admin/manage-admins", matchPaths: ["/admin/manage-admins"] },
   { label: "Company Profile", path: "/admin/company-profile", matchPaths: ["/admin/company-profile"] },
+  { label: "Company Display", path: "/admin/company-display", matchPaths: ["/admin/company-display"] },
 ];
 
 export default function AdminTabs() {

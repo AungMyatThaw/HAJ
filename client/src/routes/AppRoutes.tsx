@@ -23,6 +23,9 @@ import CompanyCreate from "../pages/CompanyCreate";
 import ManageAdminsPage from "../pages/ManageAdminsPage";
 import AdvertisePage from "../pages/AdvertisePage";
 import SuperDashboard from "../pages/SuperDashboard";
+import CompanyDisplay from "../pages/companyDisplay";
+import CompanyList from "../pages/CompanyList";
+import PublicCompanyProfile from "../pages/PublicCompanyProfile";
 
 function GlobalKeyboardShortcuts() {
   const navigate = useNavigate();
@@ -163,6 +166,18 @@ function AppRoutes() {
         <Route 
           path="/superadmin/dashboard"
           element={<SuperDashboard/>} 
+        />
+        <Route
+          path="/admin/company-display"
+          element={<CompanyDisplay/>}
+        />
+        <Route
+          path="/companies" 
+          element={<CompanyList/>}
+        />
+        <Route
+          path="/companies/:id"
+          element={<PublicCompanyProfile/>}
         />
       </Routes>
     </BrowserRouter>

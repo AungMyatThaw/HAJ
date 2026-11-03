@@ -5,6 +5,7 @@ import {
 } from "@mantine/core";
 import { IconX, IconPlus, IconUpload, IconCheck } from "@tabler/icons-react";
 import LocationPicker from "../components/LocationPicker";
+import RichTextarea from "./RichTextarea";
 
 interface LocationRow {
   id: number;
@@ -26,6 +27,7 @@ interface CompanyDetail {
   prefix: string;
   logo?: string;
   companyPhone: string;
+  description?: string;
   images: string[];
   locations: LocationRow[];
 }
@@ -38,6 +40,10 @@ interface Props {
 }
 
 const API_HOST = "http://localhost:5000";
+
+// A company can have at most this many gallery photos.
+// The server has the same number (MAX_COMPANY_IMAGES in uploadMiddleware.ts); keep them equal.
+const MAX_COMPANY_IMAGES = 20;
 
 // Stored paths look like "/uploads/companies/15/logo/logo.jpg", so the server
 // address has to be added before the browser can load them.
@@ -65,6 +71,9 @@ function langForPin(latitude: number, longitude: number): "ja" | "en" {
 export default function CompanyEditModal({ opened, onClose, company, onSaved }: Props) {
   const [name, setName] = useState(company.name);
   const [phone, setPhone] = useState(company.companyPhone || "");
+  const [description, setDescription] = useState(company.description || "");
+  // Changes every time the modal opens, so the editor starts again from the saved description
+  const [editorKey, setEditorKey] = useState(0);
   const [logoPreview, setLogoPreview] = useState(fullUrl(company.logo));
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [locations, setLocations] = useState<LocationRow[]>(company.locations || []);
@@ -84,6 +93,8 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
     if (opened && company) {
       setName(company.name || "");
       setPhone(company.companyPhone || "");
+      setDescription(company.description || "");
+      setEditorKey((k) => k + 1);
       setLogoPreview(fullUrl(company.logo));
       setLogoFile(null);
       setLocations(Array.isArray(company.locations) ? company.locations : []);
@@ -197,6 +208,10 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
 
   async function handleImageUpload(file: File | null) {
     if (!file) return;
+    if (images.length >= MAX_COMPANY_IMAGES) {
+      alert(`A company can have at most ${MAX_COMPANY_IMAGES} photos. Remove one before adding another.`);
+      return;
+    }
     const formData = new FormData();
     formData.append("images", file);
     try {
@@ -205,7 +220,9 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
         body: formData,
       });
       if (!res.ok) {
-        alert("Failed to upload image.");
+        // Show the server's own message (for example the 20 photo limit)
+        const errBody = await res.json().catch(() => null);
+        alert(errBody?.error || "Failed to upload image.");
         return;
       }
       const updatedCompany = await res.json();
@@ -344,7 +361,7 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
     handleSave();
   }
 
-  // Saves edited addresses of persisted locations, then name / phone / logo.
+  // Saves edited addresses of persisted locations, then name / phone / description / logo.
   // New locations still save immediately via the Save Location button, and
   // deletes happen immediately too.
   // Only ever sends persisted locations (id !== 0) up to the parent, so a
@@ -366,6 +383,7 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
       const formData = new FormData();
       formData.append("name", name);
       formData.append("companyPhone", phone);
+      formData.append("description", description);
       if (logoFile) {
         formData.append("companyLogo", logoFile);
       }
@@ -376,7 +394,8 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
       });
 
       if (!res.ok) {
-        alert("Failed to save company profile.");
+        const errBody = await res.json().catch(() => null);
+        alert(errBody?.error || "Failed to save company profile.");
         return;
       }
 
@@ -453,6 +472,15 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
 
         <TextInput label="Company Name" value={name} onChange={(e) => setName(e.currentTarget.value)} />
         <TextInput label="Company Phone Number" value={phone} onChange={(e) => setPhone(e.currentTarget.value)} />
+
+        <RichTextarea
+          key={editorKey}
+          label="Company Description"
+          minRows={4}
+          placeholder="Tell job seekers about your company..."
+          value={description}
+          onChange={setDescription}
+        />
 
         <Divider label="Locations" labelPosition="left" />
         {locations.map((loc, i) => {
@@ -555,7 +583,7 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
           Add Location
         </Button>
 
-        <Divider label="Company Images" labelPosition="left" />
+        <Divider label={`Company Images (${images.length}/${MAX_COMPANY_IMAGES})`} labelPosition="left" />
         <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
           {images.map((img) => (
             <Paper key={img} withBorder radius="md" style={{ position: "relative", aspectRatio: "1/1", overflow: "hidden" }}>
@@ -571,26 +599,28 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
               </ActionIcon>
             </Paper>
           ))}
-          <FileButton onChange={handleImageUpload} accept="image/png,image/jpeg">
-            {(props) => (
-              <Paper
-                {...props}
-                withBorder
-                radius="md"
-                style={{
-                  aspectRatio: "1/1",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "pointer",
-                }}
-              >
-                <IconUpload size={24} />
-                <Text size="10px">Add Photos</Text>
-              </Paper>
-            )}
-          </FileButton>
+          {images.length < MAX_COMPANY_IMAGES && (
+            <FileButton onChange={handleImageUpload} accept="image/png,image/jpeg">
+              {(props) => (
+                <Paper
+                  {...props}
+                  withBorder
+                  radius="md"
+                  style={{
+                    aspectRatio: "1/1",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                  }}
+                >
+                  <IconUpload size={24} />
+                  <Text size="10px">Add Photos</Text>
+                </Paper>
+              )}
+            </FileButton>
+          )}
         </SimpleGrid>
 
         <Group justify="flex-end" mt="md">

@@ -28,6 +28,7 @@ import {
   IconAlertCircle,
 } from "@tabler/icons-react";
 import { useRequireAdmin, isChiefAdminUser } from "../utils/adminCheck";
+import { sanitizeRichText, richTextToPlain } from "../utils/sanitizeRichText";
 import AdminSiteHeader from "../components/AdminSiteHeader";
 import AdminTabs from "../components/AdminTabs";
 import CompanyEditModal from "../components/companyEditModal";
@@ -53,6 +54,7 @@ interface CompanyDetail {
   prefix: string;
   logo?: string;
   companyPhone: string;
+  description?: string;
   images: string[];
   locations: LocationRow[];
 }
@@ -150,19 +152,32 @@ export default function CompanyProfile() {
       </Box>
     );
   }
+
   const logoUrl = company.logo
     ? company.logo.startsWith("http")
       ? company.logo
-      : `http://localhost:5000/${company.logo.replace(/^\/+/, "")}`
+      : `http://localhost:5000${company.logo}`
     : null;
+
   const images = company.images || [];
   const locations = company.locations || [];
   const visibleImages = images.slice(0, MAX_VISIBLE_IMAGES);
   const overflowCount = images.length - MAX_VISIBLE_IMAGES;
 
+  // The description is formatted text. It is cleaned before it is shown.
+  const descriptionHtml = sanitizeRichText(company.description);
+  const hasDescription = richTextToPlain(company.description).length > 0;
+
   return (
     <Box style={{ backgroundColor: "#F8FAFC", minHeight: "100vh" }}>
       <AdminSiteHeader />
+
+      <style>{`
+        .company-description { font-size: 0.875rem; color: #334155; line-height: 1.6; word-break: break-word; }
+        .company-description ul, .company-description ol { margin: 0.25rem 0; padding-left: 1.5rem; }
+        .company-description ul { list-style: disc; }
+        .company-description ol { list-style: decimal; }
+      `}</style>
 
       <Container size="xl" py={32}>
         <Title order={2} fw={700} c="#1E293B" mb={16}>
@@ -193,37 +208,48 @@ export default function CompanyProfile() {
               </Box>
             </Group>
             {isChief && (
-              <Button
-                variant="outline"
-                className="btn-outline-green"
-                size="sm"
-                radius="md"
-                onClick={openEdit}
-              >
+              <Button className="btn-outline-green" radius="md" onClick={openEdit}>
                 Edit Company Information
               </Button>
             )}
           </Group>
         </Paper>
 
+        {/* Company Description Section */}
+        <Paper withBorder p="xl" radius="md" mb="lg">
+          <Group justify="space-between" align="center" mb="md">
+            <Title order={4}>About the Company</Title>
+            {isChief && (
+              <Button variant="subtle" size="xs" onClick={openEdit}>
+                {hasDescription ? "Edit Description" : "Add Description"}
+              </Button>
+            )}
+          </Group>
+
+          {hasDescription ? (
+            <div
+              className="company-description"
+              dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+            />
+          ) : (
+            <Text size="sm" c="dimmed">
+              No company description yet.
+            </Text>
+          )}
+        </Paper>
+
         {/* Branch Locations Section */}
         <Paper withBorder p="xl" radius="md" mb="lg">
           <Group justify="space-between" align="center" mb="md">
-            <Group gap="xs" style={{ alignItems: "center" }}>
+            <Group gap="xs" style={{alignItems: "center"}}>
               <IconMapPin size={22} color="#16A34A" />
               <Title order={4}>Branch Locations</Title>
-              <Badge size="sm" style={{ backgroundColor: "#16A34A", color: "#FFFFFF" }}>
+              <Badge size="md" h={30} style={{ backgroundColor: "#16A34A", color: "#FFFFFF" }}>
                 {locations.length} {locations.length === 1 ? "Branch" : "Branches"}
               </Badge>
             </Group>
             {isChief && (
-              <Button
-                variant="outline"
-                className="btn-outline-green"
-                size="sm"
-                radius="md"
-                onClick={openEdit}
-              >
+              <Button variant="subtle" size="md" onClick={openEdit}>
                 Manage Branches
               </Button>
             )}
@@ -252,12 +278,12 @@ export default function CompanyProfile() {
                 >
                   <Stack gap="xs">
                     <Group justify="space-between" align="center">
-                      <Group gap={6}>
-                        <Badge size="sm" style={{ backgroundColor: "#16A34A", color: "#FFFFFF" }}>
+                      <Group gap="xs">
+                        <Badge size="md" h={30} style={{ backgroundColor: "#16A34A", color: "#FFFFFF" }}>
                           {loc.title || `Branch ${index + 1}`}
                         </Badge>
                         {loc.country && (
-                          <Badge variant="outline" color="gray" size="sm" fz={11}>
+                          <Badge variant="outline" color="gray" size="md" h={30} fz="10">
                             {loc.country}
                           </Badge>
                         )}
@@ -307,18 +333,12 @@ export default function CompanyProfile() {
             <Group gap="xs">
               <IconPhoto size={22} color="#16A34A" />
               <Title order={4}>Company Images</Title>
-              <Badge size="sm" style={{ backgroundColor: "#16A34A", color: "#FFFFFF" }}>
+              <Badge color="green" variant="light" size="sm">
                 {images.length} {images.length === 1 ? "Photo" : "Photos"}
               </Badge>
             </Group>
             {isChief && (
-              <Button
-                variant="outline"
-                className="btn-outline-green"
-                size="sm"
-                radius="md"
-                onClick={openEdit}
-              >
+              <Button variant="subtle" size="xs" onClick={openEdit}>
                 Manage Photos
               </Button>
             )}
@@ -338,9 +358,9 @@ export default function CompanyProfile() {
                     key={img}
                     withBorder
                     radius="md"
-                    style={{ position: "relative", cursor: "pointer", overflow: "hidden", height: 175 }}
+                    style={{ position: "relative", cursor: "pointer", overflow: "hidden", height: 175}}
                     onClick={() => setLightboxIndex(index)}
-                  >
+                  > 
                     <img
                       src={`http://localhost:5000${img}`}
                       alt={`Company photo ${index + 1}`}
@@ -449,7 +469,7 @@ export default function CompanyProfile() {
             }
           />
         )}
-
+       
       </Container>
     </Box>
   );
