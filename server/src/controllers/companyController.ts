@@ -11,6 +11,7 @@ import {
   MAX_DESCRIPTION_LENGTH,
 } from "../services/companyDescriptionService.js";
 import { updateLocationAddress } from "../services/locationService.js";
+import { getPlanForCompany, getPackagePlans } from "../services/PlanService.js";
 
 function getLogoPathFromFile(
   file?: Express.Multer.File,
@@ -161,5 +162,54 @@ export async function deleteLocation(req: Request, res: Response) {
     const status = message.includes("last remaining") ? 409 : 500;
 
     return res.status(status).json({ error: message });
+  }
+}
+
+// GET /api/companies/:id/plan — returns active plan info for a company (public, read-only)
+export async function getCompanyPlanInfo(req: Request, res: Response) {
+  try {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+
+    const companyId = Number(req.params.id);
+    if (!Number.isInteger(companyId) || companyId <= 0) {
+      return res.status(400).json({ message: "Invalid company id." });
+    }
+    const plan = await getPlanForCompany(companyId);
+    if (!plan) {
+      return res.json({ hasPlan: false });
+    }
+    const parseCalendarDate = (val: string | null | undefined) => {
+      if (!val) return null;
+      const m = String(val).match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (m) {
+        return Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+      }
+      const d = new Date(val);
+      return isNaN(d.getTime()) ? null : Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    };
+    const now = new Date();
+    const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const endUTC = parseCalendarDate(plan.endDate);
+    const daysLeft = endUTC !== null ? Math.abs(Math.round((endUTC - todayUTC) / 86400000)) : 0;
+
+    const packagePlans = await getPackagePlans();
+    const matchedPlan = packagePlans.find(
+      (p) => p.packageLvl.toLowerCase().replace(/\s+/g, "") === (plan.packageLvl ?? "").toLowerCase().replace(/\s+/g, "")
+    );
+    const totalDays = matchedPlan ? matchedPlan.days : 30;
+
+    return res.json({
+      hasPlan: true,
+      packageLvl: plan.packageLvl,
+      isActive: plan.isActive,
+      daysLeft,
+      endDate: plan.endDate,
+      startDate: plan.startDate,
+      totalDays,
+    });
+  } catch (error) {
+    handleError(res, error);
   }
 }

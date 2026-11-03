@@ -2,9 +2,23 @@ import type { PlanRow, PlanStatus } from "../types/Super.js";
 
 export const MS_PER_DAY = 86_400_000;
 
+function parseCalendarDate(val: string | null | undefined): number | null {
+  if (!val) return null;
+  const m = String(val).match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (m) {
+    return Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+  }
+  const d = new Date(val);
+  return isNaN(d.getTime()) ? null : Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+}
+
 // Days left until endDate. Negative = already expired.
 export function getRemainingDays(endDate: string): number {
-  return Math.ceil((new Date(endDate).getTime() - Date.now()) / MS_PER_DAY);
+  const endUTC = parseCalendarDate(endDate);
+  if (endUTC === null) return 0;
+  const now = new Date();
+  const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((endUTC - todayUTC) / MS_PER_DAY);
 }
 
 // Status is derived from the stored fields, never stored itself.

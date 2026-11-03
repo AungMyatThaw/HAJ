@@ -47,21 +47,9 @@ import { NotificationToast, useNotificationToast } from "../components/Notificat
 import SkillCategoryManager from "../components/SkillCategoryManager";
 import type { AdminUser } from "../services/authService";
 import { getJobGroups } from "../services/authService";
+import { getPaginationRange } from "../utils/pagination";
 
 const PAGE_SIZE_OPTIONS = ["5", "10", "20", "50", "100"];
-
-function getPaginationRange(current: number, total: number): (number | "ellipsis")[] {
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-  if (current <= 4) {
-    return [1, 2, 3, 4, 5, "ellipsis", total];
-  }
-  if (current >= total - 3) {
-    return [1, "ellipsis", total - 4, total - 3, total - 2, total - 1, total];
-  }
-  return [1, "ellipsis", current - 1, current, current + 1, "ellipsis", total];
-}
 
 const getTodayStr = () => {
   const d = new Date();
@@ -627,7 +615,7 @@ export default function JobPostManagementPage() {
                     { id: "title", label: "Job Posts", sortable: true, field: "title" as SortField },
                     { id: "startDate", label: "Start Date", sortable: true, field: "startDate" as SortField },
                     { id: "endDate", label: "End Date", sortable: true, field: "endDate" as SortField },
-                    { id: "status", label: "Application Management" },
+                    { id: "status", label: "Published" },
                     { id: "applicants", label: "Applicants" },
                     { id: "action", label: "Action" },
                   ].map((col) => {
@@ -645,6 +633,7 @@ export default function JobPostManagementPage() {
                           whiteSpace: "nowrap",
                           cursor: col.sortable ? "pointer" : "default",
                           userSelect: col.sortable ? "none" : "auto",
+                          textAlign: col.id === "action" ? "center" : undefined,
                         }}
                         title={
                           col.sortable
@@ -781,8 +770,8 @@ export default function JobPostManagementPage() {
                           {job.applicants} Applicant{job.applicants !== 1 ? "s" : ""}
                         </Text>
                       </Table.Td>
-                      <Table.Td style={{ padding: "11px 14px" }}>
-                        <Group gap={6} wrap="nowrap">
+                      <Table.Td style={{ padding: "11px 14px", textAlign: "center" }}>
+                        <Group gap={6} wrap="nowrap" justify="center">
                           <Button
                             size="compact-sm"
                             variant="outline"

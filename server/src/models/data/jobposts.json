@@ -467,5 +467,410 @@
     "startDate": "2026-10-08",
     "endDate": "2026-10-15",
     "createdAt": "2026-10-08T04:39:25.204Z"
+  },
+  {
+    "id": 54,
+    "images": [
+      "/uploads/companies/1/company-image-1788924620103-952493356.jpg",
+      "/uploads/companies/1/company-image-1788924627152-890091458.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Software & Engineering",
+    "location": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
+    "countryCode": "MM",
+    "startDate": "2026-10-01",
+    "endDate": "2026-11-28",
+    "createdAt": "2026-10-21T01:54:21.361Z"
+  },
+  {
+    "id": 55,
+    "images": [
+      "/uploads/companies/1/company-image-1788924623602-265540851.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Information Technology (IT)",
+    "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+    "countryCode": "MM",
+    "startDate": "2026-10-02",
+    "endDate": "2026-12-28",
+    "createdAt": "2026-10-21T02:54:21.368Z"
+  },
+  {
+    "id": 56,
+    "images": [
+      "/uploads/companies/1/company-image-1788924627152-890091458.jpg",
+      "/uploads/companies/1/company-image-1789012935291-617725233.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Software & Engineering",
+    "location": "大阪市, 大阪府, 日本",
+    "countryCode": "JP",
+    "startDate": "2026-10-03",
+    "endDate": "2027-01-28",
+    "createdAt": "2026-10-21T03:54:21.368Z"
+  },
+  {
+    "id": 57,
+    "images": [
+      "/uploads/companies/1/company-image-1788924630775-802084974.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Data & Analytics",
+    "location": "横浜市, 神奈川県, 231-0017, 日本",
+    "countryCode": "JP",
+    "startDate": "2026-10-04",
+    "endDate": "2027-02-28",
+    "createdAt": "2026-10-21T04:54:21.368Z"
+  },
+  {
+    "id": 58,
+    "images": [
+      "/uploads/companies/1/company-image-1789012935291-617725233.jpg",
+      "/uploads/companies/1/company-image-1788924620103-952493356.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Software & Engineering",
+    "location": "နေပြည်တော်, ဇမ္ဗူသီရိမြို့နယ်, ပျဉ်းမနားခရိုင်, နေပြည်တော် ပြည်ထောင်စုနယ်မြေ, 15011, မြန်မာ",
+    "countryCode": "MM",
+    "startDate": "2026-10-05",
+    "endDate": "2026-11-28",
+    "createdAt": "2026-10-21T05:54:21.368Z"
+  },
+  {
+    "id": 59,
+    "images": [
+      "/uploads/companies/1/lake.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Software & Engineering",
+    "location": "Myanmar",
+    "countryCode": "MM",
+    "startDate": "2026-10-06",
+    "endDate": "2026-12-28",
+    "createdAt": "2026-10-21T06:54:21.368Z"
+  },
+  {
+    "id": 60,
+    "images": [
+      "/uploads/companies/1/company-image-1788924620103-952493356.jpg",
+      "/uploads/companies/1/company-image-1788924627152-890091458.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Creative & Media",
+    "location": "Osaka",
+    "countryCode": "MM",
+    "startDate": "2026-10-07",
+    "endDate": "2027-01-28",
+    "createdAt": "2026-10-21T07:54:21.368Z"
+  },
+  {
+    "id": 61,
+    "images": [
+      "/uploads/companies/1/company-image-1788924623602-265540851.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Information Technology (IT)",
+    "location": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
+    "countryCode": "MM",
+    "startDate": "2026-10-08",
+    "endDate": "2027-02-28",
+    "createdAt": "2026-10-21T08:54:21.369Z"
+  },
+  {
+    "id": 62,
+    "images": [
+      "/uploads/companies/1/company-image-1788924627152-890091458.jpg",
+      "/uploads/companies/1/company-image-1789012935291-617725233.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Project, Program & Product Management",
+    "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+    "countryCode": "MM",
+    "startDate": "2026-10-09",
+    "endDate": "2026-11-28",
+    "createdAt": "2026-10-21T09:54:21.369Z"
+  },
+  {
+    "id": 63,
+    "images": [
+      "/uploads/companies/1/company-image-1788924630775-802084974.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Software & Engineering",
+    "location": "大阪市, 大阪府, 日本",
+    "countryCode": "JP",
+    "startDate": "2026-10-10",
+    "endDate": "2026-12-28",
+    "createdAt": "2026-10-21T10:54:21.369Z"
+  },
+  {
+    "id": 64,
+    "images": [
+      "/uploads/companies/1/company-image-1789012935291-617725233.jpg",
+      "/uploads/companies/1/company-image-1788924620103-952493356.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Data & Analytics",
+    "location": "横浜市, 神奈川県, 231-0017, 日本",
+    "countryCode": "JP",
+    "startDate": "2026-10-11",
+    "endDate": "2027-01-28",
+    "createdAt": "2026-10-21T11:54:21.369Z"
+  },
+  {
+    "id": 65,
+    "images": [
+      "/uploads/companies/1/lake.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Marketing, PR & Communications",
+    "location": "နေပြည်တော်, ဇမ္ဗူသီရိမြို့နယ်, ပျဉ်းမနားခရိုင်, နေပြည်တော် ပြည်ထောင်စုနယ်မြေ, 15011, မြန်မာ",
+    "countryCode": "MM",
+    "startDate": "2026-10-12",
+    "endDate": "2027-02-28",
+    "createdAt": "2026-10-21T12:54:21.369Z"
+  },
+  {
+    "id": 66,
+    "images": [
+      "/uploads/companies/1/company-image-1788924620103-952493356.jpg",
+      "/uploads/companies/1/company-image-1788924627152-890091458.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Information Technology (IT)",
+    "location": "Myanmar",
+    "countryCode": "MM",
+    "startDate": "2026-10-13",
+    "endDate": "2026-11-28",
+    "createdAt": "2026-10-21T13:54:21.369Z"
+  },
+  {
+    "id": 67,
+    "images": [
+      "/uploads/companies/1/company-image-1788924623602-265540851.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Customer Service & Support",
+    "location": "Osaka",
+    "countryCode": "MM",
+    "startDate": "2026-10-14",
+    "endDate": "2026-12-28",
+    "createdAt": "2026-10-21T14:54:21.369Z"
+  },
+  {
+    "id": 68,
+    "images": [
+      "/uploads/companies/1/company-image-1788924627152-890091458.jpg",
+      "/uploads/companies/1/company-image-1789012935291-617725233.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Accounting, Finance & Audit",
+    "location": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
+    "countryCode": "MM",
+    "startDate": "2026-10-15",
+    "endDate": "2027-01-28",
+    "createdAt": "2026-10-21T15:54:21.369Z"
+  },
+  {
+    "id": 69,
+    "images": [
+      "/uploads/companies/1/company-image-1788924630775-802084974.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Human Resources (HR), Training & Recruitment",
+    "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+    "countryCode": "MM",
+    "startDate": "2026-10-16",
+    "endDate": "2027-02-28",
+    "createdAt": "2026-10-21T16:54:21.369Z"
+  },
+  {
+    "id": 70,
+    "images": [
+      "/uploads/companies/1/company-image-1789012935291-617725233.jpg",
+      "/uploads/companies/1/company-image-1788924620103-952493356.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Software & Engineering",
+    "location": "大阪市, 大阪府, 日本",
+    "countryCode": "JP",
+    "startDate": "2026-10-17",
+    "endDate": "2026-11-28",
+    "createdAt": "2026-10-21T17:54:21.369Z"
+  },
+  {
+    "id": 71,
+    "images": [
+      "/uploads/companies/1/lake.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Sales & Business Development",
+    "location": "横浜市, 神奈川県, 231-0017, 日本",
+    "countryCode": "JP",
+    "startDate": "2026-10-18",
+    "endDate": "2026-12-28",
+    "createdAt": "2026-10-21T18:54:21.369Z"
+  },
+  {
+    "id": 72,
+    "images": [
+      "/uploads/companies/1/company-image-1788924620103-952493356.jpg",
+      "/uploads/companies/1/company-image-1788924627152-890091458.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Information Technology (IT)",
+    "location": "နေပြည်တော်, ဇမ္ဗူသီရိမြို့နယ်, ပျဉ်းမနားခရိုင်, နေပြည်တော် ပြည်ထောင်စုနယ်မြေ, 15011, မြန်မာ",
+    "countryCode": "MM",
+    "startDate": "2026-10-19",
+    "endDate": "2027-01-28",
+    "createdAt": "2026-10-21T19:54:21.369Z"
+  },
+  {
+    "id": 73,
+    "images": [
+      "/uploads/companies/1/company-image-1788924623602-265540851.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Software & Engineering",
+    "location": "Myanmar",
+    "countryCode": "MM",
+    "startDate": "2026-10-20",
+    "endDate": "2027-02-28",
+    "createdAt": "2026-10-21T20:54:21.369Z"
+  },
+  {
+    "id": 74,
+    "images": [
+      "/uploads/companies/1/company-image-1788924627152-890091458.jpg",
+      "/uploads/companies/1/company-image-1789012935291-617725233.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Creative & Media",
+    "location": "Osaka",
+    "countryCode": "MM",
+    "startDate": "2026-10-01",
+    "endDate": "2026-11-28",
+    "createdAt": "2026-10-21T21:54:21.369Z"
+  },
+  {
+    "id": 75,
+    "images": [
+      "/uploads/companies/1/company-image-1788924630775-802084974.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Customer Service & Support",
+    "location": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
+    "countryCode": "MM",
+    "startDate": "2026-10-02",
+    "endDate": "2026-12-28",
+    "createdAt": "2026-10-21T22:54:21.369Z"
+  },
+  {
+    "id": 76,
+    "images": [
+      "/uploads/companies/1/company-image-1789012935291-617725233.jpg",
+      "/uploads/companies/1/company-image-1788924620103-952493356.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Data & Analytics",
+    "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+    "countryCode": "MM",
+    "startDate": "2026-10-03",
+    "endDate": "2027-01-28",
+    "createdAt": "2026-10-21T23:54:21.369Z"
+  },
+  {
+    "id": 77,
+    "images": [
+      "/uploads/companies/1/lake.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Information Technology (IT)",
+    "location": "大阪市, 大阪府, 日本",
+    "countryCode": "JP",
+    "startDate": "2026-10-04",
+    "endDate": "2027-02-28",
+    "createdAt": "2026-10-22T00:54:21.369Z"
+  },
+  {
+    "id": 78,
+    "images": [
+      "/uploads/companies/1/company-image-1788924620103-952493356.jpg",
+      "/uploads/companies/1/company-image-1788924627152-890091458.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Software & Engineering",
+    "location": "横浜市, 神奈川県, 231-0017, 日本",
+    "countryCode": "JP",
+    "startDate": "2026-10-05",
+    "endDate": "2026-11-28",
+    "createdAt": "2026-10-22T01:54:21.370Z"
+  },
+  {
+    "id": 79,
+    "images": [
+      "/uploads/companies/1/company-image-1788924623602-265540851.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Administration & Office Support",
+    "location": "နေပြည်တော်, ဇမ္ဗူသီရိမြို့နယ်, ပျဉ်းမနားခရိုင်, နေပြည်တော် ပြည်ထောင်စုနယ်မြေ, 15011, မြန်မာ",
+    "countryCode": "MM",
+    "startDate": "2026-10-06",
+    "endDate": "2026-12-28",
+    "createdAt": "2026-10-22T02:54:21.370Z"
+  },
+  {
+    "id": 80,
+    "images": [
+      "/uploads/companies/1/company-image-1788924627152-890091458.jpg",
+      "/uploads/companies/1/company-image-1789012935291-617725233.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Creative & Media",
+    "location": "Myanmar",
+    "countryCode": "MM",
+    "startDate": "2026-10-07",
+    "endDate": "2027-01-28",
+    "createdAt": "2026-10-22T03:54:21.370Z"
+  },
+  {
+    "id": 81,
+    "images": [
+      "/uploads/companies/1/company-image-1788924630775-802084974.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Project, Program & Product Management",
+    "location": "Osaka",
+    "countryCode": "MM",
+    "startDate": "2026-10-08",
+    "endDate": "2027-02-28",
+    "createdAt": "2026-10-22T04:54:21.370Z"
+  },
+  {
+    "id": 82,
+    "images": [
+      "/uploads/companies/1/company-image-1789012935291-617725233.jpg",
+      "/uploads/companies/1/company-image-1788924620103-952493356.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Operations Management",
+    "location": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
+    "countryCode": "MM",
+    "startDate": "2026-10-09",
+    "endDate": "2026-11-28",
+    "createdAt": "2026-10-22T05:54:21.370Z"
+  },
+  {
+    "id": 83,
+    "images": [
+      "/uploads/companies/1/lake.jpg"
+    ],
+    "companyId": 1,
+    "jobGroup": "Software & Engineering",
+    "location": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+    "countryCode": "MM",
+    "startDate": "2026-10-10",
+    "endDate": "2026-12-28",
+    "createdAt": "2026-10-22T06:54:21.370Z"
   }
 ]

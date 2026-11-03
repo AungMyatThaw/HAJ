@@ -166,5 +166,305 @@
     "jobPostId": 46,
     "skillKeyId": 6,
     "importanceLevel": "Preferred"
+  },
+  {
+    "id": 451,
+    "jobPostId": 54,
+    "skillKeyId": 4,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 452,
+    "jobPostId": 54,
+    "skillKeyId": 5,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 453,
+    "jobPostId": 54,
+    "skillKeyId": 9,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 454,
+    "jobPostId": 55,
+    "skillKeyId": 1,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 455,
+    "jobPostId": 55,
+    "skillKeyId": 4,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 456,
+    "jobPostId": 55,
+    "skillKeyId": 7,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 457,
+    "jobPostId": 56,
+    "skillKeyId": 5,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 458,
+    "jobPostId": 56,
+    "skillKeyId": 6,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 459,
+    "jobPostId": 56,
+    "skillKeyId": 8,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 460,
+    "jobPostId": 57,
+    "skillKeyId": 3,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 461,
+    "jobPostId": 57,
+    "skillKeyId": 11,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 462,
+    "jobPostId": 58,
+    "skillKeyId": 8,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 463,
+    "jobPostId": 58,
+    "skillKeyId": 9,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 464,
+    "jobPostId": 58,
+    "skillKeyId": 7,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 465,
+    "jobPostId": 59,
+    "skillKeyId": 10,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 466,
+    "jobPostId": 59,
+    "skillKeyId": 11,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 467,
+    "jobPostId": 60,
+    "skillKeyId": 13,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 468,
+    "jobPostId": 61,
+    "skillKeyId": 7,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 469,
+    "jobPostId": 62,
+    "skillKeyId": 7,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 470,
+    "jobPostId": 63,
+    "skillKeyId": 1,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 471,
+    "jobPostId": 63,
+    "skillKeyId": 7,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 472,
+    "jobPostId": 64,
+    "skillKeyId": 11,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 473,
+    "jobPostId": 64,
+    "skillKeyId": 3,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 474,
+    "jobPostId": 65,
+    "skillKeyId": 13,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 475,
+    "jobPostId": 66,
+    "skillKeyId": 1,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 476,
+    "jobPostId": 66,
+    "skillKeyId": 4,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 477,
+    "jobPostId": 67,
+    "skillKeyId": 13,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 478,
+    "jobPostId": 68,
+    "skillKeyId": 11,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 479,
+    "jobPostId": 70,
+    "skillKeyId": 1,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 480,
+    "jobPostId": 70,
+    "skillKeyId": 4,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 481,
+    "jobPostId": 71,
+    "skillKeyId": 13,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 482,
+    "jobPostId": 72,
+    "skillKeyId": 9,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 483,
+    "jobPostId": 72,
+    "skillKeyId": 8,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 484,
+    "jobPostId": 73,
+    "skillKeyId": 8,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 485,
+    "jobPostId": 73,
+    "skillKeyId": 9,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 486,
+    "jobPostId": 73,
+    "skillKeyId": 3,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 487,
+    "jobPostId": 74,
+    "skillKeyId": 13,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 488,
+    "jobPostId": 76,
+    "skillKeyId": 3,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 489,
+    "jobPostId": 76,
+    "skillKeyId": 8,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 490,
+    "jobPostId": 76,
+    "skillKeyId": 9,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 491,
+    "jobPostId": 77,
+    "skillKeyId": 1,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 492,
+    "jobPostId": 77,
+    "skillKeyId": 7,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 493,
+    "jobPostId": 78,
+    "skillKeyId": 7,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 494,
+    "jobPostId": 80,
+    "skillKeyId": 13,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 495,
+    "jobPostId": 81,
+    "skillKeyId": 7,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 496,
+    "jobPostId": 82,
+    "skillKeyId": 11,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 497,
+    "jobPostId": 83,
+    "skillKeyId": 1,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 498,
+    "jobPostId": 83,
+    "skillKeyId": 4,
+    "importanceLevel": "Required"
+  },
+  {
+    "id": 499,
+    "jobPostId": 83,
+    "skillKeyId": 5,
+    "importanceLevel": "Preferred"
+  },
+  {
+    "id": 500,
+    "jobPostId": 83,
+    "skillKeyId": 9,
+    "importanceLevel": "Preferred"
   }
 ]

@@ -14,7 +14,8 @@ import companyRoutes from "./routes/companyRoutes.js";
 import geocodeRoutes from "./routes/geocodeRoutes.js";
 import countryRoutes from "./routes/countryRoutes.js";
 import SuperRoutes from "./routes/superRoutes.js";
-import companyDisplayRoutes from "./routes/companyDisplayRoutes";
+import companyDisplayRoutes from "./routes/companyDisplayRoutes.js";
+import { listPackagePlans } from "./controllers/superController.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
@@ -25,6 +26,7 @@ app.use("/uploads/cvs", express.static(cvsDir));
 app.use("/uploads", express.static(path.resolve(__dirname, "../../data/uploads")));
 
 // API routes
+app.get("/api/package-plans", listPackagePlans);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/applications", applicantRoutes);
 app.use("/api/applicants", applicantRoutes);

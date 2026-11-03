@@ -170,5 +170,125 @@
   {
     "jobPostId": 53,
     "locationId": 9
+  },
+  {
+    "jobPostId": 54,
+    "locationId": 1
+  },
+  {
+    "jobPostId": 55,
+    "locationId": 2
+  },
+  {
+    "jobPostId": 56,
+    "locationId": 3
+  },
+  {
+    "jobPostId": 57,
+    "locationId": 4
+  },
+  {
+    "jobPostId": 58,
+    "locationId": 5
+  },
+  {
+    "jobPostId": 59,
+    "locationId": 6
+  },
+  {
+    "jobPostId": 60,
+    "locationId": 7
+  },
+  {
+    "jobPostId": 61,
+    "locationId": 1
+  },
+  {
+    "jobPostId": 62,
+    "locationId": 2
+  },
+  {
+    "jobPostId": 63,
+    "locationId": 3
+  },
+  {
+    "jobPostId": 64,
+    "locationId": 4
+  },
+  {
+    "jobPostId": 65,
+    "locationId": 5
+  },
+  {
+    "jobPostId": 66,
+    "locationId": 6
+  },
+  {
+    "jobPostId": 67,
+    "locationId": 7
+  },
+  {
+    "jobPostId": 68,
+    "locationId": 1
+  },
+  {
+    "jobPostId": 69,
+    "locationId": 2
+  },
+  {
+    "jobPostId": 70,
+    "locationId": 3
+  },
+  {
+    "jobPostId": 71,
+    "locationId": 4
+  },
+  {
+    "jobPostId": 72,
+    "locationId": 5
+  },
+  {
+    "jobPostId": 73,
+    "locationId": 6
+  },
+  {
+    "jobPostId": 74,
+    "locationId": 7
+  },
+  {
+    "jobPostId": 75,
+    "locationId": 1
+  },
+  {
+    "jobPostId": 76,
+    "locationId": 2
+  },
+  {
+    "jobPostId": 77,
+    "locationId": 3
+  },
+  {
+    "jobPostId": 78,
+    "locationId": 4
+  },
+  {
+    "jobPostId": 79,
+    "locationId": 5
+  },
+  {
+    "jobPostId": 80,
+    "locationId": 6
+  },
+  {
+    "jobPostId": 81,
+    "locationId": 7
+  },
+  {
+    "jobPostId": 82,
+    "locationId": 1
+  },
+  {
+    "jobPostId": 83,
+    "locationId": 2
   }
 ]

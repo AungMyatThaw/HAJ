@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "packageLvl": "Plan 1",
+    "days": 30,
+    "description": "30 Days Package"
+  },
+  {
+    "id": 2,
+    "packageLvl": "Plan 2",
+    "days": 90,
+    "description": "90 Days Package"
+  },
+  {
+    "id": 3,
+    "packageLvl": "Plan 3",
+    "days": 180,
+    "description": "180 Days Package"
+  },
+  {
+    "id": 4,
+    "packageLvl": "Plan 4",
+    "days": 360,
+    "description": "360 Days Package"
+  }
+]

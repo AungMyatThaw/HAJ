@@ -11,6 +11,7 @@ export interface PlanRow {
   endDate: string; // ISO string
   packageLvl: string;
   isActive: boolean; // manual switch (super admin suspends a company)
+  notifiedMilestone?: 20 | 10 | 0 | null; // Tracks last sent expiration milestone (20, 10, or 0 days left)
 }
 
 export type PlanStatus = "Active" | "Inactive" | "Expired" | "No plan" | "Pending";

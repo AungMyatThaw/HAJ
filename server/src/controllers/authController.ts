@@ -5,7 +5,7 @@ import { fileURLToPath } from "url";
 import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
 import { sendOtpEmail, sendRegistrationApprovalRequestEmail, sendPleaseWaitEmail, sendRejectionEmail, sendPasswordResetOtpEmail } from "../utils/emailService.js";
-import { getPlanForCompany, getPlans } from "../services/PlanService.js";
+import { getPlanForCompany, getPlans, mapDaysToPackageLvl } from "../services/PlanService.js";
 import { getPlanStatus, getBlockedMessage } from "../utils/planStatus.js";
 import { verifyPassword } from "../utils/passwordHash.js";
 import { writeTable } from "../utils/jsonDB.js";
@@ -466,7 +466,7 @@ export async function createCompany(req: Request, res: Response): Promise<void |
             const days = admins[adminIdx].packageLevel
               ? Number(admins[adminIdx].packageLevel)
               : (session?.packageLevel ? Number(session.packageLevel) : 30);
-            const packageLvl = days >= 90 ? "plan3" : days >= 60 ? "plan2" : "plan1";
+            const packageLvl = await mapDaysToPackageLvl(days);
 
             const plans = await getPlans();
             const now = new Date();
@@ -478,6 +478,7 @@ export async function createCompany(req: Request, res: Response): Promise<void |
               plans[existingIdx].endDate = endDate.toISOString();
               plans[existingIdx].packageLvl = packageLvl;
               plans[existingIdx].isActive = true;
+              plans[existingIdx].notifiedMilestone = null;
             } else {
               const newPlanId = plans.length > 0 ? Math.max(...plans.map((p) => p.id)) + 1 : 1;
               plans.push({
@@ -487,6 +488,7 @@ export async function createCompany(req: Request, res: Response): Promise<void |
                 endDate: endDate.toISOString(),
                 packageLvl,
                 isActive: true,
+                notifiedMilestone: null,
               });
             }
             await writeTable("planList", plans);
@@ -1416,7 +1418,7 @@ export async function createChiefRegistration(req: Request, res: Response): Prom
     const isResendEmail = Boolean(isResend || req.body.resend);
 
     if (!email || !String(email).trim()) {
-      return res.status(400).json({ message: "Gmail address is required." });
+      return res.status(400).json({ message: "Email address is required." });
     }
 
     const trimmedEmail = String(email).trim();
@@ -1427,24 +1429,32 @@ export async function createChiefRegistration(req: Request, res: Response): Prom
 
     const [username, domain] = parts;
     const lowerDomain = domain.toLowerCase();
-    if (lowerDomain !== "gmail.com" && lowerDomain !== "googlemail.com") {
-      return res.status(400).json({ message: "Only valid Gmail accounts (@gmail.com) are allowed." });
+
+    // Basic email format check
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmedEmail)) {
+      return res.status(400).json({ message: "Please enter a valid email address." });
     }
-    if (username.length < 6 || username.length > 30) {
-      return res.status(400).json({
-        message: `Gmail username must be between 6 and 30 characters long (currently ${username.length}).`,
-      });
-    }
-    if (!/^[a-zA-Z0-9.]+$/.test(username)) {
-      return res.status(400).json({
-        message: "Gmail username can only contain letters (a-z), numbers (0-9), and periods (.).",
-      });
-    }
-    if (username.startsWith(".") || username.endsWith(".")) {
-      return res.status(400).json({ message: "Gmail username cannot begin or end with a period (.)." });
-    }
-    if (username.includes("..")) {
-      return res.status(400).json({ message: "Gmail username cannot contain consecutive periods (..)." });
+
+    // Gmail-specific username rules only when the email address uses a Gmail domain
+    const isGmail = lowerDomain === "gmail.com" || lowerDomain === "googlemail.com";
+    if (isGmail) {
+      if (username.length < 6 || username.length > 30) {
+        return res.status(400).json({
+          message: `Gmail username must be between 6 and 30 characters long (currently ${username.length}).`,
+        });
+      }
+      if (!/^[a-zA-Z0-9.]+$/.test(username)) {
+        return res.status(400).json({
+          message: "Gmail username can only contain letters (a-z), numbers (0-9), and periods (.).",
+        });
+      }
+      if (username.startsWith(".") || username.endsWith(".")) {
+        return res.status(400).json({ message: "Gmail username cannot begin or end with a period (.)." });
+      }
+      if (username.includes("..")) {
+        return res.status(400).json({ message: "Gmail username cannot contain consecutive periods (..)." });
+      }
     }
 
     const searchStr = trimmedEmail.toLowerCase();

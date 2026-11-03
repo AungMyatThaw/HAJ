@@ -38,21 +38,34 @@ import {
   IconAlertCircle,
   IconArrowRight,
   IconLogout,
+  IconChevronLeft,
+  IconChevronRight,
+  IconChevronDown,
 } from "@tabler/icons-react";
+import { getPaginationRange } from "../utils/pagination";
 import type { CompanyPlanRow, PlanStatus } from "../types/Super";
 import { createChiefRegistration, getSystemAdmin, clearSystemAdmin } from "../services/authService";
+import { getPackagePlans, PackagePlan } from "../services/companyService";
+import packagePlansData from "../data/packagePlans.json";
 
 const API = "http://localhost:5000/api/super";
 
-// The 4 choices shown in the Manage modal.
-// packageLvl must match PACKAGE_LEVELS in the server's planService.ts
-// NOTE: these are placeholders, change them to your real combinations.
-const PLAN_OPTIONS = [
-  { value: "plan1-30", label: "plan 1 - 30 days", packageLvl: "plan1", days: 30 },
-  { value: "plan2-90", label: "plan 2 - 90 days", packageLvl: "plan2", days: 90 },
-  { value: "plan3-180", label: "plan 3 - 180 days", packageLvl: "plan3", days: 180 },
-  { value: "plan3-360", label: "plan 3 - 360 days", packageLvl: "plan3", days: 360 },
-];
+const PAGE_SIZE_OPTIONS = ["5", "10", "20", "50", "100"];
+
+interface PresetOption {
+  value: string;
+  label: string;
+  packageLvl: string;
+  days: number;
+}
+
+// Preset plan options loaded dynamically from packagePlans.json
+const PLAN_OPTIONS: PresetOption[] = packagePlansData.map((p) => ({
+  value: `${p.packageLvl}-${p.days}`,
+  label: `${p.packageLvl} ( ${p.days} Days )`,
+  packageLvl: p.packageLvl,
+  days: p.days,
+}));
 
 // Active plans with this many days left or fewer (down to 1) are shown in orange.
 // 0 days left and everything after expiry is shown in red.
@@ -67,31 +80,48 @@ const MS_PER_DAY = 86_400_000;
 type SortField = "companyName" | "startDate" | "endDate" | "remainingDays";
 type SortOrder = "asc" | "desc";
 
-const STATUS_COLOR: Record<PlanStatus, string> = {
-  Active: "green",
-  Inactive: "gray",
-  Expired: "red",
-  "No plan": "yellow",
-  Pending: "blue",
+const STATUS_CONFIG: Record<
+  PlanStatus,
+  { label: string; color: string; bg: string }
+> = {
+  Active: { label: "Active", color: "#15803D", bg: "#DCFCE7" },
+  Pending: { label: "Pending", color: "#1D4ED8", bg: "#DBEAFE" },
+  "No plan": { label: "No Plan", color: "#C2410C", bg: "#FFEDD5" },
+  Inactive: { label: "Inactive", color: "#4B5563", bg: "#E5E7EB" },
+  Expired: { label: "Expired", color: "#B91C1C", bg: "#FEE2E2" },
 };
+
+function getDaysLeftColor(days: number): string {
+  if (days > 20) return "#111827"; // Normal — Black (> 20 days)
+  if (days > 10) return "#D97706"; // Warning — Warm Amber Orange (11–20 days, high contrast against red)
+  if (days > 0) return "#DC2626";  // Urgent — Vivid Red (1–10 days)
+  return "#6B7280";                // Expired — Gray (0 days or fewer)
+}
 
 function formatDate(iso: string | null): string {
   return iso ? iso.slice(0, 10) : "-";
 }
 
 // Midnight of a calendar day, as a number, so two dates can be compared by day
-function startOfDay(d: Date): number {
-  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+function parseCalendarDate(val: string | null | undefined): number | null {
+  if (!val) return null;
+  const m = String(val).match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (m) {
+    return Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+  }
+  const d = new Date(val);
+  return isNaN(d.getTime()) ? null : Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 }
 
 // Whole calendar days from today to the end date.
 // Positive = days left, 0 = ends today, negative = expired (-12 = expired 12 days ago).
 // null = no plan.
 function calendarDaysLeft(endDate: string | null): number | null {
-  if (!endDate) return null;
-  const end = new Date(endDate);
-  if (isNaN(end.getTime())) return null;
-  return Math.round((startOfDay(end) - startOfDay(new Date())) / MS_PER_DAY);
+  const endUTC = parseCalendarDate(endDate);
+  if (endUTC === null) return null;
+  const now = new Date();
+  const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((endUTC - todayUTC) / MS_PER_DAY);
 }
 
 function getSortValue(row: CompanyPlanRow, field: SortField): string | number | null {
@@ -103,7 +133,10 @@ function getSortValue(row: CompanyPlanRow, field: SortField): string | number | 
     case "endDate":
       return row.endDate;
     case "remainingDays":
-      return calendarDaysLeft(row.endDate);
+      return (
+        calendarDaysLeft(row.endDate) ??
+        (row.status === "Pending" && typeof row.remainingDays === "number" ? row.remainingDays : null)
+      );
   }
 }
 
@@ -190,6 +223,11 @@ function SuperDashboard() {
   // Search text (matches company name or chief admin email)
   const [filterSearch, setFilterSearch] = useState("");
 
+  // ── Pagination state ──────────────────────────────────
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState("10");
+  const [goToInput, setGoToInput] = useState("");
+
   // Manage modal: which company is open + the form values
   const [selected, setSelected] = useState<CompanyPlanRow | null>(null);
   const [formActive, setFormActive] = useState(true);
@@ -201,6 +239,33 @@ function SuperDashboard() {
   const [showDelete, setShowDelete] = useState(false);
   const [deleteText, setDeleteText] = useState("");
   const [deleting, setDeleting] = useState(false);
+
+  const [packagePlans, setPackagePlans] = useState<PackagePlan[]>(packagePlansData);
+
+  useEffect(() => {
+    getPackagePlans().then((plans) => {
+      if (plans && plans.length > 0) setPackagePlans(plans);
+    });
+  }, []);
+
+  const uniquePlans = useMemo(() => {
+    const map = new Map<string, PackagePlan>();
+    for (const p of packagePlans) {
+      if (!map.has(p.packageLvl)) {
+        map.set(p.packageLvl, p);
+      }
+    }
+    return Array.from(map.values());
+  }, [packagePlans]);
+
+  const dynamicPlanOptions: PresetOption[] = useMemo(() => {
+    return uniquePlans.map((p) => ({
+      value: `${p.packageLvl}-${p.days}`,
+      label: `${p.packageLvl} ( ${p.days} Days )`,
+      packageLvl: p.packageLvl,
+      days: p.days,
+    }));
+  }, [uniquePlans]);
 
   // Set Package Level & Send Invitation Modal state
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
@@ -228,11 +293,11 @@ function SuperDashboard() {
     setInviteModalOpen(true);
   };
 
-  // Text-sensitive Gmail validation according to Google account specifications
+  // Email validation: accepts any valid domain, applying Gmail-specific rules only when using Gmail
   function validateGmail(email: string): string | null {
     const trimmed = email.trim();
     if (!trimmed) {
-      return "Please enter the Chief Admin's Gmail address.";
+      return "Please enter the Chief Admin's email address.";
     }
     if (!trimmed.includes("@")) {
       return "Please include an '@' in the email address.";
@@ -243,20 +308,28 @@ function SuperDashboard() {
     }
     const [username, domain] = parts;
     const lowerDomain = domain.toLowerCase();
-    if (lowerDomain !== "gmail.com" && lowerDomain !== "googlemail.com") {
-      return "Only valid Gmail accounts (@gmail.com) are allowed.";
+
+    // Basic email format check
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmed)) {
+      return "Please enter a valid email address.";
     }
-    if (username.length < 6 || username.length > 30) {
-      return `Gmail username must be between 6 and 30 characters long (currently ${username.length}).`;
-    }
-    if (!/^[a-zA-Z0-9.]+$/.test(username)) {
-      return "Gmail username can only contain letters (a-z), numbers (0-9), and periods (.).";
-    }
-    if (username.startsWith(".") || username.endsWith(".")) {
-      return "Gmail username cannot begin or end with a period (.).";
-    }
-    if (username.includes("..")) {
-      return "Gmail username cannot contain consecutive periods (..).";
+
+    // Gmail-specific username rules only when domain is Gmail
+    const isGmail = lowerDomain === "gmail.com" || lowerDomain === "googlemail.com";
+    if (isGmail) {
+      if (username.length < 6 || username.length > 30) {
+        return `Gmail username must be between 6 and 30 characters long (currently ${username.length}).`;
+      }
+      if (!/^[a-zA-Z0-9.]+$/.test(username)) {
+        return "Gmail username can only contain letters (a-z), numbers (0-9), and periods (.).";
+      }
+      if (username.startsWith(".") || username.endsWith(".")) {
+        return "Gmail username cannot begin or end with a period (.).";
+      }
+      if (username.includes("..")) {
+        return "Gmail username cannot contain consecutive periods (..).";
+      }
     }
     return null;
   }
@@ -335,10 +408,13 @@ function SuperDashboard() {
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
-  const loadCompanies = () => {
-    setLoading(true);
+  const loadCompanies = (showSpinner = false) => {
+    if (showSpinner) setLoading(true);
     setLoadError(null);
-    fetch(`${API}/companies`)
+    fetch(`${API}/companies?_t=${Date.now()}`, {
+      cache: "no-store",
+      headers: { "Cache-Control": "no-cache", "Pragma": "no-cache" },
+    })
       .then(async (res) => {
         if (!res.ok) {
           const body = await res.json().catch(() => null);
@@ -348,11 +424,13 @@ function SuperDashboard() {
       })
       .then((data: CompanyPlanRow[]) => setRows(data))
       .catch((err) => setLoadError(err instanceof Error ? err.message : "Failed to load companies."))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (showSpinner) setLoading(false);
+      });
   };
 
   useEffect(() => {
-    loadCompanies();
+    loadCompanies(true);
   }, []);
 
   const handleSort = (field: SortField) => {
@@ -388,6 +466,23 @@ function SuperDashboard() {
     });
   }, [filteredRows, sortField, sortOrder]);
 
+  const pageSizeNum = parseInt(pageSize, 10) || 10;
+  const totalPages = Math.max(1, Math.ceil(sortedRows.length / pageSizeNum));
+  const pageNumbers = useMemo(() => getPaginationRange(page, totalPages), [page, totalPages]);
+
+  const paginatedRows = useMemo(() => {
+    const start = (page - 1) * pageSizeNum;
+    return sortedRows.slice(start, start + pageSizeNum);
+  }, [sortedRows, page, pageSizeNum]);
+
+  const handleGoToPage = () => {
+    const target = parseInt(goToInput, 10);
+    if (!isNaN(target) && target >= 1 && target <= totalPages) {
+      setPage(target);
+      setGoToInput("");
+    }
+  };
+
   // Active plans ending within ORANGE_MAX_DAYS (0 to 19 days left).
   // Counts all companies, not just the filtered ones.
   const expiringSoonCount = useMemo(
@@ -418,7 +513,7 @@ function SuperDashboard() {
     setModalError(null);
 
     const hasPlan = selected.status !== "No plan";
-    const option = PLAN_OPTIONS.find((o) => o.value === formOption);
+    const option = dynamicPlanOptions.find((o) => o.value === formOption);
     const body: { isActive?: boolean; addDays?: number; packageLvl?: string } = {};
 
     // Send only what the super admin actually changed
@@ -496,7 +591,7 @@ function SuperDashboard() {
   };
 
   const hasPlan = selected ? selected.status !== "No plan" : false;
-  const selectedOption = PLAN_OPTIONS.find((o) => o.value === formOption);
+  const selectedOption = dynamicPlanOptions.find((o) => o.value === formOption);
   const daysToAdd = selectedOption?.days ?? 0;
   const deletable = selected ? canDelete(selected) : false;
   const expiredDays = selected ? daysSinceExpired(selected) : null;
@@ -540,17 +635,35 @@ function SuperDashboard() {
           </Group>
         </Group>
 
-        <TextInput
-          className="admin-filter-control"
-          placeholder="Search by company or email"
-          value={filterSearch}
-          onChange={(e) => setFilterSearch(e.currentTarget.value)}
-          size="sm"
-          radius="md"
-          mb="md"
-          leftSection={<IconSearch size={14} color="#94A3B8" />}
-          styles={{ input: { borderColor: "#CBD5E1" }, root: { maxWidth: 320 } }}
-        />
+        <Group justify="flex-end" mb="md">
+          <TextInput
+            className="admin-filter-control"
+            placeholder="Search by company or email"
+            value={filterSearch}
+            onChange={(e) => {
+              setFilterSearch(e.currentTarget.value);
+              setPage(1);
+            }}
+            size="sm"
+            radius="md"
+            w={320}
+            leftSection={<IconSearch size={14} color="#94A3B8" />}
+            rightSection={
+              filterSearch ? (
+                <CloseButton
+                  size="sm"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setFilterSearch("");
+                    setPage(1);
+                  }}
+                  aria-label="Clear search"
+                />
+              ) : null
+            }
+            styles={{ input: { borderColor: "#CBD5E1" } }}
+          />
+        </Group>
 
         {expiringSoonCount > 0 && (
           <Alert
@@ -576,7 +689,7 @@ function SuperDashboard() {
               <Text c="red" size="sm">
                 {loadError}
               </Text>
-              <Button variant="default" onClick={loadCompanies}>
+              <Button variant="default" onClick={() => loadCompanies(true)}>
                 Try again
               </Button>
             </Stack>
@@ -636,16 +749,17 @@ function SuperDashboard() {
                 </Table.Thead>
 
                 <Table.Tbody>
-                  {sortedRows.map((row, index) => {
+                  {paginatedRows.map((row, index) => {
                     // left: positive = days left, 0 = ends today, negative = expired
-                    const left = calendarDaysLeft(row.endDate);
-                    const isRed = left !== null && left <= 0;
-                    const isOrange =
-                      !isRed && left !== null && left <= ORANGE_MAX_DAYS && row.status === "Active";
+                    const left =
+                      calendarDaysLeft(row.endDate) ??
+                      (row.status === "Pending" && typeof row.remainingDays === "number"
+                        ? row.remainingDays
+                        : null);
 
                     return (
                       <Table.Tr key={row.companyId}>
-                        <Table.Td>{index + 1}</Table.Td>
+                        <Table.Td>{(page - 1) * pageSizeNum + index + 1}</Table.Td>
                         <Table.Td>
                           {row.status === "Pending" ? (
                             <Stack gap={4}>
@@ -681,24 +795,29 @@ function SuperDashboard() {
                           {left === null ? (
                             "-"
                           ) : (
-                            <Tooltip
-                              label={`${Math.abs(left)} days overdue`}
-                              withArrow
-                              position="top"
+                            <Text
+                              size="sm"
+                              fw={500}
+                              style={{ color: getDaysLeftColor(left) }}
                             >
-                              <Text
-                                size="sm"
-                                fw={isRed || isOrange ? 700 : 400}
-                                c={isRed ? "red.7" : isOrange ? "orange.7" : undefined}
-                              >
-                                {Math.abs(left)}
-                              </Text>
-                          </Tooltip>
+                              {left} days
+                            </Text>
                           )}
                         </Table.Td>
                         <Table.Td>
-                          <Badge color={STATUS_COLOR[row.status]} variant="light">
-                            {row.status}
+                          <Badge
+                            radius="xl"
+                            size="md"
+                            variant="filled"
+                            tt="none"
+                            style={{
+                              backgroundColor: STATUS_CONFIG[row.status]?.bg,
+                              color: STATUS_CONFIG[row.status]?.color,
+                              fontWeight: 600,
+                              fontSize: 12,
+                            }}
+                          >
+                            {STATUS_CONFIG[row.status]?.label ?? row.status}
                           </Badge>
                         </Table.Td> 
                         <Table.Td>
@@ -720,6 +839,127 @@ function SuperDashboard() {
               </Table>
             </Table.ScrollContainer>
           )}
+
+          {/* ── Pagination ─────────────────────────────── */}
+          {sortedRows.length > 0 && (
+            <Group justify="center" align="center" gap={32} mt={20} wrap="wrap">
+              <Group gap={4} align="center">
+                <ActionIcon
+                  variant="outline"
+                  color="green"
+                  size={36}
+                  radius="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  aria-label="Previous page"
+                  style={{ borderColor: "#16A34A", color: "#16A34A", borderRadius: 4 }}
+                >
+                  <IconChevronLeft size={18} />
+                </ActionIcon>
+
+                {pageNumbers.map((item, i) =>
+                  item === "ellipsis" ? (
+                    <Text key={`ellipsis-${i}`} size="sm" c="#1E293B" px={4}>
+                      ...
+                    </Text>
+                  ) : (
+                    <ActionIcon
+                      key={item}
+                      variant={page === item ? "filled" : "outline"}
+                      color="green"
+                      size={36}
+                      radius="sm"
+                      onClick={() => setPage(item)}
+                      aria-label={`Page ${item}`}
+                      style={
+                        page === item
+                          ? { backgroundColor: "#16A34A", color: "#FFFFFF", borderRadius: 4 }
+                          : { color: "#1E293B", fontWeight: 600, borderColor: "#CBD5E1", borderRadius: 4 }
+                      }
+                    >
+                      {item}
+                    </ActionIcon>
+                  )
+                )}
+
+                <ActionIcon
+                  variant="outline"
+                  color="green"
+                  size={36}
+                  radius="sm"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  aria-label="Next page"
+                  style={{ borderColor: "#16A34A", color: "#16A34A", borderRadius: 4 }}
+                >
+                  <IconChevronRight size={18} />
+                </ActionIcon>
+              </Group>
+
+              <Group gap={8} align="center">
+                <Text size="sm" c="#1E293B" fw={500}>
+                  Page Items :
+                </Text>
+                <Select
+                  data={PAGE_SIZE_OPTIONS}
+                  value={pageSize}
+                  onChange={(val) => {
+                    if (val) {
+                      setPageSize(val);
+                      setPage(1);
+                    }
+                  }}
+                  size="sm"
+                  radius="sm"
+                  w={72}
+                  rightSection={<IconChevronDown size={14} />}
+                  styles={{
+                    input: {
+                      borderColor: "#CBD5E1",
+                      backgroundColor: "#FFFFFF",
+                      color: "#1E293B",
+                      fontWeight: 600,
+                      borderRadius: 4,
+                    },
+                  }}
+                />
+              </Group>
+
+              <Group gap={8} align="center">
+                <Text size="sm" c="#1E293B" fw={500}>
+                  Go to :
+                </Text>
+                <TextInput
+                  placeholder="e.g. 1"
+                  value={goToInput}
+                  onChange={(e) => setGoToInput(e.target.value.replace(/\D/g, ""))}
+                  onKeyDown={(e) => e.key === "Enter" && handleGoToPage()}
+                  size="sm"
+                  radius="sm"
+                  w={90}
+                  styles={{
+                    input: {
+                      borderColor: "#CBD5E1",
+                      backgroundColor: "#FFFFFF",
+                      color: "#1E293B",
+                      borderRadius: 4,
+                    },
+                  }}
+                />
+                <Button
+                  size="sm"
+                  radius="sm"
+                  color="green"
+                  variant="filled"
+                  onClick={handleGoToPage}
+                  disabled={!goToInput || Number(goToInput) < 1 || Number(goToInput) > totalPages}
+                  style={{ borderRadius: 4 }}
+                >
+                  Go
+                </Button>
+              </Group>
+            </Group>
+          )}
         </Paper>
       </Container>
 
@@ -738,8 +978,19 @@ function SuperDashboard() {
                 <Text size="sm" c="dimmed">
                   Current status
                 </Text>
-                <Badge color={STATUS_COLOR[selected.status]} variant="light">
-                  {selected.status}
+                <Badge
+                  radius="xl"
+                  size="md"
+                  variant="filled"
+                  tt="none"
+                  style={{
+                    backgroundColor: STATUS_CONFIG[selected.status]?.bg,
+                    color: STATUS_CONFIG[selected.status]?.color,
+                    fontWeight: 600,
+                    fontSize: 12,
+                  }}
+                >
+                  {STATUS_CONFIG[selected.status]?.label ?? selected.status}
                 </Badge>
               </Group>
             ) : (
@@ -766,10 +1017,7 @@ function SuperDashboard() {
                 placeholder="Select a plan"
                 value={formOption ?? ""}
                 onChange={setFormOption}
-                data={PLAN_OPTIONS.map((o) => ({
-                  value: o.value,
-                  label: o.label,
-                }))}
+                data={dynamicPlanOptions.map((o) => ({ value: o.value, label: o.label }))}
               />
               <Text size="xs" c="dimmed" mt={6}>
                 {hasPlan
@@ -907,8 +1155,8 @@ function SuperDashboard() {
           <form onSubmit={handleSendInvitation} noValidate>
             <Stack gap="md">
               <TextInput
-                label="Chief Admin Gmail Address"
-                placeholder="e.g. chiefadmin@gmail.com"
+                label="Chief Admin Email Address"
+                placeholder="e.g. chiefadmin@gmail.com, admin@company.com"
                 type="email"
                 value={inviteEmail}
                 error={emailError ? emailError : undefined}
@@ -941,11 +1189,10 @@ function SuperDashboard() {
                   setInvitePackageLevel(val || "");
                   if (packageError) setPackageError(null);
                 }}
-                data={[
-                  { value: "30", label: "30 Days (Standard Package - plan1)" },
-                  { value: "60", label: "60 Days (Extended Package - plan2)" },
-                  { value: "90", label: "90 Days (Quarterly Package - plan3)" },
-                ]}
+                data={uniquePlans.map((p) => ({
+                  value: String(p.days),
+                  label: `${p.packageLvl} ( ${p.days} Days )`,
+                }))}
                 required
                 leftSection={<IconPackage size={16} color="#94A3B8" />}
               />

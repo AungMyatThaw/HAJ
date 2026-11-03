@@ -19,5 +19,12 @@
     "attempts": 0,
     "used": false,
     "createdAt": 1792650926151
+  },
+  {
+    "email": "minthukyaw727399@gmail.com",
+    "otp": "576308",
+    "attempts": 0,
+    "used": false,
+    "createdAt": 1792725100940
   }
 ]

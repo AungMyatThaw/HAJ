@@ -2,7 +2,7 @@ import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import { readTable, writeTable } from "../utils/jsonDB.js";
-import { ServiceError } from "./planService.js";
+import { ServiceError } from "./PlanService.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

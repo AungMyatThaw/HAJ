@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readTable, writeTable } from "../utils/jsonDB.js";
 import { getRemainingDays, getPlanStatus, MS_PER_DAY } from "../utils/planStatus.js";
-import { getPlans, getPlanForCompany, PLAN_TABLE, ServiceError } from "./PlanService.js";
+import { getPlans, getPlanForCompany, PLAN_TABLE, ServiceError, getPackagePlans } from "./PlanService.js";
 import type { CompanyPlanRow, PlanStatus } from "../types/Super.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -97,12 +97,21 @@ export async function listCompanyPlans(): Promise<CompanyPlanRow[]> {
     };
   });
 
+  const packagePlans = await getPackagePlans();
+  const getPkgForDays = (days: number): string => {
+    const exact = packagePlans.find((p) => p.days === days);
+    if (exact) return exact.packageLvl;
+    const sorted = [...packagePlans].sort((a, b) => b.days - a.days);
+    const matched = sorted.find((p) => days >= p.days);
+    return matched ? matched.packageLvl : packagePlans[0]?.packageLvl || "Plan 1";
+  };
+
   // Chief admins who have registered account but have not yet created a company (companyId === 0 or null)
   const pendingAdmins = admins
     .filter((a) => (a.role === "chief" || a.role === "admin") && (!a.companyId || a.companyId === 0))
     .map((a, idx) => {
       const days = (a as any).packageLevel ? Number((a as any).packageLevel) : 30;
-      const pkg = days >= 90 ? "plan3" : days >= 60 ? "plan2" : "plan1";
+      const pkg = getPkgForDays(days);
       return {
         companyId: -(idx + 1),
         companyName: "Company Name: pending\nAdmin Name: created",
@@ -129,7 +138,7 @@ export async function listCompanyPlans(): Promise<CompanyPlanRow[]> {
     .filter((s: any) => s.email && !registeredEmails.has(String(s.email).toLowerCase()))
     .map((s: any, idx: number) => {
       const days = s.packageLevel ? Number(s.packageLevel) : 30;
-      const pkg = days >= 90 ? "plan3" : days >= 60 ? "plan2" : "plan1";
+      const pkg = getPkgForDays(days);
       return {
         companyId: -(1000 + idx),
         companyName: "Company Name: pending\nAdmin Name: pending",
