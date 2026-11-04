@@ -211,14 +211,7 @@ export default function CompanyDisplay() {
           </Text>
         </Box>
         <Group gap="xs">
-          <Button
-            variant="default"
-            radius="md"
-            leftSection={<IconArrowLeft size={16} />}
-            onClick={() => navigate("/admin/company-profile")}
-          >
-            Back
-          </Button>
+
           <Button
             variant="outline"
             color="green"

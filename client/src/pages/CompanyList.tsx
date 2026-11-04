@@ -63,20 +63,20 @@ function companyKey(name: string | null | undefined): string {
 }
 
 // "3 open jobs" badge, or a muted text when the company has none
-function JobCountBadge({ count }: { count: number }) {
-  if (count === 0) {
-    return (
-      <Text size="xs" c="dimmed">
-        No open jobs
-      </Text>
-    );
-  }
-  return (
-    <Badge variant="light" color="green" size="md" radius="xl">
-      {count} open {count === 1 ? "job" : "jobs"}
-    </Badge>
-  );
-}
+// function JobCountBadge({ count }: { count: number }) {
+//   if (count === 0) {
+//     return (
+//       <Text size="xs" c="dimmed">
+//         No open jobs
+//       </Text>
+//     );
+//   }
+//   return (
+//     <Badge variant="light" color="green" size="md" radius="xl">
+//       {count} open {count === 1 ? "job" : "jobs"}
+//     </Badge>
+//   );
+// }
 
 export default function CompanyList() {
   const navigate = useNavigate();
@@ -212,35 +212,54 @@ export default function CompanyList() {
             </Text>
           ) : (
             <>
-              <SimpleGrid cols={{ base: 2, sm: 3, md: 2 }} spacing="md">
+              <SimpleGrid cols={{ base: 2, sm: 3, md: 3 }} spacing="md">
                 {pagedCompanies.map((c) => (
                   <UnstyledButton
                     key={c.id}
                     onClick={() => navigate(`/companies/${c.id}`)}
                     aria-label={`View ${c.name}`}
                   >
-                    <Paper withBorder radius="md" p="lg" bg="white" shadow="xs" style={{ height: "100%" }}>
-                      <Stack align="center" gap="sm">
-                        <Avatar src={logoUrl(c.logo)} alt={c.name} size={80} radius="md" color="green">
-                          {c.name?.[0]?.toUpperCase() || "C"}
-                        </Avatar>
-                        <Text fw={600} size="sm" ta="center" lineClamp={2} mih={40}>
-                          {c.name}
-                        </Text>
-                        {/* Fixed height, so cards don't jump when the counts arrive */}
-                        <Box h={22} style={{ display: "flex", alignItems: "center" }}>
-                          {jobCounts !== null && (
-                            <JobCountBadge count={jobCounts[companyKey(c.name)] ?? 0} />
-                          )}
-                        </Box>
-                      </Stack>
-                    </Paper>
+<Paper
+  withBorder
+  radius="md"
+  p="md"
+  bg="white"
+  shadow="xs"
+  style={{
+    height: "100%",
+    transition: "all 150ms ease",
+    borderColor: "var(--mantine-color-gray-3)",
+  }}
+>
+  <Group wrap="nowrap" align="center" gap="md">
+    <Avatar
+      src={logoUrl(c.logo)}
+      alt={c.name}
+      size={56}
+      radius="md"
+      color="green"
+      variant="light"
+      style={{ flexShrink: 0, border: "1px solid var(--mantine-color-gray-2)" }}
+    >
+      {c.name?.[0]?.toUpperCase() || "C"}
+    </Avatar>
+
+    <Stack gap={2} style={{ overflow: "hidden" }}>
+      <Text fw={600} size="sm" c="gray.9" truncate="end">
+        {c.name}
+      </Text>
+      <Text size="xs" c="green.7" fw={500}>
+        Explore details
+      </Text>
+    </Stack>
+  </Group>
+</Paper>
                   </UnstyledButton>
                 ))}
               </SimpleGrid>
 
               {/* ── Pagination ─────────────────────────────── */}
-              <Group justify="center" align="center" gap={32} mt={20} wrap="wrap">
+              <Group justify="center" align="center" gap={32} mt={45} wrap="wrap">
                 <Group gap={4} align="center">
                   <ActionIcon
                     variant="outline"

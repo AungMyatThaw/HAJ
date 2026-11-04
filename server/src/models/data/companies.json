@@ -88,15 +88,16 @@
     "companyPhone": "09-011-122221",
     "images": [
       "/uploads/companies/11/company-image-1792639892223-292429101.jpg",
-      "/uploads/companies/11/company-image-1793611429817-399559677.jpg"
+      "/uploads/companies/11/company-image-1793759881035-485339565.jpg"
     ],
-    "description": "yjjjjjjjjjjtyeryrty",
+    "description": "This is an example description!",
     "displayLocationIds": [
       21,
       60
     ],
     "displayImages": [
-      "/uploads/companies/11/company-image-1792639892223-292429101.jpg"
+      "/uploads/companies/11/company-image-1792639892223-292429101.jpg",
+      "/uploads/companies/11/company-image-1793759881035-485339565.jpg"
     ]
   },
   {
