@@ -1,27 +1,41 @@
-import { readTable } from "../utils/jsonDB.js";
-import type { CountryRow, JobPostRow } from "../types/job.js";
+import type { RowDataPacket } from "mysql2";
+import { pool } from "../utils/db.js";
+import type { CountryRow } from "../types/job.js";
 
 const COMMON_THRESHOLD = 10;
+
+// RowDataPacket is mysql2's base type for a result row; we add our own columns on top.
+interface CountryCountRow extends RowDataPacket {
+  code: string;
+  name: string;
+  jobCount: number;
+}
 
 export async function getCountryOptions(): Promise<{
   common: CountryRow[];
   others: CountryRow[];
 }> {
-  const [countries, jobs] = await Promise.all([
-    readTable<CountryRow>("countries"),
-    readTable<JobPostRow>("jobposts"),
-  ]);
+  // One query replaces: read countries + read all jobs + count in a JS Map.
+  // LEFT JOIN keeps countries that have zero jobs (they go to "others").
+  const [rows] = await pool.query<CountryCountRow[]>(
+    `SELECT c.code, c.name, COUNT(j.id) AS jobCount
+       FROM countries c
+       LEFT JOIN jobPosts j ON j.countryCode = c.code
+      GROUP BY c.code, c.name
+      ORDER BY c.name`
+  );
 
-  const counts = new Map<string, number>();
-  for (const j of jobs) {
-    if (j.countryCode) {
-      counts.set(j.countryCode, (counts.get(j.countryCode) ?? 0) + 1);
+  const common: CountryRow[] = [];
+  const others: CountryRow[] = [];
+
+  for (const r of rows) {
+    const country: CountryRow = { code: r.code, name: r.name };
+    if (Number(r.jobCount) > COMMON_THRESHOLD) {
+      common.push(country);
+    } else {
+      others.push(country);
     }
   }
-
-  const common = countries.filter((c) => (counts.get(c.code) ?? 0) > COMMON_THRESHOLD);
-  const commonCodes = new Set(common.map((c) => c.code));
-  const others = countries.filter((c) => !commonCodes.has(c.code));
 
   return { common, others };
 }

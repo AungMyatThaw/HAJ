@@ -1,0 +1,426 @@
+{
+  "admins": {
+    "totalRows": 52,
+    "sample": [
+      {
+        "id": 1,
+        "companyId": 1,
+        "name": "chiefAdmin001",
+        "username": "***masked***",
+        "email": "***masked***",
+        "passwordHash": "***masked***",
+        "role": "chief",
+        "assignedJobGroups": []
+      },
+      {
+        "id": 2,
+        "companyId": 1,
+        "name": "TI-admin001",
+        "username": "***masked***",
+        "email": "***masked***",
+        "passwordHash": "***masked***",
+        "role": "admin",
+        "assignedJobGroups": [
+          "Information Technology (IT)",
+          "Accounting, Finance & Audit"
+        ]
+      },
+      {
+        "id": 3,
+        "companyId": 1,
+        "name": "TI-admin002",
+        "username": "***masked***",
+        "email": "***masked***",
+        "passwordHash": "***masked***",
+        "role": "admin",
+        "assignedJobGroups": [
+          "Software & Engineering"
+        ]
+      }
+    ]
+  },
+  "applications": {
+    "totalRows": 11,
+    "sample": [
+      {
+        "id": 2,
+        "jobId": "2",
+        "name": "Test Applicant",
+        "email": "***masked***",
+        "phone": "***masked***",
+        "gender": "female",
+        "age": "24",
+        "cvPath": "/uploads/cvs/cv-1786075549093.pdf",
+        "appliedAt": "2026-08-07T04:05:49.097Z"
+      },
+      {
+        "id": 4,
+        "jobId": "5",
+        "name": "ggg",
+        "email": "***masked***",
+        "phone": "***masked***",
+        "gender": "male",
+        "age": "23",
+        "cvPath": "/uploads/cvs/cv-1788935652676.pdf",
+        "appliedAt": "2026-09-09T06:34:12.729Z"
+      },
+      {
+        "id": 5,
+        "jobId": "5",
+        "name": "kkk",
+        "email": "***masked***",
+        "phone": "***masked***",
+        "gender": "male",
+        "age": "23",
+        "cvPath": "/uploads/cvs/cv-1788935694024.pdf",
+        "appliedAt": "2026-09-09T06:34:54.085Z"
+      }
+    ]
+  },
+  "approvalRequests": {
+    "totalRows": 0,
+    "sample": []
+  },
+  "companies": {
+    "totalRows": 25,
+    "sample": [
+      {
+        "id": 1,
+        "name": "Tech Innovator",
+        "prefix": "TI",
+        "logo": "/images/company-logo-1788861799527.jpg",
+        "companyPhone": "123-456-7890",
+        "images": [
+          "/uploads/companies/1/company-image-1788514180136-457563329.jpg",
+          "/uploads/companies/1/bridge.jpg",
+          "/uploads/companies/1/green.webp",
+          "/uploads/companies/1/shows.avif",
+          "/uploads/companies/1/farm.avif",
+          "/uploads/companies/1/tree.jpg",
+          "/uploads/companies/1/lake.jpg",
+          "/uploads/companies/1/company-image-1788924620103-952493356.jpg",
+          "/uploads/companies/1/company-image-1788924623602-265540851.jpg",
+          "/uploads/companies/1/company-image-1788924627152-890091458.jpg",
+          "/uploads/companies/1/company-image-1788924630775-802084974.jpg",
+          "/uploads/companies/1/company-image-1789012935291-617725233.jpg"
+        ]
+      },
+      {
+        "id": 4,
+        "name": "JKT",
+        "prefix": "JKT",
+        "logo": "",
+        "companyPhone": "09-123456789",
+        "images": []
+      },
+      {
+        "id": 5,
+        "name": "Toyota",
+        "prefix": "TOY",
+        "logo": "",
+        "companyPhone": "09-123456789",
+        "images": []
+      }
+    ]
+  },
+  "companiesSelectedValues": {
+    "totalRows": 0,
+    "sample": []
+  },
+  "jobgroups": {
+    "totalRows": 38,
+    "sample": [
+      {
+        "id": 1,
+        "name": "Accounting, Finance & Audit"
+      },
+      {
+        "id": 2,
+        "name": "Banking & Insurance"
+      },
+      {
+        "id": 3,
+        "name": "Administration & Office Support"
+      }
+    ]
+  },
+  "jobemploymenttypes": {
+    "totalRows": 43,
+    "sample": [
+      {
+        "jobPostId": 4,
+        "name": "Permanent"
+      },
+      {
+        "jobPostId": 5,
+        "name": "Contract"
+      },
+      {
+        "jobPostId": 6,
+        "name": "Contract"
+      }
+    ]
+  },
+  "jobposts": {
+    "totalRows": 14,
+    "sample": [
+      {
+        "id": 32,
+        "images": [
+          "/uploads/companies/1/company-image-1788514180136-457563329.jpg",
+          "/uploads/companies/1/bridge.jpg",
+          "/uploads/companies/1/green.webp",
+          "/uploads/companies/1/tree.jpg",
+          "/uploads/companies/1/farm.avif",
+          "/uploads/companies/1/shows.avif"
+        ],
+        "companyId": 1,
+        "jobGroup": "Engineering (Technical)",
+        "startDate": "2026-08-11",
+        "endDate": "2026-08-29",
+        "createdAt": "2026-09-11T07:17:26.640Z",
+        "location": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
+        "updatedAt": "2026-10-02T04:54:20.515Z",
+        "countryCode": "MM"
+      },
+      {
+        "id": 35,
+        "companyId": 14,
+        "jobGroup": "Hospitality, Hotel & Tourism",
+        "startDate": "2026-09-01",
+        "endDate": "2026-11-30",
+        "createdAt": "2026-09-16T04:34:56.935Z",
+        "images": [],
+        "location": "Chens-sur-Léman, Thonon-les-Bains, Haute-Savoie, Auvergne-Rhône-Alpes, France métropolitaine, 74140, France",
+        "countryCode": "JP",
+        "updatedAt": "2026-10-05T09:29:45.680Z"
+      },
+      {
+        "id": 37,
+        "companyId": 16,
+        "jobGroup": "Agriculture & Farming",
+        "startDate": "2026-09-01",
+        "endDate": "2026-11-30",
+        "createdAt": "2026-09-16T04:34:56.935Z",
+        "images": [
+          "/uploads/companies/16/company-image-1789976399836-197653124.jpg",
+          "/uploads/companies/16/company-image-1789975565291-307451139.jpg",
+          "/uploads/companies/16/company-image-1790237982789-480132770.jpg",
+          "/uploads/companies/16/company-image-1790237992984-542106431.jpg",
+          "/uploads/companies/16/company-image-1790237989874-42684752.jpg",
+          "/uploads/companies/16/company-image-1790237985461-840022551.jpg"
+        ],
+        "location": "Branch 2, ဉီး ပေါ် ဉီး Mandalay, Myanmar (Burma)",
+        "countryCode": "MM",
+        "updatedAt": "2026-10-06T02:51:11.170Z"
+      }
+    ]
+  },
+  "jobproperties": {
+    "totalRows": 131,
+    "sample": [
+      {
+        "id": 16,
+        "jobPostId": 4,
+        "jobPropertyKey": "title",
+        "body": "Car drivers"
+      },
+      {
+        "id": 17,
+        "jobPostId": 4,
+        "jobPropertyKey": "description",
+        "body": "We are hiring a brand new driver!"
+      },
+      {
+        "id": 18,
+        "jobPostId": 5,
+        "jobPropertyKey": "title",
+        "body": "Full-Stack"
+      }
+    ]
+  },
+  "jobsalaries": {
+    "totalRows": 43,
+    "sample": [
+      {
+        "jobPostId": 4,
+        "salaryMin": 15000,
+        "salaryMax": 20000,
+        "salaryType": "Hourly",
+        "currency": "MMK"
+      },
+      {
+        "jobPostId": 5,
+        "salaryMin": 200000,
+        "salaryMax": 300000,
+        "salaryType": "Monthly",
+        "currency": "MMK"
+      },
+      {
+        "jobPostId": 6,
+        "salaryMin": 11000,
+        "salaryMax": 111000,
+        "salaryType": "Monthly",
+        "currency": "MMK"
+      }
+    ]
+  },
+  "jobSectionTitles": {
+    "totalRows": 6,
+    "sample": [
+      "Experience Level",
+      "Workplace Type",
+      "Working Schedule & Time Off"
+    ]
+  },
+  "jobStatus": {
+    "totalRows": 35,
+    "sample": [
+      {
+        "jobPostId": 28,
+        "isActive": true
+      },
+      {
+        "jobPostId": 25,
+        "isActive": false
+      },
+      {
+        "jobPostId": 4,
+        "isActive": false
+      }
+    ]
+  },
+  "locations": {
+    "totalRows": 40,
+    "sample": [
+      {
+        "id": 1,
+        "companyId": 1,
+        "title": "Branch 1",
+        "address": "မန္တလေး, မန္တလေးမြို့, မန္တလေးတိုင်း, 05024, မြန်မာ",
+        "postalCodes": "05024",
+        "country": "မြန်မာ",
+        "latitude": 21.9596834,
+        "longitude": 96.0948743,
+        "createdAt": "2026-09-09T08:18:03.586Z",
+        "updatedAt": "2026-09-10T04:02:25.042Z"
+      },
+      {
+        "id": 2,
+        "companyId": 1,
+        "title": "Branch 2",
+        "address": "ရန်ကုန်မြို့, ရန်ကုန်တိုင်းဒေသကြီး, မြန်မာ",
+        "postalCodes": "",
+        "country": "မြန်မာ",
+        "latitude": 16.7967129,
+        "longitude": 96.1609916,
+        "createdAt": "2026-09-09T08:32:39.048Z",
+        "updatedAt": "2026-09-10T04:02:25.042Z"
+      },
+      {
+        "id": 3,
+        "companyId": 1,
+        "title": "Branch 3",
+        "address": "大阪市, 大阪府, 日本",
+        "postalCodes": "",
+        "country": "日本",
+        "latitude": 34.6937569,
+        "longitude": 135.5014539,
+        "createdAt": "2026-09-09T08:32:39.048Z",
+        "updatedAt": "2026-09-10T04:02:25.042Z"
+      }
+    ]
+  },
+  "planList": {
+    "totalRows": 3,
+    "sample": [
+      {
+        "id": 1,
+        "companyId": 1,
+        "startDate": "2020-10-23T03:25:02.608Z",
+        "endDate": "2026-10-30T03:25:02.608Z",
+        "packageLvl": "plan1",
+        "isActive": true
+      },
+      {
+        "id": 6,
+        "companyId": 11,
+        "startDate": "2026-11-02T06:35:17.188Z",
+        "endDate": "2026-12-02T06:35:17.188Z",
+        "packageLvl": "plan1",
+        "isActive": true
+      },
+      {
+        "id": 5,
+        "companyId": 29,
+        "startDate": "2026-10-16T04:26:41.108Z",
+        "endDate": "2026-12-15T04:26:41.108Z",
+        "packageLvl": "plan1",
+        "isActive": true
+      }
+    ]
+  },
+  "skillcategories": {
+    "totalRows": 6,
+    "sample": [
+      {
+        "id": 1,
+        "companyId": 1,
+        "name": "Programming Languages"
+      },
+      {
+        "id": 2,
+        "companyId": 1,
+        "name": "Frameworks & Libraries"
+      },
+      {
+        "id": 3,
+        "companyId": 1,
+        "name": "Tools & Platforms"
+      }
+    ]
+  },
+  "skillkeys": {
+    "totalRows": 27,
+    "sample": [
+      {
+        "id": 1,
+        "skillCategoryId": 1,
+        "name": "JavaScript"
+      },
+      {
+        "id": 3,
+        "skillCategoryId": 1,
+        "name": "Python"
+      },
+      {
+        "id": 4,
+        "skillCategoryId": 2,
+        "name": "React"
+      }
+    ]
+  },
+  "skillsets": {
+    "totalRows": 28,
+    "sample": [
+      {
+        "id": 5,
+        "jobPostId": 4,
+        "skillKeyId": 5,
+        "importanceLevel": "Required"
+      },
+      {
+        "id": 6,
+        "jobPostId": 4,
+        "skillKeyId": 8,
+        "importanceLevel": "Preferred"
+      },
+      {
+        "id": 7,
+        "jobPostId": 5,
+        "skillKeyId": 3,
+        "importanceLevel": "Required"
+      }
+    ]
+  }
+}

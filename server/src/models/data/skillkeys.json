@@ -87,22 +87,22 @@
   {
     "id": 19,
     "skillCategoryId": 2,
-    "name": "bbb"
+    "name": "Adaptive"
   },
   {
     "id": 20,
     "skillCategoryId": 2,
-    "name": "ccc ddd"
+    "name": "Active"
   },
   {
     "id": 21,
     "skillCategoryId": 2,
-    "name": "fff fff"
+    "name": "Fishing"
   },
   {
     "id": 22,
     "skillCategoryId": 2,
-    "name": "ddd ddd"
+    "name": "Hyper active"
   },
   {
     "id": 23,
@@ -112,26 +112,26 @@
   {
     "id": 24,
     "skillCategoryId": 2,
-    "name": "kkkkkkkkkkkkkkkkkkkkkkkkk"
+    "name": "Joking"
   },
   {
     "id": 25,
     "skillCategoryId": 2,
-    "name": "kkkkkkkkkkkkkkkkkkkkkk"
+    "name": "Driving"
   },
   {
     "id": 26,
     "skillCategoryId": 2,
-    "name": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+    "name": "Nursing"
   },
   {
     "id": 27,
     "skillCategoryId": 2,
-    "name": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+    "name": "Swimming"
   },
   {
     "id": 28,
     "skillCategoryId": 2,
-    "name": "ss"
+    "name": "Wood cutting"
   }
 ]
