@@ -1,10 +1,24 @@
 import { Router } from "express";
 import { requireSuper } from "../middleware/requireSuper.js";
-import { getCompanyPlans, updateCompanyPlan } from "../controllers/superController.js";
+import { getCompanyPlans, updateCompanyPlan, listPackagePlans } from "../controllers/superController.js";
 import { deleteCompany } from "../services/superService.js";
 import { ServiceError } from "../services/PlanService.js";
+import { checkAndSendExpirationNotifications } from "../services/expirationNotifier.js";
 
 const router = Router();
+
+// Package level plans (public or super dashboard)
+router.get("/package-plans", listPackagePlans);
+
+// Trigger or verify expiration notification check
+router.post("/check-expiration-notifications", requireSuper, async (_req, res) => {
+  try {
+    const result = await checkAndSendExpirationNotifications();
+    res.json(result);
+  } catch (err: any) {
+    res.status(500).json({ message: err.message || "Failed to run expiration check." });
+  }
+});
 
 // No login route here: super admin login is built separately.
 // requireSuper is the single place their login plugs in.

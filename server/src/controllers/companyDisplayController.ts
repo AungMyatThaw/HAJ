@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { ServiceError } from "../services/planService.js";
+import { ServiceError } from "../services/PlanService.js";
 import {
   getDisplaySettings,
   saveDisplaySettings,

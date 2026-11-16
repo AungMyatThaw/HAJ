@@ -5,10 +5,15 @@ import type { AdminUser } from "../services/authService.js";
 
 export function isChiefAdminUser(admin: AdminUser | null): boolean {
   if (!admin) return false;
+  const role = (admin.role || "").toLowerCase();
+  const username = (admin.username || "").toLowerCase();
+  const name = (admin.name || "").toLowerCase();
   return (
-    admin.role === "chief" ||
-    admin.role === "chief_admin" ||
-    admin.username?.toLowerCase() === "chiefadmin"
+    role === "chief" ||
+    role === "chief_admin" ||
+    role.includes("chief") ||
+    username.includes("chief") ||
+    name.includes("chief")
   );
 }
 

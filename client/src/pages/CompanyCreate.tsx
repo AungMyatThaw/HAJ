@@ -27,6 +27,7 @@ import {
 } from "@tabler/icons-react";
 import { useRequireAdmin } from "../utils/adminCheck";
 import { getCurrentAdmin, setCurrentAdmin, clearCurrentAdmin } from "../utils/auth";
+import { getCompanyById, isCompanyProfileComplete } from "../services/companyService";
 
 interface LocationRow {
   id: number;
@@ -82,6 +83,18 @@ export default function CompanyCreate() {
   const [logoPreview, setLogoPreview] = useState<string>("");
   const [existingCompanies, setExistingCompanies] = useState<string[]>([]);
   const [existingPrefixes, setExistingPrefixes] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (admin && admin.companyId && Number(admin.companyId) > 0) {
+      getCompanyById(admin.companyId)
+        .then((comp) => {
+          if (isCompanyProfileComplete(comp)) {
+            navigate("/admin/company-profile", { replace: true });
+          }
+        })
+        .catch(() => {});
+    }
+  }, [admin, navigate]);
 
   useEffect(() => {
     fetch("http://localhost:5000/api/companies")

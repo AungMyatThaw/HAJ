@@ -4,8 +4,8 @@ import fs from "fs/promises";
 import { fileURLToPath } from "url";
 import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
-import { sendOtpEmail, sendRegistrationApprovalRequestEmail, sendPleaseWaitEmail, sendRejectionEmail, sendPasswordResetOtpEmail } from "../utils/emailService.js";
-import { getPlanForCompany, getPlans } from "../services/PlanService.js";
+import { sendOtpEmail, sendPasswordResetOtpEmail } from "../utils/emailService.js";
+import { getPlanForCompany, getPlans, mapDaysToPackageLvl } from "../services/PlanService.js";
 import { getPlanStatus, getBlockedMessage } from "../utils/planStatus.js";
 import { verifyPassword } from "../utils/passwordHash.js";
 import { writeTable } from "../utils/jsonDB.js";
@@ -19,7 +19,6 @@ const companiesPath = path.resolve(__dirname, "../models/data/companies.json");
 const locationsPath = path.resolve(__dirname, "../models/data/locations.json");
 const adminsPath = path.resolve(__dirname, "../models/data/admins.json");
 const otpsPath = path.resolve(__dirname, "../models/data/otps.json");
-const approvalRequestsPath = path.resolve(__dirname, "../models/data/approvalRequests.json");
 const registerSessionsPath = path.resolve(__dirname, "../models/data/registerSessions.json");
 const jobGroupsPath = path.resolve(__dirname, "../models/data/jobgroups.json");
 const superAdminsPath = path.resolve(__dirname, "../models/data/superAdmins.json");
@@ -50,12 +49,6 @@ interface OtpEntry {
   attempts?: number;
   used: boolean;
   createdAt: number; // Unix ms timestamp — OTPs expire after 48 hours
-}
-
-interface ApprovalRequestEntry {
-  email: string;
-  status: "pending" | "approved" | "rejected";
-  createdAt: number;
 }
 
 // ─── Super Admin Profile (superAdmins.json) ──────────────────────────────────
@@ -204,43 +197,6 @@ export async function deleteRegisterSession(req: Request, res: Response): Promis
   } catch (error: any) {
     res.status(500).json({ message: error.message });
   }
-}
-
-// GET /register-session-by-email?email=...  — look up session by email
-export async function getRegisterSessionByEmail(req: Request, res: Response): Promise<void | Response> {
-  try {
-    const { email } = req.query;
-    if (!email || !String(email).trim()) {
-      return res.status(400).json({ message: "Email is required." });
-    }
-    const searchStr = String(email).trim().toLowerCase();
-    const sessions = await readRegisterSessions();
-    const session = sessions.find((s) => s.email.toLowerCase() === searchStr);
-    if (!session) {
-      return res.status(404).json({ message: "No active session found for this email." });
-    }
-    res.json(session);
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
-  }
-}
-
-// Helper: Read approval requests
-async function readApprovalRequests(): Promise<ApprovalRequestEntry[]> {
-  try {
-    const data = await fs.readFile(approvalRequestsPath, "utf-8");
-    const requests: ApprovalRequestEntry[] = JSON.parse(data);
-    // Remove expired approval requests (older than 48 hours)
-    const ttl = 48 * 60 * 60 * 1000;
-    return requests.filter((r) => Date.now() - r.createdAt < ttl);
-  } catch (error) {
-    return [];
-  }
-}
-
-// Helper: Write approval requests
-async function writeApprovalRequests(requests: ApprovalRequestEntry[]): Promise<void> {
-  await fs.writeFile(approvalRequestsPath, JSON.stringify(requests, null, 2), "utf-8");
 }
 
 // Helper: Read companies
@@ -466,7 +422,7 @@ export async function createCompany(req: Request, res: Response): Promise<void |
             const days = admins[adminIdx].packageLevel
               ? Number(admins[adminIdx].packageLevel)
               : (session?.packageLevel ? Number(session.packageLevel) : 30);
-            const packageLvl = days >= 90 ? "plan3" : days >= 60 ? "plan2" : "plan1";
+            const packageLvl = await mapDaysToPackageLvl(days);
 
             const plans = await getPlans();
             const now = new Date();
@@ -478,6 +434,7 @@ export async function createCompany(req: Request, res: Response): Promise<void |
               plans[existingIdx].endDate = endDate.toISOString();
               plans[existingIdx].packageLvl = packageLvl;
               plans[existingIdx].isActive = true;
+              plans[existingIdx].notifiedMilestone = null;
             } else {
               const newPlanId = plans.length > 0 ? Math.max(...plans.map((p) => p.id)) + 1 : 1;
               plans.push({
@@ -487,6 +444,7 @@ export async function createCompany(req: Request, res: Response): Promise<void |
                 endDate: endDate.toISOString(),
                 packageLvl,
                 isActive: true,
+                notifiedMilestone: null,
               });
             }
             await writeTable("planList", plans);
@@ -645,16 +603,12 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
     admins.push(newAdmin);
     await writeAdmins(admins);
 
-    // Consume and clean up the registration session, OTP & approval request so the link cannot be reused
+    // Consume and clean up the registration session & OTP so the link cannot be reused
     const cleanSessions = sessions.filter((s) => s.email.toLowerCase() !== cleanEmail);
     await writeRegisterSessions(cleanSessions);
 
     const cleanOtps = otps.filter((o) => o.email.toLowerCase() !== cleanEmail);
     await writeOtps(cleanOtps);
-
-    const requests = await readApprovalRequests();
-    const cleanRequests = requests.filter((r) => r.email.toLowerCase() !== cleanEmail);
-    await writeApprovalRequests(cleanRequests);
 
     // Return safe data (exclude passwordHash)
     const { passwordHash, ...safeAdmin } = newAdmin;
@@ -719,318 +673,6 @@ export async function loginAdmin(req: Request, res: Response): Promise<void | Re
     });
   } catch (error) {
     return handleError(res, error);
-  }
-}
-
-// POST /request-registration
-// Validates email and dispatches approval request notification to system admin (from .env)
-export async function requestAdminRegistration(req: Request, res: Response): Promise<void | Response> {
-  try {
-    const { email } = req.body;
-
-    if (!email || !String(email).trim()) {
-      return res.status(400).json({ message: "Email address is required." });
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(String(email).trim())) {
-      return res.status(400).json({ message: "Please enter a valid email address format." });
-    }
-
-    const searchStr = String(email).trim().toLowerCase();
-    const admins = await readAdmins();
-
-    // Check if email is already taken
-    const existingAdmin = admins.find(
-      (a) => a.email?.toLowerCase().trim() === searchStr
-    );
-    if (existingAdmin) {
-      return res.status(400).json({ message: "Email is already registered. Please log in instead." });
-    }
-
-    // Save or update pending approval request
-    const requests = await readApprovalRequests();
-    const filteredRequests = requests.filter((r) => r.email.toLowerCase() !== searchStr);
-    filteredRequests.push({
-      email: String(email).trim(),
-      status: "pending",
-      createdAt: Date.now(),
-    });
-    await writeApprovalRequests(filteredRequests);
-
-    const systemAdminEmail = await sendRegistrationApprovalRequestEmail(String(email).trim());
-
-    // Notify the registering user to please wait for admin approval
-    await sendPleaseWaitEmail(String(email).trim());
-
-    res.json({
-      success: true,
-      message: `Registration request submitted. Pending approval from system admin (${systemAdminEmail}).`,
-      systemAdminEmail,
-    });
-  } catch (error: any) {
-    console.error("requestAdminRegistration error:", error);
-    res.status(500).json({ message: error.message || "Failed to submit registration request." });
-  }
-}
-
-// GET /approve-registration?email=...
-// Endpoint triggered when system admin clicks "Approve Admin Registration" button in email
-export async function approveRegistration(req: Request, res: Response): Promise<void | Response> {
-  try {
-    const { email } = req.query;
-
-    if (!email || !String(email).trim()) {
-      return res.status(400).send("<h3>Error: Email parameter is required.</h3>");
-    }
-
-    const searchStr = String(email).trim().toLowerCase();
-    const requests = await readApprovalRequests();
-    const request = requests.find((r) => r.email.toLowerCase() === searchStr);
-
-    if (!request) {
-      return res.status(404).send("<h3>Error: Registration request not found or expired.</h3>");
-    }
-
-    // Mark request as approved
-    request.status = "approved";
-    await writeApprovalRequests(requests);
-
-    // Generate OTP
-    const otp = generateOtp();
-
-    const otps = await readOtps();
-    const filteredOtps = otps.filter((o) => o.email.toLowerCase() !== searchStr);
-    filteredOtps.push({
-      email: String(email).trim(),
-      otp,
-      attempts: 0,
-      used: false,
-      createdAt: Date.now(),
-    });
-    await writeOtps(filteredOtps);
-
-    // Look up or create session for this email, updating it to Step 1
-    let registrationSid: string | undefined;
-    try {
-      const sessions = await readRegisterSessions();
-      const existingSessionIdx = sessions.findIndex((s) => s.email.toLowerCase() === searchStr);
-      if (existingSessionIdx !== -1) {
-        sessions[existingSessionIdx].step = 1;
-        sessions[existingSessionIdx].otpVerified = false;
-        delete sessions[existingSessionIdx].otpSuccessMsg;
-        registrationSid = sessions[existingSessionIdx].sid;
-      } else {
-        registrationSid = Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
-        sessions.push({
-          sid: registrationSid,
-          step: 1,
-          email: String(email).trim(),
-          otpVerified: false,
-          createdAt: Date.now(),
-        });
-      }
-      await writeRegisterSessions(sessions);
-    } catch {
-      // If session lookup fails, email is still sent without link
-    }
-
-    try {
-      await sendOtpEmail(String(email).trim(), otp, registrationSid);
-    } catch (emailErr: any) {
-      console.error("❌ [approveRegistration] OTP email delivery FAILED:");
-      console.error("   Error code:", emailErr.code);
-      console.error("   Error message:", emailErr.message);
-      console.error("   Full error:", emailErr);
-      console.warn("⚠️ OTP was saved to otps.json — user can still enter it manually if shown.");
-    }
-
-    // Render HTML confirmation page for system admin
-    res.send(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <title>Admin Registration Approved</title>
-          <style>
-            body { font-family: Arial, sans-serif; background: #F8FAFC; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
-            .card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); text-align: center; max-width: 480px; width: 100%; border: 1px solid #E2E8F0; }
-            .icon { font-size: 54px; margin-bottom: 12px; }
-            h2 { color: #15803D; margin: 0 0 10px; font-size: 24px; }
-            p { color: #475569; font-size: 14px; line-height: 1.5; margin: 0 0 20px; }
-            .badge { background: #DCFCE7; color: #15803D; padding: 8px 16px; border-radius: 20px; font-weight: bold; display: inline-block; font-size: 14px; border: 1px solid #86EFAC; }
-          </style>
-        </head>
-        <body>
-          <div class="card">
-            <div class="icon">✅</div>
-            <h2>Admin Registration Approved!</h2>
-            <p>You have successfully approved the registration request for <strong>${String(email).trim()}</strong>.</p>
-            <div class="badge">OTP Code Dispatched to ${String(email).trim()}</div>
-            <p style="margin-top: 24px; font-size: 12px; color: #94A3B8;">You can now close this window. The registering admin's page will automatically advance to Step 3 for OTP input.</p>
-          </div>
-        </body>
-      </html>
-    `);
-  } catch (error: any) {
-    console.error("approveRegistration error:", error);
-    res.status(500).send(`<h3>Server Error: ${error.message}</h3>`);
-  }
-}
-
-// GET /reject-registration?email=...
-// Endpoint triggered when system admin clicks "Reject" in the approval email
-export async function rejectRegistration(req: Request, res: Response): Promise<void | Response> {
-  try {
-    const { email } = req.query;
-
-    if (!email || !String(email).trim()) {
-      return res.status(400).send("<h3>Error: Email parameter is required.</h3>");
-    }
-
-    const searchStr = String(email).trim().toLowerCase();
-    const requests = await readApprovalRequests();
-    const request = requests.find((r) => r.email.toLowerCase() === searchStr);
-
-    if (!request) {
-      return res.status(404).send("<h3>Error: Registration request not found or already processed.</h3>");
-    }
-
-    if (request.status === "approved") {
-      return res.status(400).send("<h3>Error: This registration was already approved and cannot be rejected.</h3>");
-    }
-
-    // Mark as rejected
-    request.status = "rejected";
-    await writeApprovalRequests(requests);
-
-    // Delete the register session so the frontend poll detects rejection
-    const sessions = await readRegisterSessions();
-    const filtered = sessions.filter((s) => s.email.toLowerCase() !== searchStr);
-    await writeRegisterSessions(filtered);
-
-    // Send rejection notification email to the registering user
-    try {
-      await sendRejectionEmail(String(email).trim());
-    } catch (emailErr: any) {
-      console.warn("⚠️ Failed to send rejection email:", emailErr.message);
-    }
-
-    console.log(`\n❌ [REJECTION] Registration rejected for: ${String(email).trim()}\n`);
-
-    // Render HTML confirmation page for system admin
-    res.send(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <title>Registration Rejected</title>
-          <style>
-            body { font-family: Arial, sans-serif; background: #F8FAFC; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
-            .card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); text-align: center; max-width: 480px; width: 100%; border: 1px solid #E2E8F0; }
-            .icon { font-size: 54px; margin-bottom: 12px; }
-            h2 { color: #DC2626; margin: 0 0 10px; font-size: 24px; }
-            p { color: #475569; font-size: 14px; line-height: 1.5; margin: 0 0 20px; }
-            .badge { background: #FEE2E2; color: #DC2626; padding: 8px 16px; border-radius: 20px; font-weight: bold; display: inline-block; font-size: 14px; border: 1px solid #FCA5A5; }
-          </style>
-        </head>
-        <body>
-          <div class="card">
-            <div class="icon">❌</div>
-            <h2>Registration Rejected</h2>
-            <p>You have rejected the registration request for <strong>${String(email).trim()}</strong>.</p>
-            <div class="badge">Rejection Notification Sent</div>
-            <p style="margin-top: 24px; font-size: 12px; color: #94A3B8;">The user's registration page will automatically return to Step 1. You can close this window.</p>
-          </div>
-        </body>
-      </html>
-    `);
-  } catch (error: any) {
-    console.error("rejectRegistration error:", error);
-    res.status(500).send(`<h3>Server Error: ${error.message}</h3>`);
-  }
-}
-
-// GET /registration-status?email=...
-// Polling endpoint for frontend Step 2 to check if system admin clicked approve link
-export async function checkRegistrationStatus(req: Request, res: Response): Promise<void | Response> {
-  try {
-    const { email } = req.query;
-
-    if (!email) {
-      return res.status(400).json({ message: "Email is required." });
-    }
-
-    const searchStr = String(email).trim().toLowerCase();
-    const requests = await readApprovalRequests();
-    const request = requests.find((r) => r.email.toLowerCase() === searchStr);
-
-    if (!request) {
-      return res.json({ status: "pending" });
-    }
-
-    res.json({
-      success: true,
-      status: request.status, // "pending" | "approved" | "rejected"
-    });
-  } catch (error: any) {
-    res.status(500).json({ message: error.message });
-  }
-}
-
-// POST /send-register-otp
-// Generates and sends a 6-digit OTP code for new admin registration
-export async function sendRegisterOtp(req: Request, res: Response): Promise<void | Response> {
-  try {
-    const { email } = req.body;
-
-    if (!email || !String(email).trim()) {
-      return res.status(400).json({ message: "Email address is required." });
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(String(email).trim())) {
-      return res.status(400).json({ message: "Please enter a valid email address format." });
-    }
-
-    const searchStr = String(email).trim().toLowerCase();
-    const admins = await readAdmins();
-
-    // Check if email is already taken
-    const existingAdmin = admins.find(
-      (a) => a.email?.toLowerCase().trim() === searchStr
-    );
-    if (existingAdmin) {
-      return res.status(400).json({ message: "Email is already registered. Please log in instead." });
-    }
-
-    // Generate OTP
-    const otp = generateOtp();
-
-    const otps = await readOtps();
-    const filteredOtps = otps.filter(
-      (o) => o.email.toLowerCase() !== searchStr
-    );
-    filteredOtps.push({ email: String(email).trim(), otp, used: false, createdAt: Date.now() });
-    await writeOtps(filteredOtps);
-
-    try {
-      await sendOtpEmail(String(email).trim(), otp);
-    } catch (emailErr: any) {
-      console.warn("⚠️ SMTP email delivery failed, but OTP was saved. Use console OTP for testing.");
-      return res.json({
-        success: true,
-        message: "Verification code generated! (Check server terminal console for OTP code if SMTP is unconfigured).",
-      });
-    }
-
-    res.json({
-      success: true,
-      message: "Verification code sent to your email address. Please check your inbox.",
-    });
-  } catch (error: any) {
-    console.error("sendRegisterOtp error:", error);
-    res.status(500).json({ message: error.message || "Failed to send verification code." });
   }
 }
 
@@ -1416,7 +1058,7 @@ export async function createChiefRegistration(req: Request, res: Response): Prom
     const isResendEmail = Boolean(isResend || req.body.resend);
 
     if (!email || !String(email).trim()) {
-      return res.status(400).json({ message: "Gmail address is required." });
+      return res.status(400).json({ message: "Email address is required." });
     }
 
     const trimmedEmail = String(email).trim();
@@ -1427,24 +1069,32 @@ export async function createChiefRegistration(req: Request, res: Response): Prom
 
     const [username, domain] = parts;
     const lowerDomain = domain.toLowerCase();
-    if (lowerDomain !== "gmail.com" && lowerDomain !== "googlemail.com") {
-      return res.status(400).json({ message: "Only valid Gmail accounts (@gmail.com) are allowed." });
+
+    // Basic email format check
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmedEmail)) {
+      return res.status(400).json({ message: "Please enter a valid email address." });
     }
-    if (username.length < 6 || username.length > 30) {
-      return res.status(400).json({
-        message: `Gmail username must be between 6 and 30 characters long (currently ${username.length}).`,
-      });
-    }
-    if (!/^[a-zA-Z0-9.]+$/.test(username)) {
-      return res.status(400).json({
-        message: "Gmail username can only contain letters (a-z), numbers (0-9), and periods (.).",
-      });
-    }
-    if (username.startsWith(".") || username.endsWith(".")) {
-      return res.status(400).json({ message: "Gmail username cannot begin or end with a period (.)." });
-    }
-    if (username.includes("..")) {
-      return res.status(400).json({ message: "Gmail username cannot contain consecutive periods (..)." });
+
+    // Gmail-specific username rules only when the email address uses a Gmail domain
+    const isGmail = lowerDomain === "gmail.com" || lowerDomain === "googlemail.com";
+    if (isGmail) {
+      if (username.length < 6 || username.length > 30) {
+        return res.status(400).json({
+          message: `Gmail username must be between 6 and 30 characters long (currently ${username.length}).`,
+        });
+      }
+      if (!/^[a-zA-Z0-9.]+$/.test(username)) {
+        return res.status(400).json({
+          message: "Gmail username can only contain letters (a-z), numbers (0-9), and periods (.).",
+        });
+      }
+      if (username.startsWith(".") || username.endsWith(".")) {
+        return res.status(400).json({ message: "Gmail username cannot begin or end with a period (.)." });
+      }
+      if (username.includes("..")) {
+        return res.status(400).json({ message: "Gmail username cannot contain consecutive periods (..)." });
+      }
     }
 
     const searchStr = trimmedEmail.toLowerCase();

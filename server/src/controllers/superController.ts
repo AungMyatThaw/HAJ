@@ -1,11 +1,22 @@
 import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
 import { listCompanyPlans, companyExists, getCompanyPlanRow } from "../services/superService.js";
-import { updatePlan, ServiceError } from "../services/PlanService.js";
+import { updatePlan, ServiceError, getPackagePlans } from "../services/PlanService.js";
+
+// GET /api/super/package-plans
+export async function listPackagePlans(_req: Request, res: Response): Promise<void | Response> {
+  try {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.json(await getPackagePlans());
+  } catch (error) {
+    return handleError(res, error);
+  }
+}
 
 // GET /api/super/companies
 export async function getCompanyPlans(_req: Request, res: Response): Promise<void | Response> {
   try {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
     res.json(await listCompanyPlans());
   } catch (error) {
     return handleError(res, error);
