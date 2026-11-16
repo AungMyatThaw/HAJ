@@ -10,7 +10,7 @@ import { getPlanStatus, getBlockedMessage } from "../utils/planStatus.js";
 import { verifyPassword } from "../utils/passwordHash.js";
 import { writeTable } from "../utils/jsonDB.js";
 import { listCompanyPlans } from "../services/superService.js";
-
+import { getJobGroupNames } from "../services/jobGroupService.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -868,9 +868,7 @@ export async function resetPassword(req: Request, res: Response): Promise<void |
 // GET /job-groups
 export async function getJobGroups(_req: Request, res: Response): Promise<void | Response> {
   try {
-    const groups = await readJobGroups();
-    // Return all predefined master job group name strings
-    res.json(groups.map((g) => g.name));
+    res.json(await getJobGroupNames());
   } catch (error) {
     return handleError(res, error);
   }
