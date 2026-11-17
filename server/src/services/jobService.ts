@@ -19,7 +19,8 @@ import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import { validateSalary } from "../utils/salaryRules.js";
-
+import type { RowDataPacket } from "mysql2";
+import { pool } from "../utils/db.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const cvsDir = path.resolve(__dirname, "../../../data/uploads/cvs");
 
@@ -82,9 +83,12 @@ function isDescriptionKey(key?: string): boolean {
   return normalized === "description";
 }
 
-// Country list for the create/edit job dropdown (reads countries.json)
+// Country list for the create/edit job dropdown (reads the countries table)
 export async function getCountries(): Promise<CountryRow[]> {
-  return readTable<CountryRow>("countries");
+  const [rows] = await pool.query<(CountryRow & RowDataPacket)[]>(
+    "SELECT id, code, name FROM countries ORDER BY name"
+  );
+  return rows;
 }
 
 // Checks a country code against countries.json so a typo or made-up code can
@@ -423,7 +427,7 @@ export async function getJobs(
     readTable<CompanyRow>("companies"),
     readTable<LocationRow>("locations"),
     readTable<JobLocationRow>("joblocations"),
-    readTable<CountryRow>("countries"),
+    getCountries(),
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),
@@ -539,7 +543,7 @@ export async function getJobById(id: string | number, includeInactive = false): 
     readTable<CompanyRow>("companies"),
     readTable<LocationRow>("locations"),
     readTable<JobLocationRow>("joblocations"),
-    readTable<CountryRow>("countries"),
+    getCountries(),
     readTable<JobSalaryRow>("jobsalaries"),
     readTable<JobPropertyRow>("jobproperties"),
     readTable<JobEmploymentTypeRow>("jobemploymenttypes"),

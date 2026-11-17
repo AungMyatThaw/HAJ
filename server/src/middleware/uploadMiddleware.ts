@@ -4,6 +4,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import type { Request, Response, NextFunction } from "express";
 import { readTable } from "../utils/jsonDB.js";
+import { getCompanyImageCount } from "../services/companyService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -226,9 +227,7 @@ export async function enforceCompanyImageLimit(req: Request, res: Response, next
     const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const companyId = Number(rawId);
 
-    const companies = await readTable<{ id: number; images?: string[] }>("companies");
-    const company = companies.find((c) => Number(c.id) === companyId);
-    const current = company?.images?.length ?? 0;
+    const current = await getCompanyImageCount(companyId);
 
     if (current + files.length > MAX_COMPANY_IMAGES) {
       await Promise.all(files.map((f) => fs.unlink(f.path).catch(() => {})));

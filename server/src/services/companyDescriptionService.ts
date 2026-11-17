@@ -1,8 +1,4 @@
-import { readTable, writeTable } from "../utils/jsonDB.js";
-import type { CompanyRow } from "../types/job.js";
-
-// The company row may carry a description that the shared CompanyRow type doesn't list
-type CompanyWithDescription = CompanyRow & { description?: string };
+import { updateCompanyCore } from "./companyService.js";
 
 export const MAX_DESCRIPTION_LENGTH = 10000;
 
@@ -11,13 +7,5 @@ export async function setCompanyDescription(
   id: string | number,
   description: string
 ): Promise<boolean> {
-  const companyId = typeof id === "string" ? parseInt(id, 10) : id;
-  const companies = await readTable<CompanyWithDescription>("companies");
-
-  const company = companies.find((c) => Number(c.id) === companyId);
-  if (!company) return false;
-
-  company.description = description;
-  await writeTable("companies", companies);
-  return true;
+  return updateCompanyCore(id, { description });
 }

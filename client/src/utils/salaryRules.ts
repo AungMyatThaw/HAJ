@@ -1,4 +1,3 @@
-// Base minimum wage per currency. Every salary type is derived from this one
 // number. Keys must match the Currency dropdown values ("MMK", "YEN").
 // Currencies not listed here are simply not checked.
 const BASE_WAGE: Record<

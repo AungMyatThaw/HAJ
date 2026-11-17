@@ -1,3 +1,7 @@
+
+//Import from SQL
+import type { RowDataPacket } from "mysql2";
+import { pool } from "../utils/db.js";
 // Keep BASE_WAGE and getMinimumSalary identical to the client copy.
 const BASE_WAGE: Record<
   string,

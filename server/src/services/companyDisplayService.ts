@@ -1,25 +1,16 @@
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
-import { readTable, writeTable } from "../utils/jsonDB.js";
+import { readTable } from "../utils/jsonDB.js";
 import { ServiceError } from "./PlanService.js";
+import {
+  getCompanyRecord,
+  listCompanies,
+  updateCompanyCore,
+  type CompanyRecord,
+} from "./companyService.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
-const COMPANY_TABLE = "companies";
-const LOCATION_TABLE = "locations";
-
-// Only the fields we need. Any other field on the row is kept as it is when we save.
-interface CompanyFull {
-  id: number;
-  name: string;
-  logo?: string;
-  companyPhone?: string;
-  description?: string;
-  images?: string[];
-  displayLocationIds?: number[];
-  displayImages?: string[];
-}
 
 interface LocationLite {
   id: number;
@@ -66,7 +57,7 @@ export interface PublicCompanyListItem {
 
 // The logo lives in uploads/companies/<id>/logo/. The newest image in that folder wins;
 // if there is none, the path stored on the company row is used.
-async function findLogo(company: CompanyFull): Promise<string | null> {
+async function findLogo(company: CompanyRecord): Promise<string | null> {
   try {
     const dir = path.resolve(__dirname, "../../../data/uploads/companies", String(company.id), "logo");
     const names = await fs.readdir(dir);
@@ -88,27 +79,29 @@ async function findLogo(company: CompanyFull): Promise<string | null> {
 }
 
 // Keeps only addresses and images that still exist and belong to this company.
-// So if a photo or address is deleted later, it disappears from the public page by itself.
-function cleanSettings(company: CompanyFull, locations: LocationLite[]): DisplaySettings {
+function cleanSettings(company: CompanyRecord, locations: LocationLite[]): DisplaySettings {
   const ownIds = locations
     .filter((l) => Number(l.companyId) === Number(company.id))
     .map((l) => Number(l.id));
-  const wantedIds = new Set((company.displayLocationIds ?? []).map(Number));
-  const wantedImages = new Set(company.displayImages ?? []);
+  const wantedIds = new Set(company.displayLocationIds.map(Number));
+  const wantedImages = new Set(company.displayImages);
 
   return {
     locationIds: ownIds.filter((id) => wantedIds.has(id)),
-    images: (company.images ?? []).filter((img) => wantedImages.has(img)),
+    images: company.images.filter((img) => wantedImages.has(img)),
   };
+}
+
+async function companyLocations(companyId: number): Promise<LocationLite[]> {
+  return readTable<LocationLite>("locations");
 }
 
 // For the chief admin page: what is selected right now
 export async function getDisplaySettings(companyId: number): Promise<DisplaySettings | null> {
-  const [companies, locations] = await Promise.all([
-    readTable<CompanyFull>(COMPANY_TABLE),
-    readTable<LocationLite>(LOCATION_TABLE),
+  const [company, locations] = await Promise.all([
+    getCompanyRecord(companyId),
+    companyLocations(companyId),
   ]);
-  const company = companies.find((c) => Number(c.id) === companyId);
   if (!company) return null;
   return cleanSettings(company, locations);
 }
@@ -123,11 +116,10 @@ export async function saveDisplaySettings(
     throw new ServiceError(400, "locationIds and images must both be lists.");
   }
 
-  const [companies, locations] = await Promise.all([
-    readTable<CompanyFull>(COMPANY_TABLE),
-    readTable<LocationLite>(LOCATION_TABLE),
+  const [company, locations] = await Promise.all([
+    getCompanyRecord(companyId),
+    companyLocations(companyId),
   ]);
-  const company = companies.find((c) => Number(c.id) === companyId);
   if (!company) throw new ServiceError(404, "Company not found.");
 
   // Only this company's own addresses and images may be selected
@@ -139,22 +131,26 @@ export async function saveDisplaySettings(
     throw new ServiceError(400, "One of the selected addresses does not belong to this company.");
   }
 
-  const ownImages = new Set(company.images ?? []);
+  const ownImages = new Set(company.images);
   const wantedImages = Array.from(new Set(images));
   if (wantedImages.some((img) => typeof img !== "string" || !ownImages.has(img))) {
     throw new ServiceError(400, "One of the selected images does not belong to this company.");
   }
 
-  company.displayLocationIds = wantedIds;
-  company.displayImages = wantedImages as string[];
-  await writeTable(COMPANY_TABLE, companies);
+  await updateCompanyCore(companyId, {
+    displayLocationIds: wantedIds,
+    displayImages: wantedImages as string[],
+  });
 
-  return cleanSettings(company, locations);
+  return cleanSettings(
+    { ...company, displayLocationIds: wantedIds, displayImages: wantedImages as string[] },
+    locations
+  );
 }
 
 // Public list: every company with its logo and name
 export async function listPublicCompanies(): Promise<PublicCompanyListItem[]> {
-  const companies = await readTable<CompanyFull>(COMPANY_TABLE);
+  const companies = await listCompanies();
   const items = await Promise.all(
     companies.map(async (c) => ({
       id: Number(c.id),
@@ -167,11 +163,10 @@ export async function listPublicCompanies(): Promise<PublicCompanyListItem[]> {
 
 // Public profile: only what the chief admin selected
 export async function getPublicCompany(companyId: number): Promise<PublicCompany | null> {
-  const [companies, locations] = await Promise.all([
-    readTable<CompanyFull>(COMPANY_TABLE),
-    readTable<LocationLite>(LOCATION_TABLE),
+  const [company, locations] = await Promise.all([
+    getCompanyRecord(companyId),
+    companyLocations(companyId),
   ]);
-  const company = companies.find((c) => Number(c.id) === companyId);
   if (!company) return null;
 
   const settings = cleanSettings(company, locations);
@@ -182,7 +177,7 @@ export async function getPublicCompany(companyId: number): Promise<PublicCompany
     name: company.name,
     logo: await findLogo(company),
     companyPhone: company.companyPhone ?? null,
-    description: company.description ?? "",
+    description: company.description,
     locations: locations
       .filter((l) => shown.has(Number(l.id)))
       .map((l) => ({

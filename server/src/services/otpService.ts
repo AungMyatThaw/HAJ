@@ -1,0 +1,102 @@
+// SQL-backed OTP storage. createdAt is exposed as Unix milliseconds so the
+// existing auth controller / client response shapes stay unchanged.
+
+import type { ResultSetHeader, RowDataPacket } from "mysql2";
+import { pool } from "../utils/db.js";
+import { toEpochMs, toSqlDatetime } from "../utils/sqlValues.js";
+
+export interface OtpEntry {
+  id: number;
+  email: string;
+  otp: string;
+  attempts: number;
+  used: boolean;
+  createdAt: number;
+}
+
+interface OtpDbRow extends RowDataPacket {
+  id: number;
+  otp: string;
+  email: string;
+  attempts: number;
+  used: boolean | number;
+  createdAt: string | Date;
+}
+
+function mapOtp(row: OtpDbRow): OtpEntry {
+  return {
+    id: Number(row.id),
+    email: row.email,
+    otp: row.otp,
+    attempts: Number(row.attempts ?? 0),
+    used: Boolean(row.used),
+    createdAt: toEpochMs(row.createdAt),
+  };
+}
+
+export async function listOtps(): Promise<OtpEntry[]> {
+  const [rows] = await pool.query<OtpDbRow[]>("SELECT * FROM otps ORDER BY id");
+  return rows.map(mapOtp);
+}
+
+export async function findActiveOtp(email: string): Promise<OtpEntry | null> {
+  const [rows] = await pool.query<OtpDbRow[]>(
+    "SELECT * FROM otps WHERE email = ? AND used = FALSE ORDER BY id DESC LIMIT 1",
+    [email]
+  );
+  return rows.length > 0 ? mapOtp(rows[0]) : null;
+}
+
+export async function hasUsedOtp(email: string): Promise<boolean> {
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT 1 FROM otps WHERE email = ? AND used = TRUE LIMIT 1",
+    [email]
+  );
+  return rows.length > 0;
+}
+
+export interface NewOtp {
+  otp: string;
+  attempts?: number;
+  used?: boolean;
+  createdAt?: number;
+}
+
+/** Remove any previous codes for this email and insert one fresh code. */
+export async function replaceOtpsForEmail(email: string, data: NewOtp): Promise<OtpEntry> {
+  await pool.query("DELETE FROM otps WHERE email = ?", [email]);
+
+  const createdAt = toSqlDatetime(data.createdAt ?? Date.now());
+  const [result] = await pool.query<ResultSetHeader>(
+    `INSERT INTO otps (otp, email, attempts, used, createdAt)
+     VALUES (?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP))`,
+    [
+      String(data.otp),
+      email,
+      Number(data.attempts ?? 0),
+      data.used ? 1 : 0,
+      createdAt,
+    ]
+  );
+
+  return {
+    id: result.insertId,
+    email,
+    otp: String(data.otp),
+    attempts: Number(data.attempts ?? 0),
+    used: Boolean(data.used),
+    createdAt: createdAt ? Date.parse(`${createdAt.replace(" ", "T")}Z`) : Date.now(),
+  };
+}
+
+/** Persist attempts / used for an existing OTP row. */
+export async function saveOtp(entry: OtpEntry): Promise<void> {
+  await pool.query(
+    "UPDATE otps SET attempts = ?, used = ? WHERE id = ?",
+    [entry.attempts, entry.used ? 1 : 0, entry.id]
+  );
+}
+
+export async function deleteOtpsByEmail(email: string): Promise<void> {
+  await pool.query("DELETE FROM otps WHERE email = ?", [email]);
+}

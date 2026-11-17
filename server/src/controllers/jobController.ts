@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
 import { getJobs, getJobById, getAdminJobOverview, updateJob, createJob, updateJobStatus, deleteJob, getCountries } from "../services/jobService.js";
+import { getJobSectionTitles } from "../services/jobSectionTitleService.js";
 
 
 export async function toggleJobStatusController(req: Request, res: Response) {
@@ -105,6 +106,15 @@ export async function getCountriesController (_req: Request, res: Response) {
     res.json(countries);
   }
   catch (error){
+    handleError(res, error);
+  }
+}
+
+// Section headings for the job property editor (Experience Level, etc.)
+export async function getJobSectionTitlesController(_req: Request, res: Response) {
+  try {
+    res.json(await getJobSectionTitles());
+  } catch (error) {
     handleError(res, error);
   }
 }
