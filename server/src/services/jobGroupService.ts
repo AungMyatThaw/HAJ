@@ -12,11 +12,6 @@ export async function getAllJobGroups(): Promise<JobGroup[]> {
   const [rows] = await pool.query<(JobGroup & RowDataPacket)[]>(
     "SELECT id, name FROM jobGroups ORDER BY id"
   );
-
-  // TEMPORARY: remove these two lines once the dropdown works
-  const [db] = await pool.query<RowDataPacket[]>("SELECT DATABASE() AS name");
-
-
   return rows;
 }
 

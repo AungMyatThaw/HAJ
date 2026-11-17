@@ -11,16 +11,32 @@ import { verifyPassword } from "../utils/passwordHash.js";
 import { writeTable } from "../utils/jsonDB.js";
 import { listCompanyPlans } from "../services/superService.js";
 import { getJobGroupNames } from "../services/jobGroupService.js";
+import {
+  deleteOtpsByEmail,
+  findActiveOtp,
+  hasUsedOtp,
+  replaceOtpsForEmail,
+  saveOtp,
+} from "../services/otpService.js";
+import {
+  findRegisterSessionByEmail,
+  findRegisterSessionBySid,
+  findVerifiedRegisterSession,
+  listActiveRegisterSessions,
+  markEmailVerified,
+  removeRegisterSession,
+  removeRegisterSessionsByEmail,
+  startChiefRegisterSession,
+  upsertRegisterSession,
+} from "../services/registerSessionService.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Resolve absolute paths to models data folder
+// (companies, locations, admins, superAdmins are still JSON files; they move to SQL in later steps)
 const companiesPath = path.resolve(__dirname, "../models/data/companies.json");
 const locationsPath = path.resolve(__dirname, "../models/data/locations.json");
 const adminsPath = path.resolve(__dirname, "../models/data/admins.json");
-const otpsPath = path.resolve(__dirname, "../models/data/otps.json");
-const registerSessionsPath = path.resolve(__dirname, "../models/data/registerSessions.json");
-const jobGroupsPath = path.resolve(__dirname, "../models/data/jobgroups.json");
 const superAdminsPath = path.resolve(__dirname, "../models/data/superAdmins.json");
 
 export interface CompanyData {
@@ -41,14 +57,6 @@ export interface AdminData {
   role?: "chief" | "admin" | string;
   assignedJobGroups?: string[];
   packageLevel?: number;
-}
-
-interface OtpEntry {
-  email: string;
-  otp: string;
-  attempts?: number;
-  used: boolean;
-  createdAt: number; // Unix ms timestamp — OTPs expire after 48 hours
 }
 
 // ─── Super Admin Profile (superAdmins.json) ──────────────────────────────────
@@ -75,31 +83,7 @@ export async function writeSuperAdmins(admins: SuperAdminUser[]): Promise<void> 
 }
 
 // ─── Registration Session (for cross-browser URL sharing) ───────────────────
-interface RegisterSessionEntry {
-  sid: string;          // Unique session ID (used in URL ?sid=xxx)
-  step: 1 | 2;
-  email: string;
-  packageLevel?: number; // 30, 60, 90
-  otpVerified: boolean;
-  otpSuccessMsg?: string | null;
-  createdAt: number;    // Unix ms — sessions expire after 48h
-}
-
-async function readRegisterSessions(): Promise<RegisterSessionEntry[]> {
-  try {
-    const data = await fs.readFile(registerSessionsPath, "utf-8");
-    const sessions: RegisterSessionEntry[] = JSON.parse(data);
-    // Remove expired sessions (older than 48 hours)
-    const ttl = 48 * 60 * 60 * 1000;
-    return sessions.filter((s) => Date.now() - s.createdAt < ttl);
-  } catch {
-    return [];
-  }
-}
-
-async function writeRegisterSessions(sessions: RegisterSessionEntry[]): Promise<void> {
-  await fs.writeFile(registerSessionsPath, JSON.stringify(sessions, null, 2), "utf-8");
-}
+// Storage lives in services/registerSessionService.ts (registerSessions table).
 
 // POST /register-session  — create or update a session
 export async function saveRegisterSession(req: Request, res: Response): Promise<void | Response> {
@@ -109,51 +93,16 @@ export async function saveRegisterSession(req: Request, res: Response): Promise<
       return res.status(400).json({ message: "email and step are required." });
     }
 
-    const sessions = await readRegisterSessions();
+    // Updates the session if sid exists (never downgrading step / otpVerified),
+    // otherwise creates a fresh one.
+    const sessionId = await upsertRegisterSession({
+      sid: sid ? String(sid) : undefined,
+      step: Number(step),
+      email: String(email),
+      packageLevel: packageLevel ? Number(packageLevel) : undefined,
+      otpVerified: !!otpVerified,
+    });
 
-    // If sid provided, update; otherwise create new
-    let sessionId = sid as string | undefined;
-    if (sessionId) {
-      const idx = sessions.findIndex((s) => s.sid === sessionId);
-      if (idx !== -1) {
-        const existing = sessions[idx];
-
-        // ─── Never downgrade: always keep the most advanced state ───────────
-        // Step can only go forward (never backward)
-        const resolvedStep = (step as number) >= existing.step ? step : existing.step;
-        // otpVerified can only go true→true, never revert to false
-        const resolvedOtpVerified = !!otpVerified || existing.otpVerified;
-        const resolvedPackage = packageLevel ? Number(packageLevel) : existing.packageLevel;
-
-        const updated: RegisterSessionEntry = {
-          ...existing,
-          step: resolvedStep,
-          email: String(email).trim(),
-          packageLevel: resolvedPackage,
-          otpVerified: resolvedOtpVerified,
-        };
-        delete updated.otpSuccessMsg;
-        sessions[idx] = updated;
-      } else {
-        // sid not found — create fresh
-        sessionId = undefined;
-      }
-    }
-
-    if (!sessionId) {
-      // Generate a simple unique ID
-      sessionId = Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
-      sessions.push({
-        sid: sessionId,
-        step,
-        email: String(email).trim(),
-        packageLevel: packageLevel ? Number(packageLevel) : undefined,
-        otpVerified: !!otpVerified,
-        createdAt: Date.now(),
-      });
-    }
-
-    await writeRegisterSessions(sessions);
     res.json({ success: true, sid: sessionId });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
@@ -164,10 +113,9 @@ export async function saveRegisterSession(req: Request, res: Response): Promise<
 // GET /register-session/:sid  — load a session
 export async function getRegisterSession(req: Request, res: Response): Promise<void | Response> {
   try {
-    const { sid } = req.params;
+    const sid = String(req.params.sid);
 
-    const sessions = await readRegisterSessions();
-    const session = sessions.find((s) => s.sid === sid);
+    const session = await findRegisterSessionBySid(sid);
     if (!session) {
       return res.status(404).json({ message: "Session not found or expired. Please start from Step 1." });
     }
@@ -178,8 +126,12 @@ export async function getRegisterSession(req: Request, res: Response): Promise<v
     const safeStep = (!session.otpVerified && session.step > 3) ? 3 : session.step;
 
     res.json({
-      ...session,
+      sid: session.sid,
       step: safeStep,
+      email: session.email,
+      packageLevel: session.packageLevel,
+      otpVerified: session.otpVerified,
+      createdAt: session.createdAt,
     });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
@@ -189,10 +141,7 @@ export async function getRegisterSession(req: Request, res: Response): Promise<v
 // DELETE /register-session/:sid  — delete a session (on completion or reset)
 export async function deleteRegisterSession(req: Request, res: Response): Promise<void | Response> {
   try {
-    const { sid } = req.params;
-    const sessions = await readRegisterSessions();
-    const filtered = sessions.filter((s) => s.sid !== sid);
-    await writeRegisterSessions(filtered);
+    await removeRegisterSession(String(req.params.sid));
     res.json({ success: true });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
@@ -234,45 +183,6 @@ export interface JobGroupData {
   name: string;
   companyId?: number | null;
   adminId?: number | null;
-}
-
-// Helper: Read Job Groups
-async function readJobGroups(): Promise<JobGroupData[]> {
-  try {
-    const data = await fs.readFile(jobGroupsPath, "utf-8");
-    const parsed = JSON.parse(data);
-    if (Array.isArray(parsed) && parsed.length > 0 && typeof parsed[0] === "string") {
-      return parsed.map((name: string, idx: number) => ({
-        id: idx + 1,
-        name,
-        companyId: 1,
-        adminId: null,
-      }));
-    }
-    return parsed;
-  } catch (error) {
-    return [];
-  }
-}
-
-// Helper: Write Job Groups
-async function writeJobGroups(groups: JobGroupData[]): Promise<void> {
-  await fs.writeFile(jobGroupsPath, JSON.stringify(groups, null, 2), "utf-8");
-}
-
-// Helper: Read OTPs
-async function readOtps(): Promise<OtpEntry[]> {
-  try {
-    const data = await fs.readFile(otpsPath, "utf-8");
-    return JSON.parse(data);
-  } catch (error) {
-    return [];
-  }
-}
-
-// Helper: Write OTPs
-async function writeOtps(otps: OtpEntry[]): Promise<void> {
-  await fs.writeFile(otpsPath, JSON.stringify(otps, null, 2), "utf-8");
 }
 
 // Helper: Generate 6-digit numeric OTP
@@ -417,8 +327,7 @@ export async function createCompany(req: Request, res: Response): Promise<void |
         try {
           const adminEmail = (admins[adminIdx].email || "").trim().toLowerCase();
           if (adminEmail) {
-            const sessions = await readRegisterSessions();
-            const session = sessions.find((s) => s.email.toLowerCase() === adminEmail);
+            const session = await findRegisterSessionByEmail(adminEmail);
             const days = admins[adminIdx].packageLevel
               ? Number(admins[adminIdx].packageLevel)
               : (session?.packageLevel ? Number(session.packageLevel) : 30);
@@ -570,16 +479,10 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
     }
 
     // Verify that OTP verification has been completed for this email
-    const otps = await readOtps();
-    const verifiedOtp = otps.find(
-      (o) => o.email.toLowerCase() === cleanEmail && o.used === true
-    );
-    const sessions = await readRegisterSessions();
-    const verifiedSession = sessions.find(
-      (s) => s.email.toLowerCase() === cleanEmail && s.otpVerified === true
-    );
+    const otpUsed = await hasUsedOtp(cleanEmail);
+    const verifiedSession = await findVerifiedRegisterSession(cleanEmail);
 
-    if (!verifiedOtp && !verifiedSession) {
+    if (!otpUsed && !verifiedSession) {
       return res.status(403).json({
         message: "Unauthorized registration: Email address has not completed OTP verification. Please restart from Step 1."
       });
@@ -604,11 +507,8 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
     await writeAdmins(admins);
 
     // Consume and clean up the registration session & OTP so the link cannot be reused
-    const cleanSessions = sessions.filter((s) => s.email.toLowerCase() !== cleanEmail);
-    await writeRegisterSessions(cleanSessions);
-
-    const cleanOtps = otps.filter((o) => o.email.toLowerCase() !== cleanEmail);
-    await writeOtps(cleanOtps);
+    await removeRegisterSessionsByEmail(cleanEmail);
+    await deleteOtpsByEmail(cleanEmail);
 
     // Return safe data (exclude passwordHash)
     const { passwordHash, ...safeAdmin } = newAdmin;
@@ -702,12 +602,7 @@ export async function forgotPassword(req: Request, res: Response): Promise<void 
     const otp = generateOtp();
 
     // Remove any existing OTPs for this email, then add the new one
-    const otps = await readOtps();
-    const filteredOtps = otps.filter(
-      (o) => o.email.toLowerCase() !== searchStr
-    );
-    filteredOtps.push({ email: admin.email, otp, used: false, createdAt: Date.now() });
-    await writeOtps(filteredOtps);
+    await replaceOtpsForEmail(admin.email, { otp });
 
     // Send OTP email (with console fallback in dev mode if SMTP fails)
     try {
@@ -743,26 +638,17 @@ export async function verifyOtp(req: Request, res: Response): Promise<void | Res
     const searchStr = String(email).trim().toLowerCase();
     const otpStr = String(otp).trim();
 
-    const otps = await readOtps();
-    const entry = otps.find(
-      (o) => o.email.toLowerCase() === searchStr && !o.used
-    );
+    const entry = await findActiveOtp(searchStr);
 
     if (!entry) {
       return res.status(400).json({ message: "No active verification code found for this email. Please request a new one." });
     }
 
     // Track failed attempts (Max 3)
-    entry.attempts = entry.attempts ?? 0;
-
     if (entry.attempts >= 3) {
       // Invalidate OTP and session
-      const filteredOtps = otps.filter((o) => o.email.toLowerCase() !== searchStr);
-      await writeOtps(filteredOtps);
-
-      const sessions = await readRegisterSessions();
-      const filteredSessions = sessions.filter((s) => s.email.toLowerCase() !== searchStr);
-      await writeRegisterSessions(filteredSessions);
+      await deleteOtpsByEmail(searchStr);
+      await removeRegisterSessionsByEmail(searchStr);
 
       return res.status(403).json({
         message: "Too many incorrect OTP attempts (maximum 3 reached). For security reasons, this registration link has been invalidated. Please restart from Step 1.",
@@ -772,22 +658,19 @@ export async function verifyOtp(req: Request, res: Response): Promise<void | Res
 
     if (entry.otp !== otpStr) {
       entry.attempts += 1;
-      await writeOtps(otps);
 
       if (entry.attempts >= 3) {
         // Destroy session and OTP
-        const filteredOtps = otps.filter((o) => o.email.toLowerCase() !== searchStr);
-        await writeOtps(filteredOtps);
-
-        const sessions = await readRegisterSessions();
-        const filteredSessions = sessions.filter((s) => s.email.toLowerCase() !== searchStr);
-        await writeRegisterSessions(filteredSessions);
+        await deleteOtpsByEmail(searchStr);
+        await removeRegisterSessionsByEmail(searchStr);
 
         return res.status(403).json({
           message: "Too many incorrect OTP attempts (maximum 3 reached). For security reasons, this registration link has been invalidated. Please restart from Step 1.",
           sessionInvalidated: true,
         });
       }
+
+      await saveOtp(entry);
 
       const remaining = 3 - entry.attempts;
       return res.status(400).json({
@@ -800,18 +683,11 @@ export async function verifyOtp(req: Request, res: Response): Promise<void | Res
 
     // Mark OTP as used
     entry.used = true;
-    await writeOtps(otps);
+    await saveOtp(entry);
 
     // Update server registration session to step 2 & otpVerified = true
     try {
-      const sessions = await readRegisterSessions();
-      const session = sessions.find((s) => s.email.toLowerCase() === searchStr);
-      if (session) {
-        session.step = 2;
-        session.otpVerified = true;
-        delete session.otpSuccessMsg;
-        await writeRegisterSessions(sessions);
-      }
+      await markEmailVerified(searchStr);
     } catch (err) {
       console.warn("Session update error on verifyOtp:", err);
     }
@@ -1025,7 +901,7 @@ export async function systemAdminLogin(req: Request, res: Response): Promise<voi
     const match = superAdmins.find(
       (p) =>
         (p.userName?.toLowerCase().trim() === cleanUser ||
-         p.email?.toLowerCase().trim() === cleanUser) &&
+          p.email?.toLowerCase().trim() === cleanUser) &&
         (verifyPassword(String(password), p.passwordHash) || p.passwordHash === String(password))
     );
 
@@ -1111,49 +987,22 @@ export async function createChiefRegistration(req: Request, res: Response): Prom
     // Generate OTP
     const otp = generateOtp();
 
-    const otps = await readOtps();
-    const filteredOtps = otps.filter(
-      (o) => o.email.toLowerCase() !== searchStr
-    );
-    filteredOtps.push({ email: String(email).trim(), otp, attempts: 0, used: false, createdAt: Date.now() });
-    await writeOtps(filteredOtps);
+    // Replace any previous codes for this email with the new one
+    await replaceOtpsForEmail(trimmedEmail, { otp, attempts: 0 });
 
     // Create / Update Register Session with step 1 (Chief Admin's initial step for OTP input)
-    const sessions = await readRegisterSessions();
-    const existingSessionIdx = sessions.findIndex((s) => s.email.toLowerCase() === searchStr);
-    let registrationSid: string;
-
-    if (existingSessionIdx !== -1) {
-      sessions[existingSessionIdx].step = 1;
-      sessions[existingSessionIdx].packageLevel = level;
-      sessions[existingSessionIdx].otpVerified = false;
-      delete sessions[existingSessionIdx].otpSuccessMsg;
-      registrationSid = sessions[existingSessionIdx].sid;
-    } else {
-      registrationSid = Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
-      sessions.push({
-        sid: registrationSid,
-        step: 1,
-        email: String(email).trim(),
-        packageLevel: level,
-        otpVerified: false,
-        createdAt: Date.now(),
-      });
-    }
-    await writeRegisterSessions(sessions);
+    const registrationSid = await startChiefRegisterSession(trimmedEmail, level);
 
     // Send direct OTP email to chief admin
     try {
-      await sendOtpEmail(String(email).trim(), otp, registrationSid, level, isResendEmail);
+      await sendOtpEmail(trimmedEmail, otp, registrationSid, level, isResendEmail);
     } catch (emailErr: any) {
       console.warn("⚠️ SMTP email delivery failed:", emailErr.message);
 
       // Roll back the newly created session and OTP if email delivery failed or bounced
       try {
-        const curSessions = await readRegisterSessions();
-        await writeRegisterSessions(curSessions.filter((s) => s.sid !== registrationSid));
-        const curOtps = await readOtps();
-        await writeOtps(curOtps.filter((o) => o.email.toLowerCase() !== searchStr));
+        await removeRegisterSession(registrationSid);
+        await deleteOtpsByEmail(searchStr);
       } catch (cleanupErr: any) {
         console.error("Failed to clean up session/OTP after email failure:", cleanupErr);
       }
@@ -1165,9 +1014,9 @@ export async function createChiefRegistration(req: Request, res: Response): Prom
 
     res.json({
       success: true,
-      message: `Registration invitation and OTP sent to ${String(email).trim()} for ${level}-day package.`,
+      message: `Registration invitation and OTP sent to ${trimmedEmail} for ${level}-day package.`,
       sid: registrationSid,
-      email: String(email).trim(),
+      email: trimmedEmail,
       packageLevel: level,
     });
   } catch (error: any) {
@@ -1181,7 +1030,7 @@ export async function getChiefAdminClientsController(_req: Request, res: Respons
   try {
     const [companyPlans, sessions] = await Promise.all([
       listCompanyPlans(),
-      readRegisterSessions(),
+      listActiveRegisterSessions(),
     ]);
 
     // Active & registered company plans from planList.json
