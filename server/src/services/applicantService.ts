@@ -1,10 +1,15 @@
+// SQL-backed applications table.
+// The public API still exposes "jobId" as a string for backwards compatibility,
+// but the database stores it as the jobPostId foreign key.
+
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import type { Request } from "express";
-import type { JobPostRow, JobPropertyRow } from "../types/job.js";
-import { readTable, writeTable } from "../utils/jsonDB.js";
+import type { ResultSetHeader, RowDataPacket } from "mysql2";
+import { pool } from "../utils/db.js";
 import { toUploadsUrl } from "../middleware/uploadMiddleware.js";
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -20,53 +25,96 @@ export interface ApplicationData {
   appliedAt: string;
 }
 
+interface ApplicationDbRow extends RowDataPacket {
+  id: number;
+  jobPostId: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  gender: string | null;
+  age: number | null;
+  cvPath: string | null;
+  appliedAt: string;
+}
+
+interface JobInfoDbRow extends RowDataPacket {
+  id: number;
+  endDate: string | null;
+  isActive: number;
+  title: string | null;
+}
+
+function toIso(value: unknown): string {
+  if (!value) return new Date().toISOString();
+  if (value instanceof Date) return value.toISOString();
+  const text = String(value);
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(text)) {
+    return `${text.replace(" ", "T")}Z`;
+  }
+  const parsed = new Date(text);
+  return Number.isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString();
+}
+
+function toMysqlDateTime(value: unknown): string {
+  return toIso(value).slice(0, 19).replace("T", " ");
+}
+
+function mapApplication(row: ApplicationDbRow): ApplicationData {
+  return {
+    id: Number(row.id),
+    jobId: String(row.jobPostId),
+    name: row.name,
+    email: row.email,
+    phone: row.phone ?? "",
+    gender: row.gender ?? "",
+    age: row.age === null || row.age === undefined ? "" : String(row.age),
+    cvPath: row.cvPath ?? "",
+    appliedAt: toIso(row.appliedAt),
+  };
+}
+
 function isDateExpired(dateStr: string | undefined | null): boolean {
   if (!dateStr) return false;
   const end = new Date(dateStr);
-  if (isNaN(end.getTime())) return false;
+  if (Number.isNaN(end.getTime())) return false;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   end.setHours(0, 0, 0, 0);
   return end < today;
 }
 
-export async function getApplicantsByJobId(jobId: string): Promise<{ jobTitle: string; isActive: boolean; applicants: ApplicationData[] }> {
-  const [jobposts, jobproperties] = await Promise.all([
-    readTable<JobPostRow>("jobposts"),
-    readTable<JobPropertyRow>("jobproperties"),
-  ]);
-
-  let jobStatuses: { jobPostId: number; isActive: boolean }[] = [];
-  try {
-    jobStatuses = await readTable<{ jobPostId: number; isActive: boolean }>("jobStatus");
-  } catch {
-    jobStatuses = [];
+export async function getApplicantsByJobId(
+  jobId: string
+): Promise<{ jobTitle: string; isActive: boolean; applicants: ApplicationData[] }> {
+  const numericJobId = Number(jobId);
+  if (!Number.isInteger(numericJobId)) {
+    return { jobTitle: `Job Post #${jobId}`, isActive: false, applicants: [] };
   }
 
-  const jp = jobposts.find((j) => String(j.id) === String(jobId));
-  const titleRow = jobproperties.find(
-    (p) => String(p.jobPostId) === String(jobId) && p.jobPropertyKey.toLowerCase() === "title"
+  const [jobRows] = await pool.query<JobInfoDbRow[]>(
+    `SELECT jp.id, jp.endDate, COALESCE(js.isActive, 1) AS isActive,
+            (SELECT body FROM jobProperties
+             WHERE jobPostId = jp.id AND LOWER(jobPropertyKey) = 'title'
+             LIMIT 1) AS title
+     FROM jobPosts jp
+     LEFT JOIN jobStatus js ON js.jobPostId = jp.id
+     WHERE jp.id = ? LIMIT 1`,
+    [numericJobId]
   );
-  const jobTitle = titleRow?.body || (jp ? `Job Post #${jp.id}` : `Job Post #${jobId}`);
 
-  const statusEntry = jp ? jobStatuses.find((s) => s.jobPostId === jp.id) : null;
-  const manualActive = statusEntry ? statusEntry.isActive : true;
-  const isExpired = jp ? isDateExpired(jp.endDate) : false;
-  const isActive = !!jp && manualActive && !isExpired;
+  const jp = jobRows[0];
+  const jobTitle = jp?.title || (jp ? `Job Post #${jp.id}` : `Job Post #${jobId}`);
+  const isActive = !!jp && Boolean(jp.isActive) && !isDateExpired(jp.endDate);
 
-  let applications: ApplicationData[] = [];
-  try {
-    applications = await readTable<ApplicationData>("applications");
-  } catch (err) {
-    applications = [];
-  }
-
-  const filtered = applications.filter((app) => String(app.jobId) === String(jobId));
+  const [applicationRows] = await pool.query<ApplicationDbRow[]>(
+    "SELECT id, jobPostId, name, email, phone, gender, age, cvPath, appliedAt FROM applications WHERE jobPostId = ? ORDER BY id",
+    [numericJobId]
+  );
 
   return {
     jobTitle,
     isActive,
-    applicants: filtered,
+    applicants: applicationRows.map(mapApplication),
   };
 }
 
@@ -74,7 +122,7 @@ function getCvPathFromFile(file?: Express.Multer.File): string {
   return file ? toUploadsUrl(file) : "";
 }
 
-export async function createApplicant(req: Request) {
+export async function createApplicant(req: Request): Promise<ApplicationData> {
   const body = req.body || {};
   const { jobId, name, email, phone, gender, age } = body;
 
@@ -91,18 +139,42 @@ export async function createApplicant(req: Request) {
     throw new Error("CV upload is required.");
   }
 
-  let applications: ApplicationData[] = [];
-  try {
-    applications = await readTable<ApplicationData>("applications");
-  } catch (err) {
-    applications = [];
+  const numericJobId = Number(jobId);
+  if (!Number.isInteger(numericJobId) || numericJobId <= 0) {
+    throw new Error("A valid job id is required.");
   }
 
-  const newId = applications.length > 0 ? Math.max(...applications.map((a) => a.id)) + 1 : 1;
+  const [jobRows] = await pool.query<RowDataPacket[]>(
+    "SELECT id FROM jobPosts WHERE id = ? LIMIT 1",
+    [numericJobId]
+  );
+  if (jobRows.length === 0) {
+    throw new Error("Job not found.");
+  }
 
-  const newApplication: ApplicationData = {
-    id: newId,
-    jobId: String(jobId || ""),
+  const numericAge = Number(age);
+  const validAge = Number.isInteger(numericAge) && numericAge >= 0 && numericAge <= 255
+    ? numericAge
+    : null;
+  const [result] = await pool.query<ResultSetHeader>(
+    `INSERT INTO applications
+       (jobPostId, name, email, phone, gender, age, cvPath, appliedAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      numericJobId,
+      String(name).trim(),
+      String(email).trim(),
+      String(phone).trim(),
+      String(gender),
+      validAge,
+      getCvPathFromFile(req.file),
+      toMysqlDateTime(new Date().toISOString()),
+    ]
+  );
+
+  return {
+    id: result.insertId,
+    jobId: String(numericJobId),
     name: String(name).trim(),
     email: String(email).trim(),
     phone: String(phone).trim(),
@@ -111,44 +183,34 @@ export async function createApplicant(req: Request) {
     cvPath: getCvPathFromFile(req.file),
     appliedAt: new Date().toISOString(),
   };
-
-  applications.push(newApplication);
-  await writeTable("applications", applications);
-
-  return newApplication;
 }
 
 export async function deleteApplicants(ids: (number | string)[]): Promise<{ deletedCount: number }> {
-  const idSet = new Set(ids.map((id) => Number(id)));
-  let applications: ApplicationData[] = [];
-  try {
-    applications = await readTable<ApplicationData>("applications");
-  } catch (err) {
-    applications = [];
-  }
+  const numericIds = ids.map((id) => Number(id)).filter((id) => Number.isInteger(id));
+  if (numericIds.length === 0) return { deletedCount: 0 };
 
-  const initialCount = applications.length;
+  const placeholders = numericIds.map(() => "?").join(", ");
+  const [rows] = await pool.query<ApplicationDbRow[]>(
+    `SELECT id, cvPath FROM applications WHERE id IN (${placeholders})`,
+    numericIds
+  );
+
   const uploadsBase = path.resolve(__dirname, "../../../data");
-  const toDelete = applications.filter((app) => idSet.has(Number(app.id)));
-
-  for (const app of toDelete) {
+  for (const app of rows) {
     if (app.cvPath) {
       try {
-        const relPath = app.cvPath.replace(/^\//, "");
-        const absPath = path.resolve(uploadsBase, relPath);
-        if (fs.existsSync(absPath)) {
-          fs.unlinkSync(absPath);
-        }
-      } catch (e) {
-        console.warn("Failed to remove CV file:", e);
+        const relative = app.cvPath.replace(/^\//, "");
+        const absolute = path.resolve(uploadsBase, relative);
+        if (fs.existsSync(absolute)) fs.unlinkSync(absolute);
+      } catch (error) {
+        console.warn("Failed to remove CV file:", error);
       }
     }
   }
 
-  const remaining = applications.filter((app) => !idSet.has(Number(app.id)));
-  await writeTable("applications", remaining);
-
-  return { deletedCount: initialCount - remaining.length };
+  const [result] = await pool.query<ResultSetHeader>(
+    `DELETE FROM applications WHERE id IN (${placeholders})`,
+    numericIds
+  );
+  return { deletedCount: result.affectedRows };
 }
-
-

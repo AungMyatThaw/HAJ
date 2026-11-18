@@ -30,14 +30,12 @@ CREATE TABLE jobSectionTitles (
 -- ============================================================
 
 CREATE TABLE companies (
-  id                INT AUTO_INCREMENT PRIMARY KEY,
-  name              VARCHAR(200) NOT NULL,
-  prefix            VARCHAR(20)  NULL,
-  logo              VARCHAR(500) NULL,         -- path or external URL
-  companyPhone      VARCHAR(30)  NULL,
-  description       MEDIUMTEXT   NULL,         -- formatted company profile text
-  displayLocationIds JSON        NULL,         -- branch ids chosen for the public page
-  displayImages     JSON         NULL          -- gallery URLs chosen for the public page
+  id           INT AUTO_INCREMENT PRIMARY KEY,
+  name         VARCHAR(200) NOT NULL,
+  prefix       VARCHAR(20)  NULL,
+  logo         VARCHAR(500) NULL,         -- path or external URL
+  companyPhone VARCHAR(30)  NULL,
+  description  TEXT         NULL
 ) ENGINE=InnoDB;
 
 -- companyId is NULLable: a chief admin registers first and creates the
@@ -70,7 +68,6 @@ CREATE TABLE companyImages (
   FOREIGN KEY (companyId) REFERENCES companies(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- one plan row per company (drawn 1:1 in the ER)
 CREATE TABLE planList (
   id         INT AUTO_INCREMENT PRIMARY KEY,
   companyId  INT     NOT NULL UNIQUE,
@@ -97,6 +94,16 @@ CREATE TABLE locations (
   updatedAt      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (companyId) REFERENCES companies(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+
+-- CREATE TABLE jobLocations (
+--   id         INT AUTO_INCREMENT PRIMARY KEY,
+--   jobPostId  INT NOT NULL,
+--   locationId INT NOT NULL,
+--   UNIQUE (jobPostId, locationId),
+--   FOREIGN KEY (jobPostId)  REFERENCES jobPosts(id)  ON DELETE CASCADE,
+--   FOREIGN KEY (locationId) REFERENCES locations(id) ON DELETE CASCADE
+-- ) ENGINE=InnoDB;
 
 -- ============================================================
 -- 3. Skills (owned by a company)
@@ -199,17 +206,6 @@ CREATE TABLE applications (
   age       TINYINT UNSIGNED NULL,
   FOREIGN KEY (jobPostId) REFERENCES jobPosts(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
-
--- OPTIONAL: only needed if a job links to branch rows. jobPosts.location
--- already stores a copied text address, so you can drop this table.
--- CREATE TABLE jobLocations (
---   id         INT AUTO_INCREMENT PRIMARY KEY,
---   jobPostId  INT NOT NULL,
---   locationId INT NOT NULL,
---   UNIQUE (jobPostId, locationId),
---   FOREIGN KEY (jobPostId)  REFERENCES jobPosts(id)  ON DELETE CASCADE,
---   FOREIGN KEY (locationId) REFERENCES locations(id) ON DELETE CASCADE
--- ) ENGINE=InnoDB;
 
 -- ============================================================
 -- 5. Standalone tables (auth / system)

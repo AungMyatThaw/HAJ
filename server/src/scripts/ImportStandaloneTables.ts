@@ -11,12 +11,6 @@ import { readTable } from "../utils/jsonDB.js";
 import { pool } from "../utils/db.js";
 import type { CompanyRow } from "../types/job.js";
 
-interface CompanyJson extends CompanyRow {
-  description?: string;
-  displayLocationIds?: unknown[];
-  displayImages?: string[];
-}
-
 interface OtpJson {
   email: string;
   otp: string;
@@ -84,7 +78,7 @@ async function importJobSectionTitles(): Promise<number> {
 }
 
 async function importCompanies(): Promise<{ companies: number; images: number }> {
-  const companies = await readTable<CompanyJson>("companies");
+  const companies = await readTable<CompanyRow & { description?: string }>("companies");
 
   const companyRows = companies.map((company) => [
     Number(company.id),
@@ -92,28 +86,18 @@ async function importCompanies(): Promise<{ companies: number; images: number }>
     toNullableString(company.prefix),
     toNullableString(company.logo),
     toNullableString(company.companyPhone),
-    toNullableString(company.description),
-    Array.isArray(company.displayLocationIds)
-      ? JSON.stringify(company.displayLocationIds.map(Number))
-      : null,
-    Array.isArray(company.displayImages)
-      ? JSON.stringify(company.displayImages.map(String))
-      : null,
+    toNullableString((company as { description?: string }).description),
   ]);
 
   if (companyRows.length > 0) {
     await pool.query(
-      `INSERT INTO companies
-         (id, name, prefix, logo, companyPhone, description, displayLocationIds, displayImages)
-       VALUES ?
+      `INSERT INTO companies (id, name, prefix, logo, companyPhone, description) VALUES ?
        ON DUPLICATE KEY UPDATE
          name = VALUES(name),
          prefix = VALUES(prefix),
          logo = VALUES(logo),
          companyPhone = VALUES(companyPhone),
-         description = VALUES(description),
-         displayLocationIds = VALUES(displayLocationIds),
-         displayImages = VALUES(displayImages)`,
+         description = VALUES(description)`,
       [companyRows]
     );
   }

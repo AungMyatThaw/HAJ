@@ -131,12 +131,12 @@ export async function checkGmailDeliveryBounce(targetEmail: string, waitMs = 380
  * @param otp      - 6-digit OTP code
  * @param sid      - optional register session ID to embed as a link back to Step 3
  */
-export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, packageLevel?: number | string, isResend?: boolean): Promise<void> {
+export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, packageLvl?: number | string, isResend?: boolean): Promise<void> {
   // Always log OTP to server console for easy debugging/development testing
   console.log(`\n========================================`);
   console.log(`🔑 [OTP CODE] Target Email: ${toEmail}`);
   console.log(`🔑 [OTP CODE] Code: ${otp}`);
-  if (packageLevel) console.log(`📦 [PACKAGE LEVEL]: ${packageLevel} Days`);
+  if (packageLvl) console.log(`📦 [PACKAGE LEVEL]: ${packageLvl} Days`);
   if (sid) console.log(`🔗 [REGISTRATION LINK] ?sid=${sid}`);
   if (isResend) console.log(`🔄 [REQUEST NEW OTP] (Resend request - registration button omitted)`);
   console.log(`========================================\n`);
@@ -146,7 +146,7 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, p
     ? `${clientBaseUrl}/register?sid=${encodeURIComponent(sid)}`
     : null;
 
-  const packageText = packageLevel ? `${packageLevel} Days Package` : "Chief Admin Package";
+  const packageText = packageLvl ? `${packageLvl} Days Package` : "Chief Admin Package";
 
   const mailOptions = {
     from: `"JKT Recruit" <${process.env.EMAIL_FROM}>`,

@@ -2,8 +2,9 @@ import fs from "fs/promises";
 import multer from "multer";
 import path from "path";
 import { fileURLToPath } from "url";
+import type { RowDataPacket } from "mysql2";
 import type { Request, Response, NextFunction } from "express";
-import { readTable } from "../utils/jsonDB.js";
+import { pool } from "../utils/db.js";
 import { getCompanyImageCount } from "../services/companyService.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -101,8 +102,11 @@ function createCvDestination() {
         return;
       }
 
-      const jobPosts = await readTable<{ id: number; companyId: number }>("jobposts");
-      const job = jobPosts.find((j) => Number(j.id) === jobId);
+      const [jobRows] = await pool.query<(RowDataPacket & { id: number; companyId: number })[]>(
+        "SELECT id, companyId FROM jobPosts WHERE id = ? LIMIT 1",
+        [jobId]
+      );
+      const job = jobRows[0];
       if (!job) {
         cb(new Error("Job not found."), cvsDir);
         return;

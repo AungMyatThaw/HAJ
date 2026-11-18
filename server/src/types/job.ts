@@ -1,15 +1,16 @@
 import type { PlanRow } from "../types/Super.js";
 export interface JobPostRow {
   id: number;
-  images: string[];
   companyId: number;
+  jobGroupId?: number;
+  jobGroup?: string;          // joined group name, API compatibility
   location?: string | null;
   countryCode?: string | null;
-  jobGroup?: string;
   startDate?: string;
   endDate?: string;
   createdAt: string;
   updatedAt?: string;
+  images?: string[];          // legacy shape; images now live in jobImages
 }
 
 export interface CountryRow {

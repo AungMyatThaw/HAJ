@@ -1,17 +1,17 @@
 // Server-side types for the Super Admin dashboard.
 // (The client needs a copy of CompanyPlanRow / PlanStatus - keep them in sync.)
 
-// One row per company in planList.json.
-// Only these fields are stored. Status and remaining days are DERIVED
-// (see utils/planStatus.ts), so they can never go out of sync.
+// One row per company in SQL planList. SQL stores packageLvl as INT (days);
+// the service maps it to the API label ("Plan 1", ...). Status and remaining
+// days are DERIVED (see utils/planStatus.ts), so they can never go out of sync.
 export interface PlanRow {
   id: number;
   companyId: number;
-  startDate: string; // ISO string
-  endDate: string; // ISO string
+  startDate: string; // YYYY-MM-DD (DATE column)
+  endDate: string; // YYYY-MM-DD (DATE column)
   packageLvl: string;
   isActive: boolean; // manual switch (super admin suspends a company)
-  notifiedMilestone?: 20 | 10 | 0 | null; // Tracks last sent expiration milestone (20, 10, or 0 days left)
+  notifiedMilestone?: 20 | 10 | 0 | null; // not stored in SQL; used only by the notifier
 }
 
 export type PlanStatus = "Active" | "Inactive" | "Expired" | "No plan" | "Pending";

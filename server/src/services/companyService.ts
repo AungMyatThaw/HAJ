@@ -1,11 +1,15 @@
 // SQL-backed company service.
-// Companies + companyImages live in MySQL; locations and jobposts are still
-// JSON-backed for now and will move in a later pass.
+// Companies, companyImages, locations and job posts live in MySQL.
+// Public display selections (displayLocationIds/displayImages) are kept in
+// companies.json until a dedicated SQL schema is defined for them (no JSON column types).
 
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
-import { readTable, writeTable } from "../utils/jsonDB.js";
 import { pool } from "../utils/db.js";
-import { parseJsonArray } from "../utils/sqlValues.js";
+import {
+  createLocation,
+  deleteLocationById,
+  listLocationsByCompanyId,
+} from "./locationService.js";
 import type { CompanyRow, LocationRow } from "../types/job.js";
 import fs from "fs/promises";
 import path from "path";
@@ -20,8 +24,6 @@ interface CompanyDbRow extends RowDataPacket {
   logo: string | null;
   companyPhone: string | null;
   description: string | null;
-  displayLocationIds: unknown;
-  displayImages: unknown;
 }
 
 interface CompanyImageDbRow extends RowDataPacket {
@@ -31,16 +33,13 @@ interface CompanyImageDbRow extends RowDataPacket {
 
 export interface CompanyRecord extends CompanyRow {
   description: string;
-  displayLocationIds: number[];
-  displayImages: string[];
 }
 
 export interface CompanyDetail extends CompanyRecord {
   locations: LocationRow[];
 }
 
-const COMPANY_COLUMNS =
-  "id, name, prefix, logo, companyPhone, description, displayLocationIds, displayImages";
+const COMPANY_COLUMNS = "id, name, prefix, logo, companyPhone, description";
 
 function mapCompany(row: CompanyDbRow, images: string[]): CompanyRecord {
   return {
@@ -50,8 +49,6 @@ function mapCompany(row: CompanyDbRow, images: string[]): CompanyRecord {
     logo: row.logo ?? undefined,
     companyPhone: row.companyPhone ?? undefined,
     description: row.description ?? "",
-    displayLocationIds: parseJsonArray<number>(row.displayLocationIds).map(Number),
-    displayImages: parseJsonArray<string>(row.displayImages).map(String),
     images,
   };
 }
@@ -139,13 +136,14 @@ export interface CreateCompanyInput {
   prefix: string;
   companyPhone: string;
   logo?: string | null;
+  description?: string | null;
 }
 
 export async function createCompanyRecord(input: CreateCompanyInput): Promise<CompanyRecord> {
   const [result] = await pool.query<ResultSetHeader>(
-    `INSERT INTO companies (name, prefix, companyPhone, logo)
-     VALUES (?, ?, ?, ?)`,
-    [input.name, input.prefix, input.companyPhone, input.logo ?? null]
+    `INSERT INTO companies (name, prefix, companyPhone, logo, description)
+     VALUES (?, ?, ?, ?, ?)`,
+    [input.name, input.prefix, input.companyPhone, input.logo ?? null, input.description ?? null]
   );
 
   const created = await getCompanyRecord(result.insertId);
@@ -159,8 +157,6 @@ export interface UpdateCompanyCoreInput {
   companyPhone?: string | null;
   logo?: string | null;
   description?: string | null;
-  displayLocationIds?: number[] | null;
-  displayImages?: string[] | null;
 }
 
 /** Update only the supplied company columns. Used by company and job endpoints. */
@@ -184,12 +180,6 @@ export async function updateCompanyCore(
   if (data.companyPhone !== undefined) add("companyPhone", data.companyPhone);
   if (data.logo !== undefined) add("logo", data.logo);
   if (data.description !== undefined) add("description", data.description);
-  if (data.displayLocationIds !== undefined) {
-    add("displayLocationIds", data.displayLocationIds === null ? null : JSON.stringify(data.displayLocationIds));
-  }
-  if (data.displayImages !== undefined) {
-    add("displayImages", data.displayImages === null ? null : JSON.stringify(data.displayImages));
-  }
 
   if (sets.length === 0) return await companyRecordExists(companyId);
 
@@ -205,13 +195,10 @@ export async function getCompanyById(id: string | number): Promise<CompanyDetail
   const company = await getCompanyRecord(id);
   if (!company) return null;
 
-  const locations = await readTable<LocationRow>("locations");
-  const companyLocations = locations
-    .filter((l) => Number(l.companyId) === company.id)
-    .map((l) => ({
-      ...l,
-      displayAddress: l.displayAddress || l.address || "",
-    }));
+  const companyLocations = (await listLocationsByCompanyId(company.id)).map((l) => ({
+    ...l,
+    displayAddress: l.displayAddress || l.address || "",
+  }));
 
   const folderLogo = await findLogoFromFolder(company.id);
   return {
@@ -238,39 +225,26 @@ export async function addCompanyLocation(
   const id = Number(companyId);
   if (!(await companyRecordExists(id))) return null;
 
-  const locations = await readTable<LocationRow>("locations");
-  const nextId =
-    locations.length > 0
-      ? Math.max(...locations.map((location) => Number(location.id))) + 1
-      : 1;
-
-  const now = new Date().toISOString();
-  const newLocation: LocationRow = {
-    id: nextId,
+  return createLocation({
     companyId: id,
     title: data.title,
     displayAddress: data.displayAddress,
     address: data.address,
-    postalCodes: data.postalCodes ?? "",
-    country: data.country ?? "",
-    latitude: data.latitude ?? 0,
-    longitude: data.longitude ?? 0,
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  locations.push(newLocation);
-  await writeTable("locations", locations);
-  return newLocation;
+    postalCodes: data.postalCodes,
+    country: data.country,
+    latitude: data.latitude,
+    longitude: data.longitude,
+  });
 }
 
 // Jobs store a plain copied displayAddress string (not a relational link to
 // a location id), so "in use" is a string comparison against this company's jobs.
 async function isLocationUsedByJob(companyId: number, displayAddress: string): Promise<boolean> {
-  const jobs = await readTable<{ companyId: number; location?: string | null }>("jobposts");
-  return jobs.some(
-    (job) => Number(job.companyId) === companyId && job.location === displayAddress
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT 1 FROM jobPosts WHERE companyId = ? AND location = ? LIMIT 1",
+    [companyId, displayAddress]
   );
+  return rows.length > 0;
 }
 
 export async function deleteCompanyLocation(
@@ -281,14 +255,11 @@ export async function deleteCompanyLocation(
   const locId = Number(locationId);
   if (!(await companyRecordExists(id))) return false;
 
-  const locations = await readTable<LocationRow>("locations");
-  const target = locations.find(
-    (l) => Number(l.id) === locId && Number(l.companyId) === id
-  );
+  const locations = await listLocationsByCompanyId(id);
+  const target = locations.find((l) => Number(l.id) === locId);
   if (!target) return false;
 
-  const companyLocationCount = locations.filter((l) => Number(l.companyId) === id).length;
-  if (companyLocationCount <= 1) {
+  if (locations.length <= 1) {
     throw new Error("Cannot delete the last remaining location for this company");
   }
 
@@ -296,18 +267,17 @@ export async function deleteCompanyLocation(
     throw new Error("This location is used by an active job post and can't be deleted");
   }
 
-  const remaining = locations.filter(
-    (l) => !(Number(l.id) === locId && Number(l.companyId) === id)
-  );
-  await writeTable("locations", remaining);
-  return true;
+  return deleteLocationById(id, locId);
 }
 
 async function isImageUsedByJob(companyId: number, imagePath: string): Promise<boolean> {
-  const jobs = await readTable<{ companyId: number; images?: string[] }>("jobposts");
-  return jobs.some(
-    (job) => Number(job.companyId) === companyId && (job.images ?? []).includes(imagePath)
+  const [rows] = await pool.query<RowDataPacket[]>(
+    `SELECT 1 FROM jobImages ji
+     JOIN jobPosts jp ON jp.id = ji.jobPostId
+     WHERE jp.companyId = ? AND ji.url = ? LIMIT 1`,
+    [companyId, imagePath]
   );
+  return rows.length > 0;
 }
 
 export async function getCompanyImageCount(id: string | number): Promise<number> {

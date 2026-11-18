@@ -1,12 +1,12 @@
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
-import { readTable } from "../utils/jsonDB.js";
+import { readTable, writeTable } from "../utils/jsonDB.js";
+import { listLocations } from "./locationService.js";
 import { ServiceError } from "./PlanService.js";
 import {
   getCompanyRecord,
   listCompanies,
-  updateCompanyCore,
   type CompanyRecord,
 } from "./companyService.js";
 
@@ -22,6 +22,15 @@ interface LocationLite {
   country?: string;
   latitude?: number;
   longitude?: number;
+}
+
+// Public display selections are not stored as MySQL JSON columns.
+// Until a dedicated SQL schema exists for them, we keep them in companies.json.
+interface CompanyDisplayJsonRow {
+  id: number;
+  displayLocationIds?: number[];
+  displayImages?: string[];
+  [key: string]: unknown;
 }
 
 export interface DisplaySettings {
@@ -55,6 +64,43 @@ export interface PublicCompanyListItem {
   logo: string | null;
 }
 
+async function readCompanyDisplayRow(companyId: number): Promise<CompanyDisplayJsonRow | null> {
+  const rows = await readTable<CompanyDisplayJsonRow>("companies");
+  return rows.find((row) => Number(row.id) === companyId) ?? null;
+}
+
+async function writeCompanyDisplayRow(
+  companyId: number,
+  settings: DisplaySettings
+): Promise<void> {
+  const rows = await readTable<CompanyDisplayJsonRow>("companies");
+  const index = rows.findIndex((row) => Number(row.id) === companyId);
+  if (index === -1) {
+    // Core company data lives in SQL; keep only display selections here if row is absent.
+    rows.push({
+      id: companyId,
+      displayLocationIds: settings.locationIds,
+      displayImages: settings.images,
+    });
+  } else {
+    rows[index] = {
+      ...rows[index],
+      displayLocationIds: settings.locationIds,
+      displayImages: settings.images,
+    };
+  }
+  await writeTable("companies", rows);
+}
+
+function rawSettings(row: CompanyDisplayJsonRow | null): DisplaySettings {
+  return {
+    locationIds: Array.isArray(row?.displayLocationIds)
+      ? row!.displayLocationIds!.map(Number)
+      : [],
+    images: Array.isArray(row?.displayImages) ? row!.displayImages!.map(String) : [],
+  };
+}
+
 // The logo lives in uploads/companies/<id>/logo/. The newest image in that folder wins;
 // if there is none, the path stored on the company row is used.
 async function findLogo(company: CompanyRecord): Promise<string | null> {
@@ -79,12 +125,16 @@ async function findLogo(company: CompanyRecord): Promise<string | null> {
 }
 
 // Keeps only addresses and images that still exist and belong to this company.
-function cleanSettings(company: CompanyRecord, locations: LocationLite[]): DisplaySettings {
+function cleanSettings(
+  company: CompanyRecord,
+  locations: LocationLite[],
+  raw: DisplaySettings
+): DisplaySettings {
   const ownIds = locations
     .filter((l) => Number(l.companyId) === Number(company.id))
     .map((l) => Number(l.id));
-  const wantedIds = new Set(company.displayLocationIds.map(Number));
-  const wantedImages = new Set(company.displayImages);
+  const wantedIds = new Set(raw.locationIds.map(Number));
+  const wantedImages = new Set(raw.images);
 
   return {
     locationIds: ownIds.filter((id) => wantedIds.has(id)),
@@ -92,18 +142,15 @@ function cleanSettings(company: CompanyRecord, locations: LocationLite[]): Displ
   };
 }
 
-async function companyLocations(companyId: number): Promise<LocationLite[]> {
-  return readTable<LocationLite>("locations");
-}
-
 // For the chief admin page: what is selected right now
 export async function getDisplaySettings(companyId: number): Promise<DisplaySettings | null> {
-  const [company, locations] = await Promise.all([
+  const [company, locations, displayRow] = await Promise.all([
     getCompanyRecord(companyId),
-    companyLocations(companyId),
+    listLocations() as Promise<LocationLite[]>,
+    readCompanyDisplayRow(companyId),
   ]);
   if (!company) return null;
-  return cleanSettings(company, locations);
+  return cleanSettings(company, locations, rawSettings(displayRow));
 }
 
 // For the chief admin page: save the selection
@@ -118,7 +165,7 @@ export async function saveDisplaySettings(
 
   const [company, locations] = await Promise.all([
     getCompanyRecord(companyId),
-    companyLocations(companyId),
+    listLocations() as Promise<LocationLite[]>,
   ]);
   if (!company) throw new ServiceError(404, "Company not found.");
 
@@ -137,15 +184,12 @@ export async function saveDisplaySettings(
     throw new ServiceError(400, "One of the selected images does not belong to this company.");
   }
 
-  await updateCompanyCore(companyId, {
-    displayLocationIds: wantedIds,
-    displayImages: wantedImages as string[],
-  });
-
-  return cleanSettings(
-    { ...company, displayLocationIds: wantedIds, displayImages: wantedImages as string[] },
-    locations
-  );
+  const saved: DisplaySettings = {
+    locationIds: wantedIds,
+    images: wantedImages as string[],
+  };
+  await writeCompanyDisplayRow(companyId, saved);
+  return cleanSettings(company, locations, saved);
 }
 
 // Public list: every company with its logo and name
@@ -163,13 +207,14 @@ export async function listPublicCompanies(): Promise<PublicCompanyListItem[]> {
 
 // Public profile: only what the chief admin selected
 export async function getPublicCompany(companyId: number): Promise<PublicCompany | null> {
-  const [company, locations] = await Promise.all([
+  const [company, locations, displayRow] = await Promise.all([
     getCompanyRecord(companyId),
-    companyLocations(companyId),
+    listLocations() as Promise<LocationLite[]>,
+    readCompanyDisplayRow(companyId),
   ]);
   if (!company) return null;
 
-  const settings = cleanSettings(company, locations);
+  const settings = cleanSettings(company, locations, rawSettings(displayRow));
   const shown = new Set(settings.locationIds);
 
   return {

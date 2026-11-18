@@ -1,6 +1,7 @@
--- Run once after applying the original schema.sql / importing the JSON data.
--- Adds the columns the existing company description + public display features need,
--- plus lookup indexes for OTP / registration-session email queries.
+-- Align standalone tables with the intended schema (no MySQL JSON column types).
+-- - Ensures companies.description exists as TEXT (not JSON).
+-- - Drops JSON display-selection columns from an earlier draft if present.
+-- - Ensures lookup indexes for OTP / registration-session email queries exist.
 -- Safe to run more than once.
 
 USE jobPortal;
@@ -17,25 +18,25 @@ BEGIN
       AND TABLE_NAME = 'companies'
       AND COLUMN_NAME = 'description'
   ) THEN
-    ALTER TABLE companies ADD COLUMN description MEDIUMTEXT NULL AFTER companyPhone;
+    ALTER TABLE companies ADD COLUMN description TEXT NULL AFTER companyPhone;
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM information_schema.COLUMNS
-    WHERE TABLE_SCHEMA = DATABASE()
-      AND TABLE_NAME = 'companies'
-      AND COLUMN_NAME = 'displayLocationIds'
-  ) THEN
-    ALTER TABLE companies ADD COLUMN displayLocationIds JSON NULL AFTER description;
-  END IF;
-
-  IF NOT EXISTS (
+  IF EXISTS (
     SELECT 1 FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE()
       AND TABLE_NAME = 'companies'
       AND COLUMN_NAME = 'displayImages'
   ) THEN
-    ALTER TABLE companies ADD COLUMN displayImages JSON NULL AFTER displayLocationIds;
+    ALTER TABLE companies DROP COLUMN displayImages;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'companies'
+      AND COLUMN_NAME = 'displayLocationIds'
+  ) THEN
+    ALTER TABLE companies DROP COLUMN displayLocationIds;
   END IF;
 
   IF NOT EXISTS (
