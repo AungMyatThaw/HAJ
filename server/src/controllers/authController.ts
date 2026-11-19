@@ -193,6 +193,9 @@ export async function createCompany(req: Request, res: Response): Promise<void |
         try {
           const adminEmail = (admin.email || "").trim().toLowerCase();
           if (adminEmail) {
+            // The invitation session is intentionally kept until now (see
+            // registerAdmin), so the package selected at invitation time is
+            // available when the company's plan is first created.
             const session = await findRegisterSessionByEmail(adminEmail);
             const days = session?.packageLevel ? Number(session.packageLevel) : 30;
             const packageLvl = await mapDaysToPackageLvl(days);
@@ -209,6 +212,10 @@ export async function createCompany(req: Request, res: Response): Promise<void |
             console.log(
               `✅ [planList] Activated company plan for companyId=${newId} (${adminEmail}): ${packageLvl}, ${days} days`
             );
+
+            // The session has served its purpose; consume it so the invitation
+            // link cannot be reused now that the company/plan exist.
+            await removeRegisterSessionsByEmail(adminEmail);
           }
         } catch (planErr) {
           console.error("Failed to update planList:", planErr);
@@ -330,10 +337,10 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       assignedJobGroups: [],
     });
 
-    await Promise.all([
-      removeRegisterSessionsByEmail(cleanEmail),
-      deleteOtpsByEmail(cleanEmail),
-    ]);
+    // Keep the registration session alive: it still holds the selected package
+    // level (packageLvl) and is consumed only after the company is created,
+    // where the planList row is generated. Discard only the one-time OTP here.
+    await deleteOtpsByEmail(cleanEmail);
 
     const { passwordHash, ...safeAdmin } = newAdmin;
     res.status(201).json({

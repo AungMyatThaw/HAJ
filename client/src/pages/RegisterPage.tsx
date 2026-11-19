@@ -359,13 +359,8 @@ export default function RegisterPage() {
       };
 
       await registerAdmin(payload, null);
-      if (sessionId) {
-        try {
-          await deleteRegisterSessionApi(sessionId);
-        } catch {
-          // ignore
-        }
-      }
+      // Keep the invitation session on the server: createCompany still needs
+      // its packageLvl to generate the company's planList row.
       clearRegisterProgressLocal();
       setSuccess(true);
       setShowSuccessModal(true);
