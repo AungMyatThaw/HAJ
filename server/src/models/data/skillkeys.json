@@ -1,0 +1,137 @@
+[
+  {
+    "id": 1,
+    "skillCategoryId": 1,
+    "name": "JavaScript"
+  },
+  {
+    "id": 3,
+    "skillCategoryId": 1,
+    "name": "Python"
+  },
+  {
+    "id": 4,
+    "skillCategoryId": 2,
+    "name": "React"
+  },
+  {
+    "id": 5,
+    "skillCategoryId": 2,
+    "name": "Node.js"
+  },
+  {
+    "id": 6,
+    "skillCategoryId": 2,
+    "name": "express"
+  },
+  {
+    "id": 7,
+    "skillCategoryId": 3,
+    "name": "Git"
+  },
+  {
+    "id": 8,
+    "skillCategoryId": 3,
+    "name": "Docker"
+  },
+  {
+    "id": 9,
+    "skillCategoryId": 3,
+    "name": "AWS"
+  },
+  {
+    "id": 10,
+    "skillCategoryId": 1,
+    "name": "Java"
+  },
+  {
+    "id": 11,
+    "skillCategoryId": 1,
+    "name": "Database"
+  },
+  {
+    "id": 12,
+    "skillCategoryId": 1,
+    "name": "Git"
+  },
+  {
+    "id": 13,
+    "skillCategoryId": 4,
+    "name": "digital"
+  },
+  {
+    "id": 14,
+    "skillCategoryId": 1,
+    "name": "php"
+  },
+  {
+    "id": 15,
+    "skillCategoryId": 2,
+    "name": "java"
+  },
+  {
+    "id": 16,
+    "skillCategoryId": 1,
+    "name": "django"
+  },
+  {
+    "id": 17,
+    "skillCategoryId": 2,
+    "name": "ruby"
+  },
+  {
+    "id": 18,
+    "skillCategoryId": 2,
+    "name": "aaa"
+  },
+  {
+    "id": 19,
+    "skillCategoryId": 2,
+    "name": "Adaptive"
+  },
+  {
+    "id": 20,
+    "skillCategoryId": 2,
+    "name": "Active"
+  },
+  {
+    "id": 21,
+    "skillCategoryId": 2,
+    "name": "Fishing"
+  },
+  {
+    "id": 22,
+    "skillCategoryId": 2,
+    "name": "Hyper active"
+  },
+  {
+    "id": 23,
+    "skillCategoryId": 2,
+    "name": "laravel"
+  },
+  {
+    "id": 24,
+    "skillCategoryId": 2,
+    "name": "Joking"
+  },
+  {
+    "id": 25,
+    "skillCategoryId": 2,
+    "name": "Driving"
+  },
+  {
+    "id": 26,
+    "skillCategoryId": 2,
+    "name": "Nursing"
+  },
+  {
+    "id": 27,
+    "skillCategoryId": 2,
+    "name": "Swimming"
+  },
+  {
+    "id": 28,
+    "skillCategoryId": 2,
+    "name": "Wood cutting"
+  }
+]

@@ -31,3 +31,10 @@ export async function listSuperAdmins(): Promise<SuperAdminUser[]> {
     role: row.role ?? undefined,
   }));
 }
+
+export async function updateSuperAdminPasswordHash(
+  id: number,
+  passwordHash: string
+): Promise<void> {
+  await pool.query("UPDATE superAdmins SET passwordHash = ? WHERE id = ?", [passwordHash, id]);
+}

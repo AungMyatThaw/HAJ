@@ -9,6 +9,7 @@
 
 import { readTable } from "../utils/jsonDB.js";
 import { pool } from "../utils/db.js";
+import { hashPasswordIfPlain } from "../utils/passwordHash.js";
 import type { CompanyRow } from "../types/job.js";
 
 interface OtpJson {
@@ -211,7 +212,7 @@ async function importSuperAdmins(): Promise<number> {
     Number(admin.id),
     String(admin.userName),
     String(admin.email),
-    String(admin.passwordHash),
+    hashPasswordIfPlain(String(admin.passwordHash)),
     String(admin.role),
   ]);
 

@@ -1,0 +1,602 @@
+[
+  {
+    "id": 1,
+    "companyId": 1,
+    "name": "chiefAdmin001",
+    "username": "chiefAdmin001",
+    "email": "mikkixmtk@gmail.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 2,
+    "companyId": 1,
+    "name": "TI-admin001",
+    "username": "TI-admin001",
+    "email": "ti-admin001@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Information Technology (IT)",
+      "Accounting, Finance & Audit"
+    ]
+  },
+  {
+    "id": 3,
+    "companyId": 1,
+    "name": "TI-admin002",
+    "username": "TI-admin002",
+    "email": "ti-admin002@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Software & Engineering"
+    ]
+  },
+  {
+    "id": 13,
+    "companyId": 4,
+    "name": "chiefAdmin004",
+    "username": "chiefAdmin004",
+    "email": "chiefAdmin004@company.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 14,
+    "companyId": 4,
+    "name": "JKT-admin001",
+    "username": "JKT-admin001",
+    "email": "jkt-admin001@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Information Technology (IT)",
+      "Administration & Office Support"
+    ]
+  },
+  {
+    "id": 15,
+    "companyId": 4,
+    "name": "JKT-admin002",
+    "username": "JKT-admin002",
+    "email": "jkt-admin002@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Healthcare, Medical, Nursing & Pharmacy"
+    ]
+  },
+  {
+    "id": 16,
+    "companyId": 4,
+    "name": "JKT-admin003",
+    "username": "JKT-admin003",
+    "email": "jkt-admin003@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Accounting, Finance & Audit"
+    ]
+  },
+  {
+    "id": 17,
+    "companyId": 5,
+    "name": "chiefAdmin005",
+    "username": "chiefAdmin005",
+    "email": "chiefAdmin005@company.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 18,
+    "companyId": 5,
+    "name": "TOY-admin001",
+    "username": "TOY-admin001",
+    "email": "toy-admin001@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Information Technology (IT)",
+      "Manufacturing, Factory & Production"
+    ]
+  },
+  {
+    "id": 19,
+    "companyId": 5,
+    "name": "TOY-admin002",
+    "username": "TOY-admin002",
+    "email": "toy-admin002@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Engineering (Technical)"
+    ]
+  },
+  {
+    "id": 20,
+    "companyId": 5,
+    "name": "TOY-admin003",
+    "username": "TOY-admin003",
+    "email": "toy-admin003@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Supply Chain, Logistics, Warehousing & Port"
+    ]
+  },
+  {
+    "id": 21,
+    "companyId": 6,
+    "name": "chiefAdmin006",
+    "username": "chiefAdmin006",
+    "email": "chiefAdmin006@company.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 22,
+    "companyId": 6,
+    "name": "MIZ-admin001",
+    "username": "MIZ-admin001",
+    "email": "miz-admin001@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Healthcare, Medical, Nursing & Pharmacy"
+    ]
+  },
+  {
+    "id": 23,
+    "companyId": 6,
+    "name": "MIZ-admin002",
+    "username": "MIZ-admin002",
+    "email": "miz-admin002@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Healthcare, Medical, Nursing & Pharmacy"
+    ]
+  },
+  {
+    "id": 24,
+    "companyId": 6,
+    "name": "MIZ-admin003",
+    "username": "MIZ-admin003",
+    "email": "miz-admin003@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Customer Service & Support"
+    ]
+  },
+  {
+    "id": 25,
+    "companyId": 7,
+    "name": "chiefAdmin007",
+    "username": "chiefAdmin007",
+    "email": "chiefAdmin007@company.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 26,
+    "companyId": 7,
+    "name": "MIT-admin001",
+    "username": "MIT-admin001",
+    "email": "mit-admin001@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Transportation",
+      "Supply Chain, Logistics, Warehousing & Port"
+    ]
+  },
+  {
+    "id": 27,
+    "companyId": 7,
+    "name": "MIT-admin002",
+    "username": "MIT-admin002",
+    "email": "mit-admin002@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Transportation"
+    ]
+  },
+  {
+    "id": 28,
+    "companyId": 7,
+    "name": "MIT-admin003",
+    "username": "MIT-admin003",
+    "email": "mit-admin003@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Operations Management"
+    ]
+  },
+  {
+    "id": 29,
+    "companyId": 8,
+    "name": "chiefAdmin008",
+    "username": "chiefAdmin008",
+    "email": "chiefAdmin008@company.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 30,
+    "companyId": 8,
+    "name": "GRP-admin001",
+    "username": "GRP-admin001",
+    "email": "grp-admin001@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Hospitality, Hotel & Tourism"
+    ]
+  },
+  {
+    "id": 31,
+    "companyId": 8,
+    "name": "GRP-admin002",
+    "username": "GRP-admin002",
+    "email": "grp-admin002@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Food & Beverage"
+    ]
+  },
+  {
+    "id": 32,
+    "companyId": 8,
+    "name": "GRP-admin003",
+    "username": "GRP-admin003",
+    "email": "grp-admin003@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Administration & Office Support"
+    ]
+  },
+  {
+    "id": 33,
+    "companyId": 9,
+    "name": "chiefAdmin009",
+    "username": "chiefAdmin009",
+    "email": "chiefAdmin009@company.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 34,
+    "companyId": 9,
+    "name": "RB-admin001",
+    "username": "RB-admin001",
+    "email": "rb-admin001@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Marketing, PR & Communications",
+      "Sales & Business Development"
+    ]
+  },
+  {
+    "id": 35,
+    "companyId": 9,
+    "name": "RB-admin002",
+    "username": "RB-admin002",
+    "email": "rb-admin002@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Administration & Office Support"
+    ]
+  },
+  {
+    "id": 36,
+    "companyId": 9,
+    "name": "RB-admin003",
+    "username": "RB-admin003",
+    "email": "rb-admin003@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Manufacturing, Factory & Production"
+    ]
+  },
+  {
+    "id": 37,
+    "companyId": 10,
+    "name": "chiefAdmin010",
+    "username": "chiefAdmin010",
+    "email": "chiefAdmin010@company.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 38,
+    "companyId": 10,
+    "name": "PAN-admin001",
+    "username": "PAN-admin001",
+    "email": "pan-admin001@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Quality Assurance & Control (QA/QC)"
+    ]
+  },
+  {
+    "id": 39,
+    "companyId": 10,
+    "name": "PAN-admin002",
+    "username": "PAN-admin002",
+    "email": "pan-admin002@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Information Technology (IT)"
+    ]
+  },
+  {
+    "id": 40,
+    "companyId": 10,
+    "name": "PAN-admin003",
+    "username": "PAN-admin003",
+    "email": "pan-admin003@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Software & Engineering"
+    ]
+  },
+  {
+    "id": 41,
+    "companyId": 11,
+    "name": "chiefAdmin011",
+    "username": "chiefAdmin011",
+    "email": "chiefAdmin011@company.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 42,
+    "companyId": 11,
+    "name": "TIN-admin001",
+    "username": "TIN-admin001",
+    "email": "tin-admin001@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Engineering (Technical)",
+      "Supply Chain, Logistics, Warehousing & Port"
+    ]
+  },
+  {
+    "id": 43,
+    "companyId": 11,
+    "name": "TIN-admin002",
+    "username": "TIN-admin002",
+    "email": "tin-admin002@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Education, Teaching, Childcare & Training"
+    ]
+  },
+  {
+    "id": 44,
+    "companyId": 11,
+    "name": "TIN-admin003",
+    "username": "TIN-admin003",
+    "email": "tin-admin003@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Information Technology (IT)"
+    ]
+  },
+  {
+    "id": 45,
+    "companyId": 12,
+    "name": "chiefAdmin012",
+    "username": "chiefAdmin012",
+    "email": "chiefAdmin012@company.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 46,
+    "companyId": 12,
+    "name": "JKT2-admin001",
+    "username": "JKT2-admin001",
+    "email": "jkt2-admin001@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Software & Engineering",
+      "Executive & General Management"
+    ]
+  },
+  {
+    "id": 47,
+    "companyId": 12,
+    "name": "JKT2-admin002",
+    "username": "JKT2-admin002",
+    "email": "jkt2-admin002@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Information Technology (IT)"
+    ]
+  },
+  {
+    "id": 48,
+    "companyId": 12,
+    "name": "JKT2-admin003",
+    "username": "JKT2-admin003",
+    "email": "jkt2-admin003@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Customer Service & Support"
+    ]
+  },
+  {
+    "id": 49,
+    "companyId": 13,
+    "name": "chiefAdmin013",
+    "username": "chiefAdmin013",
+    "email": "chiefAdmin013@company.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 50,
+    "companyId": 13,
+    "name": "SUN-admin001",
+    "username": "SUN-admin001",
+    "email": "sun-admin001@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Agriculture & Farming"
+    ]
+  },
+  {
+    "id": 51,
+    "companyId": 13,
+    "name": "SUN-admin002",
+    "username": "SUN-admin002",
+    "email": "sun-admin002@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Supply Chain, Logistics, Warehousing & Port"
+    ]
+  },
+  {
+    "id": 52,
+    "companyId": 13,
+    "name": "SUN-admin003",
+    "username": "SUN-admin003",
+    "email": "sun-admin003@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Sales & Business Development"
+    ]
+  },
+  {
+    "id": 53,
+    "companyId": 14,
+    "name": "chiefAdmin014",
+    "username": "chiefAdmin014",
+    "email": "chiefAdmin014@company.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 54,
+    "companyId": 14,
+    "name": "SNW-admin001",
+    "username": "SNW-admin001",
+    "email": "snw-admin001@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Hospitality, Hotel & Tourism"
+    ]
+  },
+  {
+    "id": 55,
+    "companyId": 14,
+    "name": "SNW-admin002",
+    "username": "SNW-admin002",
+    "email": "snw-admin002@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Hospitality, Hotel & Tourism"
+    ]
+  },
+  {
+    "id": 56,
+    "companyId": 14,
+    "name": "SNW-admin003",
+    "username": "SNW-admin003",
+    "email": "snw-admin003@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Customer Service & Support"
+    ]
+  },
+  {
+    "id": 61,
+    "companyId": 16,
+    "name": "chiefAdmin016",
+    "username": "chiefAdmin016",
+    "email": "chiefAdmin016@company.com",
+    "passwordHash": "12345678",
+    "role": "chief",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 62,
+    "companyId": 16,
+    "name": "floa-admin001",
+    "username": "floa-admin001",
+    "email": "floa-admin001@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Administration & Office Support"
+    ]
+  },
+  {
+    "id": 63,
+    "companyId": 16,
+    "name": "floa-admin002",
+    "username": "floa-admin002",
+    "email": "floa-admin002@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": [
+      "Agriculture & Farming"
+    ]
+  },
+  {
+    "id": 64,
+    "companyId": 16,
+    "name": "floa-admin003",
+    "username": "floa-admin003",
+    "email": "floa-admin003@company.com",
+    "passwordHash": "12345678",
+    "role": "admin",
+    "assignedJobGroups": []
+  },
+  {
+    "id": 65,
+    "companyId": 29,
+    "name": "chiefAdmin123",
+    "username": "chiefAdmin123",
+    "email": "mikkixxmtk@gmail.com",
+    "passwordHash": "12345678",
+    "role": "chief"
+  }
+]

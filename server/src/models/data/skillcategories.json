@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "companyId": 1,
+    "name": "Programming Languages"
+  },
+  {
+    "id": 2,
+    "companyId": 1,
+    "name": "Frameworks & Libraries"
+  },
+  {
+    "id": 3,
+    "companyId": 1,
+    "name": "Tools & Platforms"
+  },
+  {
+    "id": 4,
+    "companyId": 1,
+    "name": "Marketing"
+  },
+  {
+    "id": 5,
+    "companyId": 1,
+    "name": "Digital Marketing"
+  },
+  {
+    "id": 7,
+    "companyId": 1,
+    "name": "Sales"
+  }
+]

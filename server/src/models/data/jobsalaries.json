@@ -1,0 +1,513 @@
+[
+  {
+    "jobPostId": 4,
+    "salaryMin": 15000,
+    "salaryMax": 20000,
+    "salaryType": "Hourly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 5,
+    "salaryMin": 200000,
+    "salaryMax": 300000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 6,
+    "salaryMin": 11000,
+    "salaryMax": 111000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 8,
+    "salaryMin": 2000,
+    "salaryMax": 20000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 9,
+    "salaryMin": 1000,
+    "salaryMax": 10000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 10,
+    "salaryMin": 15000,
+    "salaryMax": 200000,
+    "salaryType": "Yearly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 11,
+    "salaryMin": 3000,
+    "salaryMax": 50000,
+    "salaryType": "Yearly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 13,
+    "salaryMin": 45000,
+    "salaryMax": 550000,
+    "salaryType": "Hourly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 14,
+    "salaryMin": 3000,
+    "salaryMax": 33000,
+    "salaryType": "Hourly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 15,
+    "salaryMin": 1000,
+    "salaryMax": 15000,
+    "salaryType": "Yearly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 16,
+    "salaryMin": 1000,
+    "salaryMax": 11000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 17,
+    "salaryMin": 55000,
+    "salaryMax": 555000,
+    "salaryType": "Hourly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 18,
+    "salaryMin": 6000,
+    "salaryMax": 66000,
+    "salaryType": "Yearly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 19,
+    "salaryMin": 5000,
+    "salaryMax": 55000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 20,
+    "salaryMin": 2000,
+    "salaryMax": 22000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 21,
+    "salaryMin": 4000,
+    "salaryMax": 44000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 22,
+    "salaryMin": 2000,
+    "salaryMax": 22000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 23,
+    "salaryMin": 30000,
+    "salaryMax": 330000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 24,
+    "salaryMin": 2000,
+    "salaryMax": 22000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 25,
+    "salaryMin": 2000,
+    "salaryMax": 22000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 26,
+    "salaryMin": 2000,
+    "salaryMax": 222000,
+    "salaryType": "Hourly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 27,
+    "salaryMin": 2000,
+    "salaryMax": 22000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 28,
+    "salaryMin": 2000,
+    "salaryMax": 22000,
+    "salaryType": "Hourly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 29,
+    "salaryMin": 3000,
+    "salaryMax": 33000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 30,
+    "salaryMin": 200,
+    "salaryMax": 300,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 32,
+    "salaryMin": 450,
+    "salaryMax": 500,
+    "salaryType": "Hourly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 33,
+    "salaryMin": 500000,
+    "salaryMax": 1200000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 34,
+    "salaryMin": 500000,
+    "salaryMax": 1200000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 35,
+    "salaryMin": 500000,
+    "salaryMax": 1200000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 36,
+    "salaryMin": 500000,
+    "salaryMax": 1200000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 37,
+    "salaryMin": 500000,
+    "salaryMax": 1200000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 38,
+    "salaryMin": 250,
+    "salaryMax": 350,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 39,
+    "salaryMin": 500000,
+    "salaryMax": 750000,
+    "salaryType": "Yearly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 40,
+    "salaryMin": 100,
+    "salaryMax": 150,
+    "salaryType": "Yearly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 43,
+    "salaryMin": 0,
+    "salaryMax": 0,
+    "salaryType": "Negotiable",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 45,
+    "salaryMin": 0,
+    "salaryMax": 0,
+    "salaryType": "Negotiable",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 46,
+    "salaryMin": 1000000,
+    "salaryMax": 1500000,
+    "salaryType": "Negotiable",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 47,
+    "salaryMin": 1000000,
+    "salaryMax": 1500000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 48,
+    "salaryMin": 1000000,
+    "salaryMax": 1500000,
+    "salaryType": "Monthly",
+    "currency": "YEN"
+  },
+  {
+    "jobPostId": 50,
+    "salaryMin": 0,
+    "salaryMax": 0,
+    "salaryType": "Negotiable",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 51,
+    "salaryMin": 6000,
+    "salaryMax": 19000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 52,
+    "salaryMin": 1000,
+    "salaryMax": 10000,
+    "salaryType": "Hourly",
+    "currency": "YEN"
+  },
+  {
+    "jobPostId": 53,
+    "salaryMin": 1000,
+    "salaryMax": 50000,
+    "salaryType": "Hourly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 54,
+    "salaryMin": 1800000,
+    "salaryMax": 3500000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 55,
+    "salaryMin": 900000,
+    "salaryMax": 1600000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 56,
+    "salaryMin": 400000,
+    "salaryMax": 700000,
+    "salaryType": "Monthly",
+    "currency": "YEN"
+  },
+  {
+    "jobPostId": 57,
+    "salaryMin": 290000,
+    "salaryMax": 480000,
+    "salaryType": "Monthly",
+    "currency": "YEN"
+  },
+  {
+    "jobPostId": 58,
+    "salaryMin": 1600000,
+    "salaryMax": 3200000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 59,
+    "salaryMin": 1400000,
+    "salaryMax": 2800000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 60,
+    "salaryMin": 800000,
+    "salaryMax": 1600000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 61,
+    "salaryMin": 600000,
+    "salaryMax": 1100000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 62,
+    "salaryMin": 1500000,
+    "salaryMax": 3000000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 63,
+    "salaryMin": 290000,
+    "salaryMax": 480000,
+    "salaryType": "Monthly",
+    "currency": "YEN"
+  },
+  {
+    "jobPostId": 64,
+    "salaryMin": 350000,
+    "salaryMax": 580000,
+    "salaryType": "Monthly",
+    "currency": "YEN"
+  },
+  {
+    "jobPostId": 65,
+    "salaryMin": 650000,
+    "salaryMax": 1300000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 66,
+    "salaryMin": 550000,
+    "salaryMax": 950000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 67,
+    "salaryMin": 1100000,
+    "salaryMax": 2100000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 68,
+    "salaryMin": 850000,
+    "salaryMax": 1600000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 69,
+    "salaryMin": 650000,
+    "salaryMax": 1250000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 70,
+    "salaryMin": 340000,
+    "salaryMax": 550000,
+    "salaryType": "Monthly",
+    "currency": "YEN"
+  },
+  {
+    "jobPostId": 71,
+    "salaryMin": 280000,
+    "salaryMax": 500000,
+    "salaryType": "Monthly",
+    "currency": "YEN"
+  },
+  {
+    "jobPostId": 72,
+    "salaryMin": 1500000,
+    "salaryMax": 3000000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 73,
+    "salaryMin": 2400000,
+    "salaryMax": 4500000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 74,
+    "salaryMin": 500000,
+    "salaryMax": 950000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 75,
+    "salaryMin": 500000,
+    "salaryMax": 850000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 76,
+    "salaryMin": 2000000,
+    "salaryMax": 3800000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 77,
+    "salaryMin": 270000,
+    "salaryMax": 430000,
+    "salaryType": "Monthly",
+    "currency": "YEN"
+  },
+  {
+    "jobPostId": 78,
+    "salaryMin": 240000,
+    "salaryMax": 360000,
+    "salaryType": "Monthly",
+    "currency": "YEN"
+  },
+  {
+    "jobPostId": 79,
+    "salaryMin": 450000,
+    "salaryMax": 800000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 80,
+    "salaryMin": 700000,
+    "salaryMax": 1400000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 81,
+    "salaryMin": 1400000,
+    "salaryMax": 2700000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 82,
+    "salaryMin": 750000,
+    "salaryMax": 1450000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  },
+  {
+    "jobPostId": 83,
+    "salaryMin": 2500000,
+    "salaryMax": 5000000,
+    "salaryType": "Monthly",
+    "currency": "MMK"
+  }
+]

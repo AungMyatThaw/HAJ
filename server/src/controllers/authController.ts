@@ -3,7 +3,7 @@ import { handleError } from "../utils/errorResponse.js";
 import { sendOtpEmail, sendPasswordResetOtpEmail } from "../utils/emailService.js";
 import { getPlanForCompany, mapDaysToPackageLvl, upsertCompanyPlan } from "../services/PlanService.js";
 import { getPlanStatus, getBlockedMessage } from "../utils/planStatus.js";
-import { verifyPassword } from "../utils/passwordHash.js";
+import { hashPassword, verifyPassword } from "../utils/passwordHash.js";
 import { listCompanyPlans } from "../services/superService.js";
 import { getJobGroupNames } from "../services/jobGroupService.js";
 import {
@@ -43,7 +43,10 @@ import {
   startChiefRegisterSession,
   upsertRegisterSession,
 } from "../services/registerSessionService.js";
-import { listSuperAdmins } from "../services/superAdminService.js";
+import {
+  listSuperAdmins,
+  updateSuperAdminPasswordHash,
+} from "../services/superAdminService.js";
 
 function getLogoPathFromFile(
   file?: Express.Multer.File,
@@ -331,7 +334,7 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       name: cleanUsername,
       username: cleanUsername,
       email: String(email).trim(),
-      passwordHash: String(password),
+      passwordHash: hashPassword(String(password)),
       role: "chief",
       packageLevel: sessionLevel ? Number(sessionLevel) : 30,
       assignedJobGroups: [],
@@ -366,8 +369,15 @@ export async function loginAdmin(req: Request, res: Response): Promise<void | Re
       return res.status(404).json({ message: "No account found with that username or email." });
     }
 
-    if (admin.passwordHash !== String(password)) {
-      return res.status(401).json({ message: "Incorrect password." });
+    const suppliedPassword = String(password);
+    let needsHashUpgrade = false;
+    if (!verifyPassword(suppliedPassword, admin.passwordHash)) {
+      // Legacy accounts were imported with plaintext passwords. Accept them
+      // once, then transparently upgrade the stored value to a real hash.
+      if (admin.passwordHash !== suppliedPassword) {
+        return res.status(401).json({ message: "Incorrect password." });
+      }
+      needsHashUpgrade = true;
     }
 
     if (admin.companyId) {
@@ -378,6 +388,14 @@ export async function loginAdmin(req: Request, res: Response): Promise<void | Re
           message: getBlockedMessage(status),
           code: "COMPANY_INACTIVE",
         });
+      }
+    }
+
+    if (needsHashUpgrade) {
+      try {
+        await updateAdminPassword(admin.id, hashPassword(suppliedPassword));
+      } catch (upgradeErr) {
+        console.warn("Failed to upgrade legacy password hash:", upgradeErr);
       }
     }
 
@@ -514,7 +532,7 @@ export async function resetPassword(req: Request, res: Response): Promise<void |
       return res.status(404).json({ message: "User not found." });
     }
 
-    await updateAdminPassword(admin.id, String(password));
+    await updateAdminPassword(admin.id, hashPassword(String(password)));
     res.json({ success: true, message: "Password reset successful." });
   } catch (error) {
     return handleError(res, error);
@@ -548,7 +566,7 @@ export async function createAdminAccount(req: Request, res: Response): Promise<v
       name: name || trimmedUsername,
       username: trimmedUsername,
       email: email || `${trimmedUsername.toLowerCase()}@company.com`,
-      passwordHash: String(password),
+      passwordHash: hashPassword(String(password)),
       role: "admin",
       assignedJobGroups: Array.isArray(assignedJobGroups) ? assignedJobGroups : [],
     });
@@ -599,7 +617,7 @@ export async function resetAdminPassword(req: Request, res: Response): Promise<v
       return res.status(404).json({ message: "Admin not found." });
     }
 
-    await updateAdminPassword(adminId, String(newPassword));
+    await updateAdminPassword(adminId, hashPassword(String(newPassword)));
     res.json({ success: true, message: `Password for ${admin.username} was successfully reset.` });
   } catch (error) {
     return handleError(res, error);
@@ -646,15 +664,28 @@ export async function systemAdminLogin(req: Request, res: Response): Promise<voi
     const superAdmins = await listSuperAdmins();
     const cleanUser = String(username).trim().toLowerCase();
 
+    const suppliedPassword = String(password);
     const match = superAdmins.find(
       (p) =>
-        (p.userName?.toLowerCase().trim() === cleanUser ||
-          p.email?.toLowerCase().trim() === cleanUser) &&
-        (verifyPassword(String(password), p.passwordHash) || p.passwordHash === String(password))
+        p.userName?.toLowerCase().trim() === cleanUser ||
+        p.email?.toLowerCase().trim() === cleanUser
     );
 
-    if (!match) {
+    if (
+      !match ||
+      (!verifyPassword(suppliedPassword, match.passwordHash) &&
+        match.passwordHash !== suppliedPassword)
+    ) {
       return res.status(401).json({ message: "Invalid system admin username or password." });
+    }
+
+    if (match.passwordHash === suppliedPassword) {
+      // Legacy plaintext account: upgrade it after a successful login.
+      try {
+        await updateSuperAdminPasswordHash(match.id, hashPassword(suppliedPassword));
+      } catch (upgradeErr) {
+        console.warn("Failed to upgrade legacy system admin password hash:", upgradeErr);
+      }
     }
 
     res.json({

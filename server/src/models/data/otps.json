@@ -1,0 +1,30 @@
+[
+  {
+    "email": "hellotesing123@gmail.com",
+    "otp": "596711",
+    "attempts": 0,
+    "used": false,
+    "createdAt": 1792650842266
+  },
+  {
+    "email": "minthkyaw3423@gmail.com",
+    "otp": "312104",
+    "attempts": 0,
+    "used": false,
+    "createdAt": 1792650884954
+  },
+  {
+    "email": "tesigngasifjapas@gmail.com",
+    "otp": "951143",
+    "attempts": 0,
+    "used": false,
+    "createdAt": 1792650926151
+  },
+  {
+    "email": "minthukyaw727399@gmail.com",
+    "otp": "576308",
+    "attempts": 0,
+    "used": false,
+    "createdAt": 1792725100940
+  }
+]

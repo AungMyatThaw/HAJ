@@ -15,6 +15,7 @@
 import type { RowDataPacket } from "mysql2";
 import { readTable } from "../utils/jsonDB.js";
 import { pool } from "../utils/db.js";
+import { hashPasswordIfPlain } from "../utils/passwordHash.js";
 
 interface AdminJson {
   id: number;
@@ -126,7 +127,7 @@ async function importAdmins(): Promise<number> {
       String(a.name ?? ""),
       String(a.username ?? ""),
       String(a.email ?? ""),
-      String(a.passwordHash ?? ""),
+      hashPasswordIfPlain(String(a.passwordHash ?? "")),
       a.role === "chief" ? "chief" : "admin",
     ];
   });
