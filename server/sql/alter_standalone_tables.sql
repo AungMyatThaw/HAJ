@@ -1,6 +1,7 @@
--- Align standalone tables with the intended schema (no MySQL JSON column types).
+-- Align standalone tables with the intended schema.
 -- - Ensures companies.description exists as TEXT (not JSON).
--- - Drops JSON display-selection columns from an earlier draft if present.
+-- - Ensures the two JSON display-selection columns exist on companies.
+--   These are the ONLY JSON columns in the schema.
 -- - Ensures lookup indexes for OTP / registration-session email queries exist.
 -- Safe to run more than once.
 
@@ -21,22 +22,22 @@ BEGIN
     ALTER TABLE companies ADD COLUMN description TEXT NULL AFTER companyPhone;
   END IF;
 
-  IF EXISTS (
+  IF NOT EXISTS (
     SELECT 1 FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE()
       AND TABLE_NAME = 'companies'
       AND COLUMN_NAME = 'displayImages'
   ) THEN
-    ALTER TABLE companies DROP COLUMN displayImages;
+    ALTER TABLE companies ADD COLUMN displayImages JSON NULL AFTER description;
   END IF;
 
-  IF EXISTS (
+  IF NOT EXISTS (
     SELECT 1 FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE()
       AND TABLE_NAME = 'companies'
       AND COLUMN_NAME = 'displayLocationIds'
   ) THEN
-    ALTER TABLE companies DROP COLUMN displayLocationIds;
+    ALTER TABLE companies ADD COLUMN displayLocationIds JSON NULL AFTER displayImages;
   END IF;
 
   IF NOT EXISTS (

@@ -35,7 +35,10 @@ CREATE TABLE companies (
   prefix       VARCHAR(20)  NULL,
   logo         VARCHAR(500) NULL,         -- path or external URL
   companyPhone VARCHAR(30)  NULL,
-  description  TEXT         NULL
+  description  TEXT         NULL,
+  -- The only JSON columns in the schema: per-company public display selections.
+  displayLocationIds JSON NULL,
+  displayImages      JSON NULL
 ) ENGINE=InnoDB;
 
 -- companyId is NULLable: a chief admin registers first and creates the

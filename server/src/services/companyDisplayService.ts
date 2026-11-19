@@ -1,7 +1,8 @@
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
-import { readTable, writeTable } from "../utils/jsonDB.js";
+import type { RowDataPacket } from "mysql2";
+import { pool } from "../utils/db.js";
 import { listLocations } from "./locationService.js";
 import { ServiceError } from "./PlanService.js";
 import {
@@ -24,13 +25,12 @@ interface LocationLite {
   longitude?: number;
 }
 
-// Public display selections are not stored as MySQL JSON columns.
-// Until a dedicated SQL schema exists for them, we keep them in companies.json.
-interface CompanyDisplayJsonRow {
-  id: number;
-  displayLocationIds?: number[];
-  displayImages?: string[];
-  [key: string]: unknown;
+// The only JSON columns in the schema. mysql2 parses JSON columns into JS
+// values automatically, but handle raw strings too so this also works with
+// drivers/types that return the stored text as-is.
+interface CompanyDisplayDbRow extends RowDataPacket {
+  displayLocationIds: unknown;
+  displayImages: unknown;
 }
 
 export interface DisplaySettings {
@@ -64,41 +64,42 @@ export interface PublicCompanyListItem {
   logo: string | null;
 }
 
-async function readCompanyDisplayRow(companyId: number): Promise<CompanyDisplayJsonRow | null> {
-  const rows = await readTable<CompanyDisplayJsonRow>("companies");
-  return rows.find((row) => Number(row.id) === companyId) ?? null;
+function parseJsonArray(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+async function readCompanyDisplayRow(companyId: number): Promise<DisplaySettings> {
+  const [rows] = await pool.query<CompanyDisplayDbRow[]>(
+    "SELECT displayLocationIds, displayImages FROM companies WHERE id = ? LIMIT 1",
+    [companyId]
+  );
+  const row = rows[0];
+  if (!row) return { locationIds: [], images: [] };
+
+  return {
+    locationIds: parseJsonArray(row.displayLocationIds).map(Number).filter(Number.isInteger),
+    images: parseJsonArray(row.displayImages).map(String),
+  };
 }
 
 async function writeCompanyDisplayRow(
   companyId: number,
   settings: DisplaySettings
 ): Promise<void> {
-  const rows = await readTable<CompanyDisplayJsonRow>("companies");
-  const index = rows.findIndex((row) => Number(row.id) === companyId);
-  if (index === -1) {
-    // Core company data lives in SQL; keep only display selections here if row is absent.
-    rows.push({
-      id: companyId,
-      displayLocationIds: settings.locationIds,
-      displayImages: settings.images,
-    });
-  } else {
-    rows[index] = {
-      ...rows[index],
-      displayLocationIds: settings.locationIds,
-      displayImages: settings.images,
-    };
-  }
-  await writeTable("companies", rows);
-}
-
-function rawSettings(row: CompanyDisplayJsonRow | null): DisplaySettings {
-  return {
-    locationIds: Array.isArray(row?.displayLocationIds)
-      ? row!.displayLocationIds!.map(Number)
-      : [],
-    images: Array.isArray(row?.displayImages) ? row!.displayImages!.map(String) : [],
-  };
+  // Pass strings explicitly so mysql2 does not expand the arrays as value lists.
+  await pool.query(
+    "UPDATE companies SET displayLocationIds = ?, displayImages = ? WHERE id = ?",
+    [JSON.stringify(settings.locationIds), JSON.stringify(settings.images), companyId]
+  );
 }
 
 // The logo lives in uploads/companies/<id>/logo/. The newest image in that folder wins;
@@ -150,7 +151,7 @@ export async function getDisplaySettings(companyId: number): Promise<DisplaySett
     readCompanyDisplayRow(companyId),
   ]);
   if (!company) return null;
-  return cleanSettings(company, locations, rawSettings(displayRow));
+  return cleanSettings(company, locations, displayRow);
 }
 
 // For the chief admin page: save the selection
@@ -214,7 +215,7 @@ export async function getPublicCompany(companyId: number): Promise<PublicCompany
   ]);
   if (!company) return null;
 
-  const settings = cleanSettings(company, locations, rawSettings(displayRow));
+  const settings = cleanSettings(company, locations, displayRow);
   const shown = new Set(settings.locationIds);
 
   return {

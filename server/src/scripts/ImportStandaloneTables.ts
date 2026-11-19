@@ -102,6 +102,25 @@ async function importCompanies(): Promise<{ companies: number; images: number }>
     );
   }
 
+  // Public display selections are the only JSON columns. Only write them when
+  // the JSON row actually has them, so re-imports never erase settings that
+  // were saved later through the admin UI.
+  for (const company of companies) {
+    const raw = company as CompanyRow & {
+      displayLocationIds?: number[];
+      displayImages?: string[];
+    };
+    if (raw.displayLocationIds === undefined && raw.displayImages === undefined) continue;
+    await pool.query(
+      "UPDATE companies SET displayLocationIds = ?, displayImages = ? WHERE id = ?",
+      [
+        raw.displayLocationIds === undefined ? null : JSON.stringify(raw.displayLocationIds),
+        raw.displayImages === undefined ? null : JSON.stringify(raw.displayImages),
+        Number(raw.id),
+      ]
+    );
+  }
+
   // Images are an array inside each company JSON row, but a separate SQL table.
   // Clear the old rows for these companies first so re-running never duplicates them.
   const imageRows: [number, string][] = [];

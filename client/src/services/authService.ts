@@ -1,5 +1,5 @@
 const API_BASE_URL = "http://localhost:5000/api";
-import { getJobGroupNames } from "../services/jobGroupService.js";
+
 export interface Company {
   id: number;
   name: string;
