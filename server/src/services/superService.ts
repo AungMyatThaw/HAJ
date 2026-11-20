@@ -80,7 +80,7 @@ export async function listCompanyPlans(): Promise<CompanyPlanRow[]> {
     )
     .map((a, idx) => {
       // The SQL admins table has no package column; pending chiefs fall back
-      // to the default plan until a company (and its planList row) is created.
+      // to the default plan until a company (and its plans row) is created.
       const days = 30;
       const pkg = getPkgForDays(days);
       return {
@@ -227,7 +227,7 @@ export async function deleteCompany(companyId: number): Promise<void> {
   imageRows[0].forEach((r) => addFile(r.url));
   cvRows[0].forEach((r) => addFile(r.cvPath));
 
-  // Deleting the company cascades admins, assignments, planList, locations,
+  // Deleting the company cascades admins, assignments, plans, locations,
   // companyImages, skillCategories -> skillKeys, all job child tables and
   // applications.
   await pool.query("DELETE FROM companies WHERE id = ?", [companyId]);

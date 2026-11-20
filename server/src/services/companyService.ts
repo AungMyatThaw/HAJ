@@ -1,7 +1,7 @@
 // SQL-backed company service.
 // Companies, companyImages, locations and job posts live in MySQL.
-// Public display selections (displayLocationIds/displayImages) are kept in
-// companies.json until a dedicated SQL schema is defined for them (no JSON column types).
+// Public display selections (displayLocationIds/displayImages) are the JSON
+// columns kept on the companies row.
 
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { pool } from "../utils/db.js";
@@ -195,10 +195,8 @@ export async function getCompanyById(id: string | number): Promise<CompanyDetail
   const company = await getCompanyRecord(id);
   if (!company) return null;
 
-  const companyLocations = (await listLocationsByCompanyId(company.id)).map((l) => ({
-    ...l,
-    displayAddress: l.displayAddress || l.address || "",
-  }));
+  // locationService maps the merged DB address into both API address fields.
+  const companyLocations = await listLocationsByCompanyId(company.id);
 
   const folderLogo = await findLogoFromFolder(company.id);
   return {
@@ -228,7 +226,8 @@ export async function addCompanyLocation(
   return createLocation({
     companyId: id,
     title: data.title,
-    displayAddress: data.displayAddress,
+    // Accept either incoming name; displayAddress wins when both are supplied.
+    displayAddress: data.displayAddress || data.address || "",
     address: data.address,
     postalCodes: data.postalCodes,
     country: data.country,
@@ -237,7 +236,7 @@ export async function addCompanyLocation(
   });
 }
 
-// Jobs store a plain copied displayAddress string (not a relational link to
+// Jobs store a plain copied address text (not a relational link to
 // a location id), so "in use" is a string comparison against this company's jobs.
 async function isLocationUsedByJob(companyId: number, displayAddress: string): Promise<boolean> {
   const [rows] = await pool.query<RowDataPacket[]>(

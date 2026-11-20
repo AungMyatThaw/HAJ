@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   AppShell,
   Anchor,
@@ -19,6 +19,7 @@ import {
 } from "@mantine/core";
 import {
   IconArrowLeft,
+  IconLayoutDashboard,
   IconChevronLeft,
   IconChevronRight,
   IconExternalLink,
@@ -55,6 +56,20 @@ interface PublicCompany {
 export default function PublicCompanyProfile() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const navState = location.state as {
+    fromJobDetails?: boolean;
+    jobId?: string | number;
+    fromCompaniesList?: boolean;
+  } | null;
+
+  // Each entry point gets its own shortcut back to where the user came from.
+  // Direct links / other pages show none of them.
+  const sourceJobId = navState?.fromJobDetails ? navState.jobId : undefined;
+  const showBackToCompanies = navState?.fromCompaniesList === true;
+  // "View public page" on admin Company Display opens this page in a new tab,
+  // so a query flag is used instead of router state to detect that flow.
+  const showAdminReturn = new URLSearchParams(location.search).get("from") === "company-display";
 
   const [company, setCompany] = useState<PublicCompany | null>(null);
   const [loading, setLoading] = useState(true);
@@ -90,7 +105,7 @@ export default function PublicCompanyProfile() {
     };
   }, [id]);
 
-  const backButton = (
+  const backButton = showBackToCompanies ? (
     <Button
       variant="subtle"
       color="green"
@@ -100,7 +115,31 @@ export default function PublicCompanyProfile() {
     >
       All companies
     </Button>
-  );
+  ) : null;
+
+  const backToJobButton = sourceJobId !== undefined ? (
+    <Button
+      variant="subtle"
+      color="green"
+      leftSection={<IconArrowLeft size={16} />}
+      onClick={() => navigate(`/jobs/${sourceJobId}`)}
+      mb="md"
+    >
+      Back to Job Detail
+    </Button>
+  ) : null;
+
+  const adminReturnButton = showAdminReturn ? (
+    <Button
+      variant="outline"
+      color="green"
+      leftSection={<IconLayoutDashboard size={16} />}
+      onClick={() => navigate("/dashboard")}
+      mb="md"
+    >
+      Return to Admin Dashboard
+    </Button>
+  ) : null;
 
   let content;
 
@@ -142,7 +181,9 @@ export default function PublicCompanyProfile() {
 
     content = (
       <>
+        {backToJobButton}
         {backButton}
+        {adminReturnButton}
 
         {/* Header */}
         <Paper withBorder p="xl" radius="md" mb="lg" bg="white">

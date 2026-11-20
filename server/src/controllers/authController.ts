@@ -213,7 +213,7 @@ export async function createCompany(req: Request, res: Response): Promise<void |
               isActive: true,
             });
             console.log(
-              `✅ [planList] Activated company plan for companyId=${newId} (${adminEmail}): ${packageLvl}, ${days} days`
+              `✅ [plans] Activated company plan for companyId=${newId} (${adminEmail}): ${packageLvl}, ${days} days`
             );
 
             // The session has served its purpose; consume it so the invitation
@@ -221,7 +221,7 @@ export async function createCompany(req: Request, res: Response): Promise<void |
             await removeRegisterSessionsByEmail(adminEmail);
           }
         } catch (planErr) {
-          console.error("Failed to update planList:", planErr);
+          console.error("Failed to update plans:", planErr);
         }
       }
     }
@@ -342,7 +342,7 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
 
     // Keep the registration session alive: it still holds the selected package
     // level (packageLvl) and is consumed only after the company is created,
-    // where the planList row is generated. Discard only the one-time OTP here.
+    // where the plans row is generated. Discard only the one-time OTP here.
     await deleteOtpsByEmail(cleanEmail);
 
     const { passwordHash, ...safeAdmin } = newAdmin;

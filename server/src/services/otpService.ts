@@ -23,6 +23,16 @@ interface OtpDbRow extends RowDataPacket {
   createdAt: string | Date;
 }
 
+/** SQL datetime string + two days, returned as a SQL datetime string. */
+function plusTwoDays(createdAt: string): string {
+  const parsed = Date.parse(`${createdAt.replace(" ", "T")}Z`);
+  const base = Number.isNaN(parsed) ? Date.now() : parsed;
+  return new Date(base + 2 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 19)
+    .replace("T", " ");
+}
+
 function mapOtp(row: OtpDbRow): OtpEntry {
   return {
     id: Number(row.id),
@@ -40,9 +50,10 @@ export async function listOtps(): Promise<OtpEntry[]> {
 }
 
 export async function findActiveOtp(email: string): Promise<OtpEntry | null> {
+  const now = toSqlDatetime(Date.now()) ?? "1970-01-01 00:00:01";
   const [rows] = await pool.query<OtpDbRow[]>(
-    "SELECT * FROM otps WHERE email = ? AND used = FALSE ORDER BY id DESC LIMIT 1",
-    [email]
+    "SELECT * FROM otps WHERE email = ? AND used = FALSE AND expiresAt > ? ORDER BY id DESC LIMIT 1",
+    [email, now]
   );
   return rows.length > 0 ? mapOtp(rows[0]) : null;
 }
@@ -66,16 +77,19 @@ export interface NewOtp {
 export async function replaceOtpsForEmail(email: string, data: NewOtp): Promise<OtpEntry> {
   await pool.query("DELETE FROM otps WHERE email = ?", [email]);
 
-  const createdAt = toSqlDatetime(data.createdAt ?? Date.now());
+  const createdAt =
+    toSqlDatetime(data.createdAt ?? Date.now()) ?? toSqlDatetime(Date.now()) ?? "1970-01-01 00:00:01";
+  const expiresAt = plusTwoDays(createdAt);
   const [result] = await pool.query<ResultSetHeader>(
-    `INSERT INTO otps (otp, email, attempts, used, createdAt)
-     VALUES (?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP))`,
+    `INSERT INTO otps (otp, email, attempts, used, createdAt, expiresAt)
+     VALUES (?, ?, ?, ?, ?, ?)`,
     [
       String(data.otp),
       email,
       Number(data.attempts ?? 0),
       data.used ? 1 : 0,
       createdAt,
+      expiresAt,
     ]
   );
 

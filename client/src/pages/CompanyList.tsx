@@ -216,7 +216,9 @@ export default function CompanyList() {
                 {pagedCompanies.map((c) => (
                   <UnstyledButton
                     key={c.id}
-                    onClick={() => navigate(`/companies/${c.id}`)}
+                    onClick={() =>
+                      navigate(`/companies/${c.id}`, { state: { fromCompaniesList: true } })
+                    }
                     aria-label={`View ${c.name}`}
                   >
 <Paper

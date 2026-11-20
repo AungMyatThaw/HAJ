@@ -8,7 +8,7 @@ import { getCompanyName as getCompanyNameFromDb } from "./companyService.js";
 import { findChiefAdminForCompany } from "./adminService.js";
 import type { PlanRow } from "../types/Super.js";
 
-// planList has no notifiedMilestone column, so duplicate protection is kept in
+// plans has no notifiedMilestone column, so duplicate protection is kept in
 // memory for the lifetime of the server process (cleared when a plan is renewed).
 const notifiedMilestones = new Set<string>();
 

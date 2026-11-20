@@ -8,14 +8,43 @@ interface LocationDbRow extends RowDataPacket {
   id: number;
   companyId: number;
   title: string | null;
-  displayAddress: string;
-  address: string | null;
+  address: string;
   postalCodes: string | null;
-  country: string | null;
+  countryId: number | null;
+  countryName: string | null;
   latitude: number | string | null;
   longitude: number | string | null;
   createdAt: string | Date | null;
   updatedAt: string | Date | null;
+}
+
+// Incoming country text may use a localized alias. Keys are lower-cased so the
+// lookup is case-insensitive (notably "Guinée"/"guinée").
+const COUNTRY_ALIASES: Record<string, string> = {
+  "မြန်မာ": "Myanmar",
+  "日本": "Japan",
+  "guinée": "Guinea",
+};
+
+/**
+ * Resolve incoming country text (localized alias, English name or ISO alpha-2
+ * code) to a countries.id. Unknown or empty values are stored as NULL.
+ */
+export async function resolveCountryIdByName(
+  country: string | null | undefined
+): Promise<number | null> {
+  const raw = typeof country === "string" ? country.trim() : "";
+  if (!raw) return null;
+
+  const name = COUNTRY_ALIASES[raw.toLowerCase()] ?? raw;
+  const code = name.length === 2 ? name.toUpperCase() : "";
+
+  const [rows] = await pool.query<RowDataPacket[]>(
+    "SELECT id FROM countries WHERE name = ? OR countryCode = ? LIMIT 1",
+    [name, code]
+  );
+  const id = rows.length > 0 ? Number(rows[0].id) : NaN;
+  return Number.isInteger(id) ? id : null;
 }
 
 function toIso(value: unknown): string {
@@ -30,14 +59,16 @@ function toIso(value: unknown): string {
 }
 
 function mapLocation(row: LocationDbRow): LocationRow {
+  // The DB has one merged `address` column; the API still exposes both names.
+  const mergedAddress = row.address ?? "";
   return {
     id: Number(row.id),
     companyId: Number(row.companyId),
     title: row.title ?? "",
-    displayAddress: row.displayAddress ?? "",
-    address: row.address ?? undefined,
+    displayAddress: mergedAddress,
+    address: mergedAddress,
     postalCodes: row.postalCodes ?? "",
-    country: row.country ?? "",
+    country: row.countryName ?? "",
     latitude: row.latitude === null || row.latitude === undefined ? 0 : Number(row.latitude),
     longitude: row.longitude === null || row.longitude === undefined ? 0 : Number(row.longitude),
     createdAt: toIso(row.createdAt),
@@ -45,19 +76,22 @@ function mapLocation(row: LocationDbRow): LocationRow {
   };
 }
 
+// countryName is joined so the API can keep returning `country` as a string.
 const LOCATION_COLUMNS =
-  "id, companyId, title, displayAddress, address, postalCodes, country, latitude, longitude, createdAt, updatedAt";
+  "l.id, l.companyId, l.title, l.address, l.postalCodes, l.countryId, " +
+  "c.name AS countryName, l.latitude, l.longitude, l.createdAt, l.updatedAt";
+const LOCATION_FROM = " FROM locations l LEFT JOIN countries c ON c.id = l.countryId";
 
 export async function listLocations(): Promise<LocationRow[]> {
   const [rows] = await pool.query<LocationDbRow[]>(
-    `SELECT ${LOCATION_COLUMNS} FROM locations ORDER BY id`
+    `SELECT ${LOCATION_COLUMNS}${LOCATION_FROM} ORDER BY l.id`
   );
   return rows.map(mapLocation);
 }
 
 export async function listLocationsByCompanyId(companyId: number): Promise<LocationRow[]> {
   const [rows] = await pool.query<LocationDbRow[]>(
-    `SELECT ${LOCATION_COLUMNS} FROM locations WHERE companyId = ? ORDER BY id`,
+    `SELECT ${LOCATION_COLUMNS}${LOCATION_FROM} WHERE l.companyId = ? ORDER BY l.id`,
     [companyId]
   );
   return rows.map(mapLocation);
@@ -65,7 +99,7 @@ export async function listLocationsByCompanyId(companyId: number): Promise<Locat
 
 export async function getLocationById(id: number): Promise<LocationRow | null> {
   const [rows] = await pool.query<LocationDbRow[]>(
-    `SELECT ${LOCATION_COLUMNS} FROM locations WHERE id = ? LIMIT 1`,
+    `SELECT ${LOCATION_COLUMNS}${LOCATION_FROM} WHERE l.id = ? LIMIT 1`,
     [id]
   );
   return rows.length > 0 ? mapLocation(rows[0]) : null;
@@ -83,17 +117,24 @@ export interface CreateLocationInput {
 }
 
 export async function createLocation(input: CreateLocationInput): Promise<LocationRow> {
+  const incomingDisplayAddress =
+    typeof input.displayAddress === "string" ? input.displayAddress.trim() : "";
+  // Accept either API name; displayAddress wins when both are supplied.
+  const addressText =
+    incomingDisplayAddress ||
+    (typeof input.address === "string" ? input.address.trim() : "");
+  const countryId = await resolveCountryIdByName(input.country);
+
   const [result] = await pool.query<ResultSetHeader>(
     `INSERT INTO locations
-       (companyId, title, displayAddress, address, postalCodes, country, latitude, longitude)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+       (companyId, title, address, postalCodes, countryId, latitude, longitude)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
       input.companyId,
       input.title ?? "",
-      input.displayAddress,
-      input.address ?? null,
+      addressText,
       input.postalCodes ?? null,
-      input.country ?? null,
+      countryId,
       input.latitude ?? 0,
       input.longitude ?? 0,
     ]
@@ -117,15 +158,15 @@ export async function updateLocationAddress(
   displayAddress: string
 ): Promise<LocationRow | null> {
   const [rows] = await pool.query<LocationDbRow[]>(
-    `SELECT ${LOCATION_COLUMNS} FROM locations WHERE id = ? AND companyId = ? LIMIT 1`,
+    `SELECT ${LOCATION_COLUMNS}${LOCATION_FROM} WHERE l.id = ? AND l.companyId = ? LIMIT 1`,
     [locationId, companyId]
   );
   if (rows.length === 0) return null;
 
-  const oldAddress = rows[0].displayAddress;
+  const oldAddress = mapLocation(rows[0]).displayAddress;
 
   await pool.query(
-    "UPDATE locations SET displayAddress = ?, updatedAt = CURRENT_TIMESTAMP WHERE id = ? AND companyId = ?",
+    "UPDATE locations SET address = ?, updatedAt = CURRENT_TIMESTAMP WHERE id = ? AND companyId = ?",
     [displayAddress, locationId, companyId]
   );
 

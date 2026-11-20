@@ -2,8 +2,8 @@
 // One-time import of job posts and their child tables from models/data/*.json.
 // Run from the server folder:  npx tsx src/scripts/ImportJobTables.ts
 //
-// Run AFTER the countries, companies, jobGroups, skillCategories and skillKeys
-// imports. Applications are imported separately by ImportApplications.ts.
+// Run AFTER countries, companies, jobGroups, skillCategories, skillKeys and
+// jobSectionTitles are imported. Applications are imported separately.
 //
 // Orphaned JSON rows (left over from deleted jobs) are skipped. Re-running the
 // script replaces the SQL job rows, so it is safe to run more than once.
@@ -49,6 +49,11 @@ interface SkillSetJson {
   importanceLevel: string;
 }
 
+interface JobLocationJson {
+  jobPostId: number;
+  locationId: number;
+}
+
 function chunks<T>(items: T[], size = 400): T[][] {
   const result: T[][] = [];
   for (let i = 0; i < items.length; i += size) result.push(items.slice(i, i + size));
@@ -83,27 +88,48 @@ function dedupeByJob(rows: ByJobJson[]): ByJobJson[] {
   });
 }
 
-async function main(): Promise<void> {
-  const [postsJson, statusJson, salaryJson, employmentJson, propertyJson, skillSetJson] =
-    await Promise.all([
-      readTable<JobPostJson>("jobposts"),
-      readTable<ByJobJson>("jobStatus"),
-      readTable<ByJobJson>("jobsalaries"),
-      readTable<ByJobJson>("jobemploymenttypes"),
-      readTable<PropertyJson>("jobproperties"),
-      readTable<SkillSetJson>("skillsets"),
-    ]);
+/** 1 = Required, 2 = Preferred (jobSkills.importanceLevel is TINYINT). */
+function importanceToNumber(value: unknown): number {
+  return String(value ?? "").trim().toLowerCase() === "preferred" ? 2 : 1;
+}
 
-  const [companyRows, countryRows, groupRows, keyRows] = await Promise.all([
+async function main(): Promise<void> {
+  const [
+    postsJson,
+    statusJson,
+    salaryJson,
+    employmentJson,
+    propertyJson,
+    skillSetJson,
+    jobLocationJson,
+  ] = await Promise.all([
+    readTable<JobPostJson>("jobposts"),
+    readTable<ByJobJson>("jobStatus"),
+    readTable<ByJobJson>("jobsalaries"),
+    readTable<ByJobJson>("jobemploymenttypes"),
+    readTable<PropertyJson>("jobproperties"),
+    readTable<SkillSetJson>("skillsets"),
+    readTable<JobLocationJson>("joblocations"),
+  ]);
+
+  const [companyRows, countryRows, groupRows, keyRows, sectionRows] = await Promise.all([
     pool.query<(RowDataPacket & { id: number })[]>("SELECT id FROM companies"),
-    pool.query<(RowDataPacket & { code: string })[]>("SELECT code FROM countries"),
+    pool.query<(RowDataPacket & { id: number; countryCode: string })[]>(
+      "SELECT id, countryCode FROM countries"
+    ),
     pool.query<(RowDataPacket & { id: number; name: string })[]>("SELECT id, name FROM jobGroups"),
     pool.query<(RowDataPacket & { id: number })[]>("SELECT id FROM skillKeys"),
+    pool.query<(RowDataPacket & { id: number; name: string })[]>("SELECT id, name FROM jobSectionTitles"),
   ]);
 
   const companyIds = new Set(companyRows[0].map((r) => Number(r.id)));
-  const countryCodes = new Set(countryRows[0].map((r) => String(r.code)));
+  const countryIdByCode = new Map(
+    countryRows[0].map((r) => [String(r.countryCode).trim().toUpperCase(), Number(r.id)])
+  );
   const keyIds = new Set(keyRows[0].map((r) => Number(r.id)));
+  const sectionIdByName = new Map(
+    sectionRows[0].map((r) => [String(r.name).trim().toLowerCase(), Number(r.id)])
+  );
 
   // Create any job group referenced by the JSON posts but missing in SQL.
   const referencedGroups = new Set(
@@ -121,6 +147,21 @@ async function main(): Promise<void> {
   const groupByName = new Map<string, number>();
   for (const g of refreshedGroups[0]) groupByName.set(g.name.trim().toLowerCase(), Number(g.id));
 
+  // employmentTypes is the one ENUM replaced by a lookup table. Seed it from
+  // the distinct names in the legacy JSON before wiring the FK rows.
+  const employmentNames = Array.from(
+    new Set(employmentJson.map((r) => String(r.name ?? "").trim()).filter(Boolean))
+  ).sort();
+  for (const name of employmentNames) {
+    await pool.query("INSERT IGNORE INTO employmentTypes (name) VALUES (?)", [name]);
+  }
+  const employmentTypeRows = await pool.query<
+    (RowDataPacket & { id: number; name: string })[]
+  >("SELECT id, name FROM employmentTypes");
+  const typeIdByName = new Map(
+    employmentTypeRows[0].map((r) => [r.name.trim().toLowerCase(), Number(r.id)])
+  );
+
   const validPosts = postsJson.filter((p) => companyIds.has(Number(p.companyId)));
   const validPostIds = new Set(validPosts.map((p) => Number(p.id)));
 
@@ -133,7 +174,8 @@ async function main(): Promise<void> {
       continue;
     }
     const countryCode = p.countryCode ? String(p.countryCode).trim().toUpperCase() : null;
-    if (countryCode && !countryCodes.has(countryCode)) {
+    const countryId = countryCode ? countryIdByCode.get(countryCode) ?? null : null;
+    if (countryCode && countryId === null) {
       console.warn(`Job ${p.id}: country code "${countryCode}" is missing in countries; using NULL.`);
     }
     const start = p.startDate || p.createdAt?.slice(0, 10) || "2026-01-01";
@@ -143,11 +185,11 @@ async function main(): Promise<void> {
       Number(p.id),
       groupId,
       Number(p.companyId),
+      countryId,
       p.location ?? null,
       start,
       end >= start ? end : start,
       toMysqlDateTime(p.createdAt),
-      countryCode && countryCodes.has(countryCode) ? countryCode : null,
     ]);
 
     for (const url of p.images ?? []) {
@@ -171,13 +213,13 @@ async function main(): Promise<void> {
     r.currency ?? "MMK",
   ]);
 
-  const employmentValues = dedupeByJob(employmentJson.filter((r) => valid(r.jobPostId))).map((r) => [
-    Number(r.jobPostId),
-    String(r.name ?? ""),
-  ]);
+  const employmentValues = dedupeByJob(employmentJson.filter((r) => valid(r.jobPostId)))
+    .map((r) => [Number(r.jobPostId), typeIdByName.get(String(r.name ?? "").trim().toLowerCase())])
+    .filter((r) => r[1] !== undefined);
 
   // The JSON data contains a duplicated jobProperties.id (164). Keep the first
-  // occurrence and give any later duplicate a fresh id.
+  // occurrence and give any later duplicate a fresh id. sectionTitleId is only
+  // filled when the free-text key exactly matches a preset section title.
   const usedPropertyIds = new Set<number>();
   let nextPropertyId = propertyJson.reduce((max, r) => Math.max(max, Number(r.id) || 0), 0) + 1;
   const propertyValues = propertyJson
@@ -189,11 +231,18 @@ async function main(): Promise<void> {
         id = nextPropertyId++;
       }
       usedPropertyIds.add(id);
-      return [id, Number(r.jobPostId), String(r.jobPropertyKey ?? ""), r.body ?? ""];
+      const key = String(r.jobPropertyKey ?? "");
+      return [
+        id,
+        Number(r.jobPostId),
+        sectionIdByName.get(key.trim().toLowerCase()) ?? null,
+        key,
+        r.body ?? "",
+      ];
     });
 
-  const seenPairs = new Set<string>();
-  const skillSetValues = skillSetJson
+  const seenSkillPairs = new Set<string>();
+  const skillValues = skillSetJson
     .filter(
       (r) =>
         valid(r.jobPostId) &&
@@ -202,23 +251,36 @@ async function main(): Promise<void> {
     )
     .filter((r) => {
       const key = `${r.jobPostId}:${r.skillKeyId}`;
-      if (seenPairs.has(key)) return false;
-      seenPairs.add(key);
+      if (seenSkillPairs.has(key)) return false;
+      seenSkillPairs.add(key);
       return true;
     })
     .map((r) => [
-      Number(r.id),
       Number(r.jobPostId),
       Number(r.skillKeyId),
-      String(r.importanceLevel).trim().toLowerCase() === "preferred" ? "preferred" : "required",
+      importanceToNumber(r.importanceLevel),
     ]);
+
+  // jobLocations links a job to the company branches imported in group 1.
+  const locationRows = await pool.query<(RowDataPacket & { id: number })[]>("SELECT id FROM locations");
+  const locationIds = new Set(locationRows[0].map((r) => Number(r.id)));
+  const seenLocationPairs = new Set<string>();
+  const jobLocationValues = jobLocationJson
+    .filter((r) => valid(r.jobPostId) && locationIds.has(Number(r.locationId)))
+    .filter((r) => {
+      const key = `${r.jobPostId}:${r.locationId}`;
+      if (seenLocationPairs.has(key)) return false;
+      seenLocationPairs.add(key);
+      return true;
+    })
+    .map((r) => [Number(r.jobPostId), Number(r.locationId)]);
 
   // Deleting posts cascades every child table, so this makes the import idempotent.
   await pool.query("DELETE FROM jobPosts");
 
   const importedPosts = await bulkInsert(
     "jobPosts",
-    ["id", "jobGroupId", "companyId", "location", "startDate", "endDate", "createdAt", "countryCode"],
+    ["id", "jobGroupId", "companyId", "countryId", "location", "startDate", "endDate", "createdAt"],
     postValues
   );
   const importedImages = await bulkInsert("jobImages", ["jobPostId", "url"], imageValues);
@@ -230,18 +292,23 @@ async function main(): Promise<void> {
   );
   const importedEmployment = await bulkInsert(
     "jobEmploymentTypes",
-    ["jobPostId", "name"],
+    ["jobPostId", "employmentTypeId"],
     employmentValues
   );
   const importedProperties = await bulkInsert(
     "jobProperties",
-    ["id", "jobPostId", "jobPropertyKey", "body"],
+    ["id", "jobPostId", "sectionTitleId", "jobPropertyKey", "body"],
     propertyValues
   );
-  const importedSkillSets = await bulkInsert(
-    "skillSets",
-    ["id", "jobPostId", "skillKeyId", "importanceLevel"],
-    skillSetValues
+  const importedSkills = await bulkInsert(
+    "jobSkills",
+    ["jobPostId", "skillKeyId", "importanceLevel"],
+    skillValues
+  );
+  const importedJobLocations = await bulkInsert(
+    "jobLocations",
+    ["jobPostId", "locationId"],
+    jobLocationValues
   );
 
   console.log("Job tables imported:");
@@ -249,17 +316,25 @@ async function main(): Promise<void> {
   console.log(`  jobImages           : ${importedImages}`);
   console.log(`  jobStatus           : ${importedStatuses}`);
   console.log(`  jobSalaries         : ${importedSalaries}`);
+  console.log(`  employmentTypes     : ${employmentNames.length}`);
   console.log(`  jobEmploymentTypes  : ${importedEmployment}`);
   console.log(`  jobProperties       : ${importedProperties}`);
-  console.log(`  skillSets           : ${importedSkillSets}`);
+  console.log(`  jobSkills           : ${importedSkills}`);
+  console.log(`  jobLocations        : ${importedJobLocations}`);
   console.log(
     `  skipped orphan rows : ${
       statusJson.length +
       salaryJson.length +
       employmentJson.length +
       propertyJson.length +
-      skillSetJson.length -
-      (statusValues.length + salaryValues.length + employmentValues.length + propertyValues.length + skillSetValues.length)
+      skillSetJson.length +
+      jobLocationJson.length -
+      (statusValues.length +
+        salaryValues.length +
+        employmentValues.length +
+        propertyValues.length +
+        skillValues.length +
+        jobLocationValues.length)
     }`
   );
 

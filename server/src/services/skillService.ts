@@ -1,4 +1,4 @@
-// SQL-backed skill categories, skill keys and skill sets.
+// SQL-backed skill categories, skill keys and job skills (API: skill sets).
 
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { pool } from "../utils/db.js";
@@ -21,7 +21,14 @@ interface SkillSetDbRow extends RowDataPacket {
   id: number;
   jobPostId: number;
   skillKeyId: number;
-  importanceLevel: string;
+  importanceLevel: number | null;
+}
+
+// SQL stores 1 = Required, 2 = Preferred; the API still exposes the labels.
+function toImportanceLabel(level: number | null): string {
+  if (Number(level) === 1) return "Required";
+  if (Number(level) === 2) return "Preferred";
+  return "";
 }
 
 export interface SkillCategoryWithKeys {
@@ -69,13 +76,13 @@ export async function listSkillKeys(): Promise<SkillKeyRow[]> {
 
 export async function listSkillSets(): Promise<SkillSetRow[]> {
   const [rows] = await pool.query<SkillSetDbRow[]>(
-    "SELECT id, jobPostId, skillKeyId, importanceLevel FROM skillSets ORDER BY id"
+    "SELECT id, jobPostId, skillKeyId, importanceLevel FROM jobSkills ORDER BY id"
   );
   return rows.map((r) => ({
     id: Number(r.id),
     jobPostId: Number(r.jobPostId),
     skillKeyId: Number(r.skillKeyId),
-    importanceLevel: r.importanceLevel,
+    importanceLevel: toImportanceLabel(r.importanceLevel),
   }));
 }
 
@@ -98,10 +105,10 @@ export async function listSkillKeyIdsByCategoryIds(categoryIds: number[]): Promi
 }
 
 // Skill keys referenced by at least one job post. Cascades keep this accurate
-// because deleting a job or a skill key also deletes its skillSets rows.
+// because deleting a job or a skill key also deletes its jobSkills rows.
 export async function listUsedSkillKeyIds(): Promise<Set<number>> {
   const [rows] = await pool.query<(RowDataPacket & { skillKeyId: number })[]>(
-    "SELECT DISTINCT skillKeyId FROM skillSets"
+    "SELECT DISTINCT skillKeyId FROM jobSkills"
   );
   return new Set(rows.map((r) => Number(r.skillKeyId)));
 }
@@ -216,8 +223,8 @@ export async function deleteCategory(id: number): Promise<{ deletedKeyCount: num
 
   // A category cannot be removed while any of its keys is attached to a job.
   const [used] = await pool.query<RowDataPacket[]>(
-    `SELECT 1 FROM skillSets ss
-      JOIN skillKeys sk ON sk.id = ss.skillKeyId
+    `SELECT 1 FROM jobSkills js
+      JOIN skillKeys sk ON sk.id = js.skillKeyId
       WHERE sk.skillCategoryId = ? LIMIT 1`,
     [id]
   );
@@ -228,7 +235,7 @@ export async function deleteCategory(id: number): Promise<{ deletedKeyCount: num
     );
   }
 
-  // SQL cascades skillKeys; skillKeys cascade any remaining skillSets rows.
+  // SQL cascades skillKeys; skillKeys cascade any remaining jobSkills rows.
   await pool.query("DELETE FROM skillCategories WHERE id = ?", [id]);
   return { deletedKeyCount: removedKeys.length };
 }
@@ -313,7 +320,7 @@ export async function deleteSkillKey(id: number): Promise<void> {
   }
 
   const [used] = await pool.query<RowDataPacket[]>(
-    "SELECT 1 FROM skillSets WHERE skillKeyId = ? LIMIT 1",
+    "SELECT 1 FROM jobSkills WHERE skillKeyId = ? LIMIT 1",
     [id]
   );
   if (used.length > 0) {
@@ -323,6 +330,6 @@ export async function deleteSkillKey(id: number): Promise<void> {
     );
   }
 
-  // SQL cascades any remaining skillSets rows for this key.
+  // SQL cascades any remaining jobSkills rows for this key.
   await pool.query("DELETE FROM skillKeys WHERE id = ?", [id]);
 }

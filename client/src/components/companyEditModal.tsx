@@ -28,6 +28,7 @@ import {
 } from "@tabler/icons-react";
 import LocationPicker from "../components/LocationPicker";
 import RichTextarea from "./RichTextarea";
+import "./companyEditModal.css";
 
 interface LocationRow {
   id: number;
@@ -95,8 +96,23 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [unsavedDraftWarning, setUnsavedDraftWarning] = useState<{ index: number; address: string } | null>(null);
   const [suggestingIndex, setSuggestingIndex] = useState<number | null>(null);
+  const [highlightedLocationId, setHighlightedLocationId] = useState<number | null>(null);
+  // A map suggestion is kept only in client state. If the admin already typed
+  // an address, ask before overwriting it with the suggested text.
+  const [replaceSuggestion, setReplaceSuggestion] = useState<{
+    index: number;
+    current: string;
+    suggestion: string;
+  } | null>(null);
 
   const suggestionRequestId = useRef(0);
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimer.current) clearTimeout(highlightTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (opened && company) {
@@ -115,6 +131,30 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
     setLocations((prev) =>
       prev.map((loc, i) => (i === index ? { ...loc, displayAddress: value } : loc))
     );
+  }
+
+  function handleUseSuggestion(index: number) {
+    const loc = locations[index];
+    if (!loc) return;
+    const suggestion = loc.address || "";
+    if (!suggestion) return;
+
+    if (loc.displayAddress.trim()) {
+      setReplaceSuggestion({
+        index,
+        current: loc.displayAddress,
+        suggestion,
+      });
+      return;
+    }
+
+    updateLocationText(index, suggestion);
+  }
+
+  function confirmReplaceSuggestion() {
+    if (!replaceSuggestion) return;
+    updateLocationText(replaceSuggestion.index, replaceSuggestion.suggestion);
+    setReplaceSuggestion(null);
   }
 
   function updateLocationFromMap(index: number, latitude: number, longitude: number) {
@@ -282,6 +322,12 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
 
       const saved: LocationRow = await res.json();
       setLocations((prev) => prev.map((item, i) => (i === index ? saved : item)));
+
+      // Briefly highlight the card that was just created.
+      setHighlightedLocationId(saved.id);
+      if (highlightTimer.current) clearTimeout(highlightTimer.current);
+      highlightTimer.current = setTimeout(() => setHighlightedLocationId(null), 2400);
+
       return saved;
     } catch {
       alert("Something went wrong saving that location.");
@@ -519,6 +565,7 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
               return (
                 <Paper
                   key={loc.id || `draft-${i}`}
+                  className={highlightedLocationId === loc.id ? "location-created-highlight" : undefined}
                   withBorder
                   p="md"
                   radius="md"
@@ -595,7 +642,7 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
                           size="compact-xs"
                           color="green"
                           variant="light"
-                          onClick={() => updateLocationText(i, loc.address || "")}
+                          onClick={() => handleUseSuggestion(i)}
                         >
                           Use this
                         </Button>
@@ -695,6 +742,41 @@ export default function CompanyEditModal({ opened, onClose, company, onSaved }: 
           <Button color="green" radius="md" fullWidth onClick={() => setDeleteError(null)}>
             Got it
           </Button>
+        </Stack>
+      </Modal>
+
+      {/* Geocode Suggestion Replace Confirmation */}
+      <Modal
+        opened={!!replaceSuggestion}
+        onClose={() => setReplaceSuggestion(null)}
+        title="Replace address?"
+        centered
+        size="sm"
+      >
+        <Stack gap="md">
+          <Text size="sm" c="dimmed">
+            This branch already has an address:
+          </Text>
+          <Paper withBorder p="xs" bg="gray.0">
+            <Text size="sm" fw={600} c="dark.7">{replaceSuggestion?.current}</Text>
+          </Paper>
+          <Text size="sm" c="dimmed">Do you want to replace it with the suggested address?</Text>
+          <Paper withBorder p="xs" bg="green.0">
+            <Text size="sm" fw={600} c="dark.7">{replaceSuggestion?.suggestion}</Text>
+          </Paper>
+          <Group justify="flex-end" gap="xs" mt="sm">
+            <Button
+              variant="default"
+              size="xs"
+              radius="md"
+              onClick={() => setReplaceSuggestion(null)}
+            >
+              Keep current
+            </Button>
+            <Button color="green" size="xs" radius="md" onClick={confirmReplaceSuggestion}>
+              Replace address
+            </Button>
+          </Group>
         </Stack>
       </Modal>
 

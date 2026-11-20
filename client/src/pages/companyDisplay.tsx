@@ -217,7 +217,7 @@ export default function CompanyDisplay() {
             color="green"
             radius="md"
             rightSection={<IconExternalLink size={16} />}
-            onClick={() => window.open(`/companies/${company.id}`, "_blank")}
+            onClick={() => window.open(`/companies/${company.id}?from=company-display`, "_blank")}
           >
             View public page
           </Button>

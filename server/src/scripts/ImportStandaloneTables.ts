@@ -4,7 +4,7 @@
 //
 // Covered here:
 //   jobSectionTitles, companies, companyImages, otps, registerSessions, superAdmins
-// Tables with foreign keys (admins, assignments, planList, locations, jobs, ...)
+// Tables with foreign keys (admins, assignments, plans, locations, jobs, ...)
 // will be imported in a later pass once their parent tables are populated.
 
 import { readTable } from "../utils/jsonDB.js";
@@ -50,6 +50,17 @@ function toDatetime(value: unknown): SqlScalar {
 
   if (Number.isNaN(date.getTime())) return null;
   return date.toISOString().slice(0, 19).replace("T", " ");
+}
+
+/** expiresAt is computed in code as createdAt + 2 days. */
+function toExpiry(value: unknown): SqlScalar {
+  const created = toDatetime(value);
+  if (created === null) return null;
+  const date = new Date(`${String(created).replace(" ", "T")}Z`);
+  return new Date(date.getTime() + 2 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 19)
+    .replace("T", " ");
 }
 
 function toBool(value: unknown): 0 | 1 {
@@ -158,18 +169,20 @@ async function importOtps(): Promise<number> {
     Number(otp.attempts ?? 0),
     toBool(otp.used),
     toDatetime(otp.createdAt),
+    toExpiry(otp.createdAt),
   ]);
 
   if (rows.length === 0) return 0;
 
   await pool.query(
-    `INSERT INTO otps (id, otp, email, attempts, used, createdAt) VALUES ?
+    `INSERT INTO otps (id, otp, email, attempts, used, createdAt, expiresAt) VALUES ?
      ON DUPLICATE KEY UPDATE
        otp = VALUES(otp),
        email = VALUES(email),
        attempts = VALUES(attempts),
        used = VALUES(used),
-       createdAt = VALUES(createdAt)`,
+       createdAt = VALUES(createdAt),
+       expiresAt = VALUES(expiresAt)`,
     [rows]
   );
 
@@ -186,20 +199,22 @@ async function importRegisterSessions(): Promise<number> {
     session.packageLevel === undefined ? null : Number(session.packageLevel),
     toBool(session.otpVerified),
     toDatetime(session.createdAt),
+    toExpiry(session.createdAt),
   ]);
 
   if (rows.length === 0) return 0;
 
   await pool.query(
     `INSERT INTO registerSessions
-       (id, sid, step, email, packageLvl, otpVerified, createdAt)
+       (id, sid, step, email, packageLvl, otpVerified, createdAt, expiresAt)
      VALUES ?
      ON DUPLICATE KEY UPDATE
        step = VALUES(step),
        email = VALUES(email),
        packageLvl = VALUES(packageLvl),
        otpVerified = VALUES(otpVerified),
-       createdAt = VALUES(createdAt)`,
+       createdAt = VALUES(createdAt),
+       expiresAt = VALUES(expiresAt)`,
     [rows]
   );
 

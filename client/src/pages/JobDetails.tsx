@@ -372,11 +372,21 @@ function JobDetails({ isPreview: isPreviewProp }: JobDetailsProps) {
                 withBorder
                 className="card-paper"
                 h="100%"
-                onClick={canOpenCompany ? () => navigate(`/companies/${companyId}`) : undefined}
+                onClick={
+                  canOpenCompany
+                    ? () =>
+                        navigate(`/companies/${companyId}`, {
+                          state: { fromJobDetails: true, jobId: id },
+                        })
+                    : undefined
+                }
                 onKeyDown={
                   canOpenCompany
                     ? (e: React.KeyboardEvent) => {
-                        if (e.key === "Enter") navigate(`/companies/${companyId}`);
+                        if (e.key === "Enter")
+                          navigate(`/companies/${companyId}`, {
+                            state: { fromJobDetails: true, jobId: id },
+                          });
                       }
                     : undefined
                 }

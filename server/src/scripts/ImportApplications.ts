@@ -15,8 +15,6 @@ interface ApplicationJson {
   name: string;
   email: string;
   phone?: string;
-  gender?: string;
-  age?: string | number;
   cvPath?: string;
   appliedAt?: string;
 }
@@ -46,21 +44,18 @@ async function main(): Promise<void> {
       skipped += 1;
       continue;
     }
-    const numericAge = Number(app.age);
-    // applications.age is TINYINT UNSIGNED (0-255); the JSON contains "-46".
-    const validAge = Number.isInteger(numericAge) && numericAge >= 0 && numericAge <= 255
-      ? numericAge
-      : null;
+    // The legacy JSON has gender/age but no real birth dates, so birthDate is
+    // left NULL. Every imported application starts with the default status.
     rows.push([
       Number(app.id),
       jobPostId,
       String(app.name ?? ""),
       String(app.email ?? ""),
       app.phone ?? null,
-      app.gender ?? null,
-      validAge,
+      null, // birthDate
       app.cvPath ?? null,
       toMysqlDateTime(app.appliedAt),
+      "pending", // status
     ]);
   }
 
@@ -69,7 +64,7 @@ async function main(): Promise<void> {
     for (let i = 0; i < rows.length; i += 400) {
       await pool.query(
         `INSERT INTO applications
-           (id, jobPostId, name, email, phone, gender, age, cvPath, appliedAt)
+           (id, jobPostId, name, email, phone, birthDate, cvPath, appliedAt, status)
          VALUES ?`,
         [rows.slice(i, i + 400)]
       );

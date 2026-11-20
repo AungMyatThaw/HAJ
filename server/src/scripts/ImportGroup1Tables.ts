@@ -3,14 +3,17 @@
 // Run from the server folder:  npx tsx src/scripts/ImportGroup1Tables.ts
 //
 // Covered here (in dependency order):
-//   admins, assignments, planList, locations
+//   admins, assignments, plans, locations
 //
 // Notes:
 // - admins.assignedJobGroups (names) are normalized into assignments (adminId, jobGroupId).
 // - JSON admin companyId 0 becomes NULL.
-// - planList.packageLvl is INT (number of days); JSON "Plan 1" -> 30, etc.
-// - planList dates are DATE; notifiedMilestone is not stored in SQL.
-// - locations.displayAddress falls back to address/title when missing.
+// - plans.packageLvl is INT (number of days); JSON "Plan 1" -> 30, etc.
+// - plans dates are DATE; notifiedMilestone is not stored in SQL.
+// - locations has ONE address column (VARCHAR(500) NOT NULL). The JSON
+//   displayAddress/address values are merged into it, falling back to title.
+// - JSON locations.country strings are resolved to countries.id; unknown or
+//   empty values stay NULL (the old column was nullable).
 
 import type { RowDataPacket } from "mysql2";
 import { readTable } from "../utils/jsonDB.js";
@@ -196,7 +199,7 @@ async function importAssignments(): Promise<number> {
   return pairs.length;
 }
 
-async function importPlanList(): Promise<number> {
+async function importPlans(): Promise<number> {
   const plans = await readTable<PlanJson>("planList");
   const rows = plans.map((p) => [
     Number(p.id),
@@ -209,7 +212,7 @@ async function importPlanList(): Promise<number> {
   if (rows.length === 0) return 0;
 
   await pool.query(
-    `INSERT INTO planList (id, companyId, startDate, endDate, packageLvl, isActive) VALUES ?
+    `INSERT INTO plans (id, companyId, startDate, endDate, packageLvl, isActive) VALUES ?
      ON DUPLICATE KEY UPDATE
        companyId = VALUES(companyId),
        startDate = VALUES(startDate),
@@ -221,42 +224,83 @@ async function importPlanList(): Promise<number> {
   return rows.length;
 }
 
+// JSON country labels are free text (English, Burmese, Japanese and French).
+// Map the localized spellings we know, then fall back to the ISO code / English
+// name imported from countries.json. Anything unknown stays NULL.
+const COUNTRY_CODE_ALIASES: Record<string, string> = {
+  "မြန်မာ": "MM",
+  myanmar: "MM",
+  "日本": "JP",
+  japan: "JP",
+  france: "FR",
+  "guinée": "GN",
+  guinea: "GN",
+};
+
+interface CountryLookup {
+  byCode: Map<string, number>;
+  byName: Map<string, number>;
+}
+
+async function loadCountryLookup(): Promise<CountryLookup> {
+  const [rows] = await pool.query<
+    (RowDataPacket & { id: number; countryCode: string; name: string })[]
+  >("SELECT id, countryCode, name FROM countries");
+  const byCode = new Map<string, number>();
+  const byName = new Map<string, number>();
+  for (const row of rows) {
+    byCode.set(String(row.countryCode).trim().toUpperCase(), Number(row.id));
+    byName.set(String(row.name).trim().toLowerCase(), Number(row.id));
+  }
+  return { byCode, byName };
+}
+
+function resolveCountryId(raw: string | null | undefined, lookup: CountryLookup): number | null {
+  const text = String(raw ?? "").trim();
+  if (!text) return null;
+  const key = text.toLowerCase();
+  const code = COUNTRY_CODE_ALIASES[key] ?? text.toUpperCase();
+  return lookup.byCode.get(code.toUpperCase()) ?? lookup.byName.get(key) ?? null;
+}
+
 async function importLocations(): Promise<number> {
-  const locations = await readTable<LocationJson>("locations");
+  const [locations, lookup] = await Promise.all([
+    readTable<LocationJson>("locations"),
+    loadCountryLookup(),
+  ]);
   const rows = locations.map((loc) => {
-    const displayAddress =
+    // The single `address` column holds the admin-visible text. Older rows only
+    // had `address`; a few only had a title, so keep the old fallback chain.
+    const address =
       (loc.displayAddress && String(loc.displayAddress).trim()) ||
       (loc.address && String(loc.address).trim()) ||
       (loc.title && String(loc.title).trim()) ||
       "";
-    const address = toNullableString(loc.address);
     return [
       Number(loc.id),
       Number(loc.companyId),
-      String(loc.title ?? ""),
-      displayAddress,
-      address,
+      resolveCountryId(loc.country, lookup),
       toNullableString(loc.postalCodes),
-      toNullableString(loc.country),
+      String(loc.title ?? ""),
+      address,
       toNullableDecimal(loc.latitude),
       toNullableDecimal(loc.longitude),
-      toSqlDatetime(loc.createdAt),
-      toSqlDatetime(loc.updatedAt),
+      toSqlDatetime(loc.createdAt ?? new Date().toISOString()),
+      toSqlDatetime(loc.updatedAt ?? new Date().toISOString()),
     ];
   });
   if (rows.length === 0) return 0;
 
   await pool.query(
     `INSERT INTO locations
-       (id, companyId, title, displayAddress, address, postalCodes, country, latitude, longitude, createdAt, updatedAt)
+       (id, companyId, countryId, postalCodes, title, address, latitude, longitude, createdAt, updatedAt)
      VALUES ?
      ON DUPLICATE KEY UPDATE
        companyId = VALUES(companyId),
-       title = VALUES(title),
-       displayAddress = VALUES(displayAddress),
-       address = VALUES(address),
+       countryId = VALUES(countryId),
        postalCodes = VALUES(postalCodes),
-       country = VALUES(country),
+       title = VALUES(title),
+       address = VALUES(address),
        latitude = VALUES(latitude),
        longitude = VALUES(longitude),
        createdAt = COALESCE(VALUES(createdAt), createdAt),
@@ -269,13 +313,13 @@ async function importLocations(): Promise<number> {
 async function main(): Promise<void> {
   const admins = await importAdmins();
   const assignments = await importAssignments();
-  const plans = await importPlanList();
+  const plans = await importPlans();
   const locations = await importLocations();
 
   console.log("Group 1 tables imported:");
   console.log(`  admins       : ${admins}`);
   console.log(`  assignments  : ${assignments}`);
-  console.log(`  planList     : ${plans}`);
+  console.log(`  plans        : ${plans}`);
   console.log(`  locations    : ${locations}`);
 
   await pool.end();

@@ -18,10 +18,10 @@ export async function getCountryOptions(): Promise<{
   // One query replaces: read countries + read all jobs + count in a JS Map.
   // LEFT JOIN keeps countries that have zero jobs (they go to "others").
   const [rows] = await pool.query<CountryCountRow[]>(
-    `SELECT c.code, c.name, COUNT(j.id) AS jobCount
+    `SELECT c.countryCode AS code, c.name, COUNT(j.id) AS jobCount
        FROM countries c
-       LEFT JOIN jobPosts j ON j.countryCode = c.code
-      GROUP BY c.code, c.name
+       LEFT JOIN jobPosts j ON j.countryId = c.id
+      GROUP BY c.id, c.countryCode, c.name
       ORDER BY c.name`
   );
 

@@ -19,8 +19,8 @@ export interface ApplicationData {
   name: string;
   email: string;
   phone: string;
-  gender: string;
-  age: string;
+  birthDate: string;
+  status: string;
   cvPath: string;
   appliedAt: string;
 }
@@ -31,8 +31,8 @@ interface ApplicationDbRow extends RowDataPacket {
   name: string;
   email: string;
   phone: string | null;
-  gender: string | null;
-  age: number | null;
+  birthDate: string | Date | null;
+  status: string;
   cvPath: string | null;
   appliedAt: string;
 }
@@ -59,6 +59,13 @@ function toMysqlDateTime(value: unknown): string {
   return toIso(value).slice(0, 19).replace("T", " ");
 }
 
+function toDateString(value: unknown): string {
+  if (!value) return "";
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  const text = String(value);
+  return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : "";
+}
+
 function mapApplication(row: ApplicationDbRow): ApplicationData {
   return {
     id: Number(row.id),
@@ -66,8 +73,8 @@ function mapApplication(row: ApplicationDbRow): ApplicationData {
     name: row.name,
     email: row.email,
     phone: row.phone ?? "",
-    gender: row.gender ?? "",
-    age: row.age === null || row.age === undefined ? "" : String(row.age),
+    birthDate: toDateString(row.birthDate),
+    status: row.status ?? "pending",
     cvPath: row.cvPath ?? "",
     appliedAt: toIso(row.appliedAt),
   };
@@ -107,7 +114,7 @@ export async function getApplicantsByJobId(
   const isActive = !!jp && Boolean(jp.isActive) && !isDateExpired(jp.endDate);
 
   const [applicationRows] = await pool.query<ApplicationDbRow[]>(
-    "SELECT id, jobPostId, name, email, phone, gender, age, cvPath, appliedAt FROM applications WHERE jobPostId = ? ORDER BY id",
+    "SELECT id, jobPostId, name, email, phone, birthDate, cvPath, appliedAt, status FROM applications WHERE jobPostId = ? ORDER BY id",
     [numericJobId]
   );
 
@@ -122,13 +129,29 @@ function getCvPathFromFile(file?: Express.Multer.File): string {
   return file ? toUploadsUrl(file) : "";
 }
 
+function normalizeBirthDate(value: unknown): string {
+  if (value === undefined || value === null) return "";
+  const text = String(value).trim();
+  if (!text) return "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    throw new Error("Invalid birth date format. Use YYYY-MM-DD.");
+  }
+  const parsed = new Date(`${text}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== text) {
+    throw new Error("Invalid birth date.");
+  }
+  return text;
+}
+
 export async function createApplicant(req: Request): Promise<ApplicationData> {
   const body = req.body || {};
-  const { jobId, name, email, phone, gender, age } = body;
+  const { jobId, name, email, phone, birthDate } = body;
 
-  if (!name || !email || !phone || !gender || !age) {
+  if (!name || !email || !phone) {
     throw new Error("All applicant fields are required.");
   }
+
+  const normalizedBirthDate = normalizeBirthDate(birthDate);
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(String(email).trim())) {
@@ -152,23 +175,19 @@ export async function createApplicant(req: Request): Promise<ApplicationData> {
     throw new Error("Job not found.");
   }
 
-  const numericAge = Number(age);
-  const validAge = Number.isInteger(numericAge) && numericAge >= 0 && numericAge <= 255
-    ? numericAge
-    : null;
   const [result] = await pool.query<ResultSetHeader>(
     `INSERT INTO applications
-       (jobPostId, name, email, phone, gender, age, cvPath, appliedAt)
+       (jobPostId, name, email, phone, birthDate, cvPath, appliedAt, status)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       numericJobId,
       String(name).trim(),
       String(email).trim(),
       String(phone).trim(),
-      String(gender),
-      validAge,
+      normalizedBirthDate || null,
       getCvPathFromFile(req.file),
       toMysqlDateTime(new Date().toISOString()),
+      "pending",
     ]
   );
 
@@ -178,8 +197,8 @@ export async function createApplicant(req: Request): Promise<ApplicationData> {
     name: String(name).trim(),
     email: String(email).trim(),
     phone: String(phone).trim(),
-    gender: String(gender),
-    age: String(age),
+    birthDate: normalizedBirthDate,
+    status: "pending",
     cvPath: getCvPathFromFile(req.file),
     appliedAt: new Date().toISOString(),
   };

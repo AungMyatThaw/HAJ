@@ -42,8 +42,8 @@ export interface Applicant {
   name: string;
   email: string;
   phone: string;
-  gender?: string;
-  age?: string;
+  birthDate?: string;
+  status?: string;
   cvPath: string;
   appliedAt: string;
 }
@@ -64,9 +64,8 @@ export default function ApplicantsPage() {
   // ── Filters state ─────────────────────────────────────
   const [filterSearch, setFilterSearch] = useState("");
   const [filterDate, setFilterDate] = useState("");
-  const [filterGender, setFilterGender] = useState<string | null>(null);
-  const [filterMinAge, setFilterMinAge] = useState<string>("");
-  const [filterMaxAge, setFilterMaxAge] = useState<string>("");
+  const [filterBirthDate, setFilterBirthDate] = useState("");
+  const [filterStatus, setFilterStatus] = useState<string | null>(null);
 
   // Selection & deletion state
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -132,46 +131,35 @@ export default function ApplicantsPage() {
         }
       }
 
-      // 3. Gender Filter
-      if (filterGender && filterGender !== "all") {
-        if ((app.gender || "").toLowerCase() !== filterGender.toLowerCase()) {
+      // 3. Birth Date Filter (applicants with no birth date are excluded)
+      if (filterBirthDate) {
+        if (!app.birthDate || app.birthDate.slice(0, 10) !== filterBirthDate) {
           return false;
         }
       }
 
-      // 4. Age limitation number range
-      const appAge = Number(app.age);
-      if (filterMinAge.trim() !== "") {
-        const min = Number(filterMinAge);
-        if (!isNaN(min)) {
-          if (isNaN(appAge) || appAge < min) return false;
-        }
-      }
-
-      if (filterMaxAge.trim() !== "") {
-        const max = Number(filterMaxAge);
-        if (!isNaN(max)) {
-          if (isNaN(appAge) || appAge > max) return false;
+      // 4. Application Status Filter
+      if (filterStatus && filterStatus !== "all") {
+        if ((app.status || "").toLowerCase() !== filterStatus.toLowerCase()) {
+          return false;
         }
       }
 
       return true;
     });
-  }, [applicants, filterSearch, filterDate, filterGender, filterMinAge, filterMaxAge]);
+  }, [applicants, filterSearch, filterDate, filterBirthDate, filterStatus]);
 
   const hasActiveFilters =
     Boolean(filterSearch.trim()) ||
     Boolean(filterDate) ||
-    Boolean(filterGender && filterGender !== "all") ||
-    filterMinAge.trim() !== "" ||
-    filterMaxAge.trim() !== "";
+    Boolean(filterBirthDate) ||
+    Boolean(filterStatus && filterStatus !== "all");
 
   const handleResetFilters = () => {
     setFilterSearch("");
     setFilterDate("");
-    setFilterGender(null);
-    setFilterMinAge("");
-    setFilterMaxAge("");
+    setFilterBirthDate("");
+    setFilterStatus(null);
     setPage(1);
   };
 
@@ -186,7 +174,7 @@ export default function ApplicantsPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [pageSize, filterSearch, filterDate, filterGender, filterMinAge, filterMaxAge]);
+  }, [pageSize, filterSearch, filterDate, filterBirthDate, filterStatus]);
 
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
@@ -262,9 +250,9 @@ export default function ApplicantsPage() {
     }
   };
 
-  const formatGender = (g?: string) => {
-    if (!g) return "N/A";
-    return g.charAt(0).toUpperCase() + g.slice(1).toLowerCase();
+  const formatStatus = (status?: string) => {
+    if (!status) return "N/A";
+    return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
   };
 
   return (
@@ -389,54 +377,32 @@ export default function ApplicantsPage() {
               ariaLabel="Filter by applied date"
             />
 
-            {/* 3. Gender Dropdown */}
+            {/* 3. Birth Date Filter */}
+            <DateFilterInput
+              placeholder="Birth Date"
+              value={filterBirthDate}
+              onChange={setFilterBirthDate}
+              minWidth={140}
+              ariaLabel="Filter by birth date"
+            />
+
+            {/* 4. Application Status Dropdown */}
             <Select
-              placeholder="Gender"
+              placeholder="Status"
               data={[
-                { value: "male", label: "Male" },
-                { value: "female", label: "Female" },
+                { value: "pending", label: "Pending" },
+                { value: "reviewed", label: "Reviewed" },
+                { value: "accepted", label: "Accepted" },
+                { value: "rejected", label: "Rejected" },
               ]}
-              value={filterGender}
-              onChange={setFilterGender}
+              value={filterStatus}
+              onChange={setFilterStatus}
               clearable
               size="sm"
               radius="md"
               rightSection={<IconChevronDown size={14} />}
               styles={{ input: { borderColor: "#CBD5E1", minWidth: 110, width: 110 } }}
             />
-
-            {/* 4. Age Limitation Number Range */}
-            <Group gap={4} align="center">
-              <TextInput
-                placeholder="Min Age"
-                type="number"
-                min={0}
-                max={120}
-                value={filterMinAge}
-                onChange={(e) => setFilterMinAge(e.target.value)}
-                size="sm"
-                radius="md"
-                w={85}
-                styles={{ input: { borderColor: "#CBD5E1" } }}
-                aria-label="Minimum age"
-              />
-              <Text size="sm" c="dimmed">
-                -
-              </Text>
-              <TextInput
-                placeholder="Max Age"
-                type="number"
-                min={0}
-                max={120}
-                value={filterMaxAge}
-                onChange={(e) => setFilterMaxAge(e.target.value)}
-                size="sm"
-                radius="md"
-                w={85}
-                styles={{ input: { borderColor: "#CBD5E1" } }}
-                aria-label="Maximum age"
-              />
-            </Group>
 
             {/* 5. Reset Filters Button (Icon only, never disabled) */}
             <Tooltip label="Reset Filters" withArrow position="bottom">
@@ -507,11 +473,11 @@ export default function ApplicantsPage() {
                     <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 14px" }}>
                       Phone
                     </Table.Th>
-                    <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 14px", textAlign: "center", width: 100 }}>
-                      Gender
+                    <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 14px", textAlign: "center", width: 120 }}>
+                      Birth Date
                     </Table.Th>
-                    <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 14px", textAlign: "center", width: 80 }}>
-                      Age
+                    <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 14px", textAlign: "center", width: 100 }}>
+                      Status
                     </Table.Th>
                     <Table.Th style={{ color: "#FFFFFF", fontWeight: 700, padding: "12px 14px" }}>
                       Applied Date
@@ -561,23 +527,25 @@ export default function ApplicantsPage() {
                         <Table.Td style={{ padding: "11px 14px", color: "#374151" }}>{app.email}</Table.Td>
                         <Table.Td style={{ padding: "11px 14px", color: "#374151" }}>{app.phone}</Table.Td>
                         <Table.Td style={{ padding: "11px 14px", textAlign: "center", color: "#374151" }}>
+                          {app.birthDate ? app.birthDate.slice(0, 10) : "N/A"}
+                        </Table.Td>
+                        <Table.Td style={{ padding: "11px 14px", textAlign: "center", color: "#374151" }}>
                           <Badge
                             variant="light"
                             color={
-                              (app.gender || "").toLowerCase() === "female"
-                                ? "pink"
-                                : (app.gender || "").toLowerCase() === "male"
-                                ? "teal"
+                              (app.status || "").toLowerCase() === "accepted"
+                                ? "green"
+                                : (app.status || "").toLowerCase() === "rejected"
+                                ? "red"
+                                : (app.status || "").toLowerCase() === "reviewed"
+                                ? "blue"
                                 : "gray"
                             }
                             radius="sm"
                             size="sm"
                           >
-                            {formatGender(app.gender)}
+                            {formatStatus(app.status)}
                           </Badge>
-                        </Table.Td>
-                        <Table.Td style={{ padding: "11px 14px", textAlign: "center", color: "#374151", fontWeight: 500 }}>
-                          {app.age || "N/A"}
                         </Table.Td>
                         <Table.Td style={{ padding: "11px 14px", color: "#374151" }}>
                           {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : "N/A"}

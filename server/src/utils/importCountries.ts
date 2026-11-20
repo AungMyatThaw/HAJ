@@ -16,9 +16,9 @@ async function main(): Promise<void> {
   const values = countries.map((c) => [c.code, c.name]);
 
   // ON DUPLICATE KEY UPDATE makes the script safe to run twice
-  // (code is UNIQUE, so an existing code just gets its name refreshed).
+  // (countryCode is UNIQUE, so an existing code just gets its name refreshed).
   const [result] = await pool.query(
-    "INSERT INTO countries (code, name) VALUES ? ON DUPLICATE KEY UPDATE name = VALUES(name)",
+    "INSERT INTO countries (countryCode, name) VALUES ? ON DUPLICATE KEY UPDATE name = VALUES(name)",
     [values]
   );
 

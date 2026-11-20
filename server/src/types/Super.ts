@@ -1,7 +1,7 @@
 // Server-side types for the Super Admin dashboard.
 // (The client needs a copy of CompanyPlanRow / PlanStatus - keep them in sync.)
 
-// One row per company in SQL planList. SQL stores packageLvl as INT (days);
+// One row per company in SQL plans. SQL stores packageLvl as INT (days);
 // the service maps it to the API label ("Plan 1", ...). Status and remaining
 // days are DERIVED (see utils/planStatus.ts), so they can never go out of sync.
 export interface PlanRow {

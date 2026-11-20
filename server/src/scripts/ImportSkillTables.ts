@@ -2,7 +2,7 @@
 // One-time import for skillCategories and skillKeys from models/data/*.json.
 // Run from the server folder:  npx tsx src/scripts/ImportSkillTables.ts
 //
-// Note: skillSets stays JSON-backed until jobPosts are migrated.
+// Note: job skills live in the jobSkills table and are imported by ImportJobTables.ts.
 
 import { readTable } from "../utils/jsonDB.js";
 import { pool } from "../utils/db.js";

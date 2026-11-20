@@ -229,7 +229,7 @@ export async function getPublicCompany(companyId: number): Promise<PublicCompany
       .map((l) => ({
         id: Number(l.id),
         title: l.title ?? "",
-        displayAddress: l.displayAddress || l.address || "",
+        displayAddress: l.displayAddress ?? l.address ?? "",
         postalCodes: l.postalCodes ?? "",
         country: l.country ?? "",
         latitude: Number(l.latitude ?? 0),

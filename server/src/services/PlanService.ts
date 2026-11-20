@@ -8,9 +8,9 @@ import {
 } from "./expirationNotifier.js";
 
 // Kept for compatibility with existing imports; plans are stored in SQL.
-export const PLAN_TABLE = "planList";
+export const PLAN_TABLE = "plans";
 
-// planList.packageLvl is INT in SQL (number of days). Package labels are an
+// plans.packageLvl is INT in SQL (number of days). Package labels are an
 // in-code constant used only for the existing API/UI shape (no reference table).
 const PACKAGE_PLAN_LIST: PackagePlan[] = [
   { id: 1, packageLvl: "Plan 1", days: 30, description: "30 Days Package" },
@@ -44,7 +44,7 @@ function normalizeLabel(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, "");
 }
 
-/** Number-of-days stored in planList.packageLvl -> API label ("Plan 1", ...). */
+/** Number-of-days stored in plans.packageLvl -> API label ("Plan 1", ...). */
 export function packageLvlToLabel(days: number): string {
   const found = PACKAGE_PLAN_LIST.find((p) => p.days === days);
   if (found) return found.packageLvl;
@@ -125,14 +125,14 @@ export class ServiceError extends Error {
 
 export async function getPlans(): Promise<PlanRow[]> {
   const [rows] = await pool.query<PlanDbRow[]>(
-    "SELECT id, companyId, startDate, endDate, packageLvl, isActive FROM planList ORDER BY id"
+    "SELECT id, companyId, startDate, endDate, packageLvl, isActive FROM plans ORDER BY id"
   );
   return rows.map(mapPlan);
 }
 
 export async function getPlanForCompany(companyId: number): Promise<PlanRow | undefined> {
   const [rows] = await pool.query<PlanDbRow[]>(
-    "SELECT id, companyId, startDate, endDate, packageLvl, isActive FROM planList WHERE companyId = ? LIMIT 1",
+    "SELECT id, companyId, startDate, endDate, packageLvl, isActive FROM plans WHERE companyId = ? LIMIT 1",
     [companyId]
   );
   return rows.length > 0 ? mapPlan(rows[0]) : undefined;
@@ -178,7 +178,7 @@ export async function updatePlan(companyId: number, changes: PlanChanges): Promi
     const end = new Date(now + addDays * MS_PER_DAY).toISOString().slice(0, 10);
 
     await pool.query(
-      `INSERT INTO planList (companyId, startDate, endDate, packageLvl, isActive)
+      `INSERT INTO plans (companyId, startDate, endDate, packageLvl, isActive)
        VALUES (?, ?, ?, ?, ?)`,
       [companyId, start, end, packageLvlToDays(packageLvl), isActive ?? true ? 1 : 0]
     );
@@ -218,7 +218,7 @@ export async function updatePlan(companyId: number, changes: PlanChanges): Promi
 
   if (updates.length > 0) {
     values.push(companyId);
-    await pool.query(`UPDATE planList SET ${updates.join(", ")} WHERE companyId = ?`, values);
+    await pool.query(`UPDATE plans SET ${updates.join(", ")} WHERE companyId = ?`, values);
   }
 
   const updated = await getPlanForCompany(companyId);
@@ -240,7 +240,7 @@ export async function upsertCompanyPlan(input: {
   isActive: boolean;
 }): Promise<void> {
   await pool.query(
-    `INSERT INTO planList (companyId, startDate, endDate, packageLvl, isActive)
+    `INSERT INTO plans (companyId, startDate, endDate, packageLvl, isActive)
      VALUES (?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE
        startDate = VALUES(startDate),

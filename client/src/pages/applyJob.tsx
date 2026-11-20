@@ -4,7 +4,6 @@ import {
   AppShell,
   Container,
   Group,
-  Box,
   Text,
   Title,
   Anchor,
@@ -17,7 +16,6 @@ import {
   SimpleGrid,
   Alert,
   Divider,
-  UnstyledButton,
   Modal,
   List,
 } from "@mantine/core";
@@ -30,8 +28,7 @@ interface FormErrors {
   name?: string | null;
   email?: string | null;
   phone?: string | null;
-  gender?: string | null;
-  age?: string | null;
+  birthDate?: string | null;
   terms?: string | null;
   cv?: string | null;
   general?: string | null;
@@ -41,8 +38,7 @@ interface ApplyFormValues {
   name: string;
   email: string;
   phone: string;
-  gender: string;
-  age: string;
+  birthDate: string;
   termsAccepted: boolean;
   cvFile: File | null;
 }
@@ -65,8 +61,12 @@ function validateForm(values: ApplyFormValues): FormErrors {
   }
 
   if (!trimmedPhone) errors.phone = "Phone number is required.";
-  if (!values.gender) errors.gender = "Please select a gender";
-  if (!values.age.trim()) errors.age = "Age is required";
+  if (
+    values.birthDate.trim() &&
+    !/^\d{4}-\d{2}-\d{2}$/.test(values.birthDate.trim())
+  ) {
+    errors.birthDate = "Please enter a valid birth date.";
+  }
   if (!values.termsAccepted) errors.terms = "You must accept the terms and conditions to continue.";
   if (values.termsAccepted && !values.cvFile) errors.cv = "Please upload your CV.";
 
@@ -80,8 +80,7 @@ function ApplyJob() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [gender, setGender] = useState("");
-  const [age, setAge] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [cvFile, setCvFile] = useState<File | null>(null);
 
@@ -98,8 +97,7 @@ function ApplyJob() {
       name,
       email,
       phone,
-      gender,
-      age,
+      birthDate,
       termsAccepted,
       cvFile,
     });
@@ -120,8 +118,7 @@ function ApplyJob() {
       formData.append("name", trimmedName);
       formData.append("email", trimmedEmail);
       formData.append("phone", trimmedPhone);
-      formData.append("gender", gender);
-      formData.append("age", age);
+      if (birthDate.trim()) formData.append("birthDate", birthDate.trim());
       if (cvFile) formData.append("cv", cvFile);
 
       const response = await fetch("http://localhost:5000/api/applications", {
@@ -260,83 +257,17 @@ function ApplyJob() {
                     required
                   />
 
-                  <Box>
-                    <Text size="sm" fw={500} mb={4}>
-                      Gender <Text component="span" c="red">*</Text>
-                    </Text>
-                    <Box
-                      style={{
-                        display: "flex",
-                        backgroundColor: "#F1F5F9",
-                        padding: "3px",
-                        borderRadius: "8px",
-                        border: "1px solid #E2E8F0",
-                        gap: "4px",
-                        width: "100%",
-                      }}
-                    >
-                      <UnstyledButton
-                        type="button"
-                        onClick={() => {
-                          setGender("male");
-                          if (errors.gender) setErrors({ ...errors, gender: null });
-                        }}
-                        style={{
-                          flex: 1,
-                          textAlign: "center",
-                          padding: "4px 12px",
-                          borderRadius: "6px",
-                          fontWeight: 600,
-                          fontSize: "0.875rem",
-                          backgroundColor: gender === "male" ? "#16A34A" : "transparent",
-                          color: gender === "male" ? "#FFFFFF" : "#475569",
-                          boxShadow: gender === "male" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-                          transition: "all 0.15s ease",
-                        }}
-                      >
-                        Male
-                      </UnstyledButton>
-                      <UnstyledButton
-                        type="button"
-                        onClick={() => {
-                          setGender("female");
-                          if (errors.gender) setErrors({ ...errors, gender: null });
-                        }}
-                        style={{
-                          flex: 1,
-                          textAlign: "center",
-                          padding: "4px 12px",
-                          borderRadius: "6px",
-                          fontWeight: 600,
-                          fontSize: "0.875rem",
-                          backgroundColor: gender === "female" ? "#16A34A" : "transparent",
-                          color: gender === "female" ? "#FFFFFF" : "#475569",
-                          boxShadow: gender === "female" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-                          transition: "all 0.15s ease",
-                        }}
-                      >
-                        Female
-                      </UnstyledButton>
-                    </Box>
-                    {errors.gender && (
-                      <Text size="xs" c="red" mt={4}>
-                        {errors.gender}
-                      </Text>
-                    )}
-                  </Box>
-
                   <TextInput
                     size="sm"
-                    label="Age"
-                    placeholder="18"
-                    type="number"
-                    value={age}
+                    label="Birth Date"
+                    placeholder="YYYY-MM-DD"
+                    type="date"
+                    value={birthDate}
                     onChange={(e) => {
-                      setAge(e.target.value);
-                      if (errors.age) setErrors({ ...errors, age: null });
+                      setBirthDate(e.target.value);
+                      if (errors.birthDate) setErrors({ ...errors, birthDate: null });
                     }}
-                    error={errors.age}
-                    required
+                    error={errors.birthDate}
                   />
 
                   <Divider my="xs" />

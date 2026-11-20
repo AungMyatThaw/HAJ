@@ -4,7 +4,8 @@
 // - createdAt is always written by code as a UTC string (toSqlDatetime), never left
 //   to the column default, so it matches how toEpochMs reads it back.
 // - The controller/client field is `packageLevel` (30/60/90 days); the column is `packageLvl`.
-// - Sessions older than 48 hours count as expired and are never returned.
+// - Sessions expire 48 hours after creation via expiresAt; expired sessions are
+//   never returned and are periodically removed.
 
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { pool } from "../utils/db.js";
@@ -48,13 +49,20 @@ function generateSid(): string {
   return Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
 }
 
-// Anything created before this moment is expired.
-function expiryCutoff(): string {
-  return toSqlDatetime(Date.now() - SESSION_TTL_MS) ?? "1970-01-01 00:00:01";
+// Current SQL datetime; a session is active only while expiresAt > now.
+function nowSql(): string {
+  return toSqlDatetime(Date.now()) ?? "1970-01-01 00:00:01";
+}
+
+// expiresAt is derived from the createdAt string written by code (UTC).
+function expiryFrom(createdAt: string): string {
+  const parsed = Date.parse(`${createdAt.replace(" ", "T")}Z`);
+  const base = Number.isNaN(parsed) ? Date.now() : parsed;
+  return new Date(base + SESSION_TTL_MS).toISOString().slice(0, 19).replace("T", " ");
 }
 
 async function deleteExpiredSessions(): Promise<void> {
-  await pool.query("DELETE FROM registerSessions WHERE createdAt <= ?", [expiryCutoff()]);
+  await pool.query("DELETE FROM registerSessions WHERE expiresAt <= ?", [nowSql()]);
 }
 
 async function createRegisterSession(input: {
@@ -66,16 +74,18 @@ async function createRegisterSession(input: {
   await deleteExpiredSessions(); // housekeeping: keeps the table small
 
   const sid = generateSid();
+  const createdAt = toSqlDatetime(Date.now()) ?? "1970-01-01 00:00:01";
   await pool.query<ResultSetHeader>(
-    `INSERT INTO registerSessions (sid, step, email, packageLvl, otpVerified, createdAt)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO registerSessions (sid, step, email, packageLvl, otpVerified, createdAt, expiresAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
       sid,
       input.step,
       input.email,
       input.packageLevel ?? null,
       input.otpVerified ? 1 : 0,
-      toSqlDatetime(Date.now()),
+      createdAt,
+      expiryFrom(createdAt),
     ]
   );
   return sid;
@@ -83,16 +93,16 @@ async function createRegisterSession(input: {
 
 export async function listActiveRegisterSessions(): Promise<RegisterSessionEntry[]> {
   const [rows] = await pool.query<RegisterSessionDbRow[]>(
-    "SELECT * FROM registerSessions WHERE createdAt > ? ORDER BY id",
-    [expiryCutoff()]
+    "SELECT * FROM registerSessions WHERE expiresAt > ? ORDER BY id",
+    [nowSql()]
   );
   return rows.map(mapSession);
 }
 
 export async function findRegisterSessionBySid(sid: string): Promise<RegisterSessionEntry | null> {
   const [rows] = await pool.query<RegisterSessionDbRow[]>(
-    "SELECT * FROM registerSessions WHERE sid = ? AND createdAt > ? LIMIT 1",
-    [sid, expiryCutoff()]
+    "SELECT * FROM registerSessions WHERE sid = ? AND expiresAt > ? LIMIT 1",
+    [sid, nowSql()]
   );
   return rows.length > 0 ? mapSession(rows[0]) : null;
 }
@@ -100,8 +110,8 @@ export async function findRegisterSessionBySid(sid: string): Promise<RegisterSes
 /** Newest active session for this email. */
 export async function findRegisterSessionByEmail(email: string): Promise<RegisterSessionEntry | null> {
   const [rows] = await pool.query<RegisterSessionDbRow[]>(
-    "SELECT * FROM registerSessions WHERE email = ? AND createdAt > ? ORDER BY id DESC LIMIT 1",
-    [email, expiryCutoff()]
+    "SELECT * FROM registerSessions WHERE email = ? AND expiresAt > ? ORDER BY id DESC LIMIT 1",
+    [email, nowSql()]
   );
   return rows.length > 0 ? mapSession(rows[0]) : null;
 }
@@ -110,9 +120,9 @@ export async function findRegisterSessionByEmail(email: string): Promise<Registe
 export async function findVerifiedRegisterSession(email: string): Promise<RegisterSessionEntry | null> {
   const [rows] = await pool.query<RegisterSessionDbRow[]>(
     `SELECT * FROM registerSessions
-     WHERE email = ? AND otpVerified = TRUE AND createdAt > ?
+     WHERE email = ? AND otpVerified = TRUE AND expiresAt > ?
      ORDER BY id DESC LIMIT 1`,
-    [email, expiryCutoff()]
+    [email, nowSql()]
   );
   return rows.length > 0 ? mapSession(rows[0]) : null;
 }
@@ -172,8 +182,8 @@ export async function startChiefRegisterSession(email: string, packageLevel: num
 /** OTP verified: move this email's active sessions to step 2. */
 export async function markEmailVerified(email: string): Promise<void> {
   await pool.query(
-    "UPDATE registerSessions SET step = 2, otpVerified = TRUE WHERE email = ? AND createdAt > ?",
-    [email, expiryCutoff()]
+    "UPDATE registerSessions SET step = 2, otpVerified = TRUE WHERE email = ? AND expiresAt > ?",
+    [email, nowSql()]
   );
 }
 

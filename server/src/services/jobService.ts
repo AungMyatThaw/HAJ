@@ -64,10 +64,26 @@ interface JobPostDbRow extends RowDataPacket {
   jobGroup: string | null;
   location: string | null;
   countryCode: string | null;
+  countryName: string | null;
   startDate: string | null;
   endDate: string | null;
   createdAt: string;
 }
+
+// Internal country lookup shape (countries.countryCode replaced the old `code`).
+interface CountryInfo {
+  id: number;
+  countryCode: string;
+  name: string;
+}
+
+// Minimal shape needed when matching a job to one of the company's branches.
+type JobLocationCandidate = {
+  id: number;
+  companyId: number;
+  title?: string | null;
+  address?: string | null;
+};
 
 interface SalaryDbRow extends RowDataPacket {
   jobPostId: number;
@@ -107,9 +123,11 @@ interface ApplicationDbRow extends RowDataPacket {
 
 const JOB_POST_SELECT = `
   SELECT jp.id, jp.companyId, jp.jobGroupId, jg.name AS jobGroup,
-         jp.location, jp.countryCode, jp.startDate, jp.endDate, jp.createdAt
+         jp.location, c.countryCode AS countryCode, c.name AS countryName,
+         jp.startDate, jp.endDate, jp.createdAt
   FROM jobPosts jp
-  JOIN jobGroups jg ON jg.id = jp.jobGroupId`;
+  JOIN jobGroups jg ON jg.id = jp.jobGroupId
+  LEFT JOIN countries c ON c.id = jp.countryId`;
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -135,6 +153,64 @@ async function readCompaniesForJobs(): Promise<CompanyRow[]> {
     companyPhone: row.companyPhone ?? undefined,
     images: [],
   }));
+}
+
+// jobSkills stores 1 = Required and 2 = Preferred. Accept already-labelled
+// values too so callers can keep using the public "Required"/"Preferred" API.
+function toImportanceLabel(value: unknown): "Required" | "Preferred" {
+  const normalized = String(value ?? "").trim().toLowerCase();
+  return normalized === "preferred" || normalized === "2" ? "Preferred" : "Required";
+}
+
+function toImportanceDbValue(value: unknown): number {
+  return String(value ?? "").trim().toLowerCase() === "preferred" ? 2 : 1;
+}
+
+// Resolve an employment type name to its lookup id, creating the name on demand.
+async function resolveEmploymentTypeId(name: string | null | undefined): Promise<number> {
+  const typeName = (name ?? "").trim();
+  await pool.query("INSERT IGNORE INTO employmentTypes (name) VALUES (?)", [typeName]);
+  const found = await rows<RowDataPacket & { id: number }>(
+    "SELECT id FROM employmentTypes WHERE name = ? LIMIT 1",
+    [typeName]
+  );
+  if (found.length === 0) {
+    throw new Error(`Employment type "${typeName}" could not be saved.`);
+  }
+  return Number(found[0].id);
+}
+
+// jobPropertyKey stays the source of truth; sectionTitleId is filled only for
+// an exact (case-insensitive) preset section title name.
+async function resolveSectionTitleId(jobPropertyKey: string): Promise<number | null> {
+  const match = await rows<RowDataPacket & { id: number }>(
+    "SELECT id FROM jobSectionTitles WHERE LOWER(name) = LOWER(?) LIMIT 1",
+    [jobPropertyKey]
+  );
+  return match.length > 0 ? Number(match[0].id) : null;
+}
+
+// Match a job's location text to one of the company's branch rows. Only the
+// locations.address column is used now (it holds the single branch text).
+function findMatchingLocationRow(
+  locations: JobLocationCandidate[],
+  companyId: number,
+  locationText: string | null | undefined
+): JobLocationCandidate | undefined {
+  const search = (locationText ?? "").trim().toLowerCase();
+  if (!search) return undefined;
+  const same = (value?: string | null) => !!value && value.trim().toLowerCase() === search;
+  const companyLocations = locations.filter(
+    (l) => Number(l.companyId) === Number(companyId)
+  );
+  return companyLocations.find((l, index) => {
+    const branchLabel = l.title?.trim() || `Branch ${index + 1}`;
+    return (
+      same(l.address) ||
+      same(l.title) ||
+      same(`${branchLabel}, ${l.address ?? ""}`)
+    );
+  });
 }
 
 // Returns true if the given date string (YYYY-MM-DD or ISO) is in the past.
@@ -189,20 +265,48 @@ function isDescriptionKey(key?: string): boolean {
   return normalized === "description";
 }
 
-// Country list for the create/edit job dropdown.
-export async function getCountries(): Promise<CountryRow[]> {
-  return rows<CountryRow & RowDataPacket>("SELECT id, code, name FROM countries ORDER BY name");
+// Internal loader: countries.countryCode is the ISO code column.
+async function loadCountries(): Promise<CountryInfo[]> {
+  const result = await rows<RowDataPacket & { id: number; countryCode: string; name: string }>(
+    "SELECT id, countryCode, name FROM countries ORDER BY name"
+  );
+  return result.map((r) => ({
+    id: Number(r.id),
+    countryCode: r.countryCode,
+    name: r.name,
+  }));
 }
 
-// Validate a country code against the countries table; empty means "no country".
-async function resolveCountryCode(code: string | null | undefined): Promise<string | null> {
+// Country list for the create/edit job dropdown. The public `code` field is
+// preserved; `countryCode` mirrors the new SQL column for internal callers.
+type CountryApiRow = CountryRow & {
+  id?: number;
+  code?: string;
+  countryCode?: string;
+};
+
+export async function getCountries(): Promise<CountryRow[]> {
+  const countries = await loadCountries();
+  const result: CountryApiRow[] = countries.map((c) => ({
+    id: c.id,
+    code: c.countryCode,
+    countryCode: c.countryCode,
+    name: c.name,
+  }));
+  return result;
+}
+
+// Validate an API country code against countries.countryCode and return the
+// matching country id; empty means "no country" (NULL on jobPosts).
+async function resolveCountryId(code: string | null | undefined): Promise<number | null> {
   if (!code || !code.trim()) return null;
   const normalized = code.trim().toUpperCase();
-  const countries = await getCountries();
-  if (!countries.some((c) => c.code === normalized)) {
+  const countries = await loadCountries();
+  const match = countries.find((c) => c.countryCode === normalized);
+  if (!match) {
     throw new Error(`Country code "${code}" is not valid.`);
   }
-  return normalized;
+  return match.id;
 }
 
 // Resolve the unique skill category names used by a given job.
@@ -252,8 +356,7 @@ function getRawSkillSetsForJob(
     result.push({
       skillCategoryId: Number(key.skillCategoryId),
       skillKeyId: Number(ss.skillKeyId),
-      importanceLevel:
-        String(ss.importanceLevel).toLowerCase() === "preferred" ? "Preferred" : "Required",
+      importanceLevel: toImportanceLabel(ss.importanceLevel),
     });
   }
   return result;
@@ -276,7 +379,7 @@ function getSkillsByCategoryForJob(
     if (!category) continue;
 
     const bucket = map.get(category.name) ?? { required: [], preferred: [] };
-    if (String(ss.importanceLevel).toLowerCase() === "required") {
+    if (toImportanceLabel(ss.importanceLevel) === "Required") {
       bucket.required.push(key.name);
     } else {
       bucket.preferred.push(key.name);
@@ -339,7 +442,6 @@ export async function getJobs(
   const [
     posts,
     companies,
-    countries,
     salaries,
     properties,
     employmentTypes,
@@ -350,10 +452,13 @@ export async function getJobs(
   ] = await Promise.all([
     rows<JobPostDbRow>(sql, params),
     readCompaniesForJobs(),
-    getCountries(),
     getSalaryMap(),
     rows<PropertyDbRow>("SELECT id, jobPostId, jobPropertyKey, body FROM jobProperties ORDER BY id"),
-    rows<EmploymentDbRow>("SELECT jobPostId, name FROM jobEmploymentTypes"),
+    rows<EmploymentDbRow>(
+      `SELECT jet.jobPostId, e.name
+       FROM jobEmploymentTypes jet
+       JOIN employmentTypes e ON e.id = jet.employmentTypeId`
+    ),
     includeInactive
       ? Promise.resolve([] as StatusDbRow[])
       : rows<StatusDbRow>("SELECT jobPostId, isActive FROM jobStatus"),
@@ -400,7 +505,7 @@ export async function getJobs(
   return sortedPosts.map((jp) => {
     const id = Number(jp.id);
     const company = companies.find((c) => Number(c.id) === Number(jp.companyId));
-    const countryName = countries.find((c) => c.code === jp.countryCode)?.name ?? null;
+    const countryName = jp.countryName ?? null;
     const salary = salaryByJob.get(id);
 
     return {
@@ -451,7 +556,6 @@ export async function getJobById(
 
   const [
     companies,
-    countries,
     salaryRows,
     propertyRows,
     employmentRows,
@@ -461,13 +565,18 @@ export async function getJobById(
     imageMap,
   ] = await Promise.all([
     readCompaniesForJobs(),
-    getCountries(),
     getSalaryMap(jobId),
     rows<PropertyDbRow>(
       "SELECT id, jobPostId, jobPropertyKey, body FROM jobProperties WHERE jobPostId = ? ORDER BY id",
       [jobId]
     ),
-    rows<EmploymentDbRow>("SELECT jobPostId, name FROM jobEmploymentTypes WHERE jobPostId = ?", [jobId]),
+    rows<EmploymentDbRow>(
+      `SELECT jet.jobPostId, e.name
+       FROM jobEmploymentTypes jet
+       JOIN employmentTypes e ON e.id = jet.employmentTypeId
+       WHERE jet.jobPostId = ?`,
+      [jobId]
+    ),
     listSkillSets(),
     listSkillKeys(),
     listSkillCategories(),
@@ -475,7 +584,7 @@ export async function getJobById(
   ]);
 
   const company = companies.find((c) => Number(c.id) === Number(jp.companyId));
-  const countryName = countries.find((c) => c.code === jp.countryCode)?.name ?? null;
+  const countryName = jp.countryName ?? null;
   const salary = salaryRows.get(jobId);
   const employmentType = employmentRows[0];
 
@@ -631,11 +740,11 @@ export interface CreateJobPayload {
 }
 
 export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
-  const [companies, locations, countries, groups] = await Promise.all([
+  const [companies, locations, groups, countryId] = await Promise.all([
     readCompaniesForJobs(),
     listLocations(),
-    getCountries(),
     getAllJobGroups(),
+    resolveCountryId(data.countryCode),
   ]);
 
   const companyRow = companies.find(
@@ -648,26 +757,16 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
   }
 
   // The job must point at one of THIS company's existing branches.
-  const search = data.location.trim().toLowerCase();
-  const same = (value?: string) => !!value && value.trim().toLowerCase() === search;
-  const companyLocations = locations.filter((l) => Number(l.companyId) === Number(companyRow.id));
-  const locationRow = companyLocations.find((l, index) => {
-    const branchLabel = l.title?.trim() || `Branch ${index + 1}`;
-    return (
-      same(l.displayAddress) ||
-      same(l.address) ||
-      same(l.title) ||
-      same(`${branchLabel}, ${l.displayAddress ?? ""}`) ||
-      same(`${branchLabel}, ${l.address ?? ""}`)
-    );
-  });
+  const locationRow = findMatchingLocationRow(
+    locations,
+    Number(companyRow.id),
+    data.location
+  );
   if (!locationRow) {
     throw new Error(
       `Location "${data.location.trim()}" does not match any branch of ${companyRow.name}. Please choose one of the company's locations.`
     );
   }
-
-  const countryCode = await resolveCountryCode(data.countryCode);
 
   const salaryError = validateSalary(
     data.currency || "MMK",
@@ -690,19 +789,25 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
 
   const [insertResult] = await pool.query<ResultSetHeader>(
     `INSERT INTO jobPosts
-       (jobGroupId, companyId, location, startDate, endDate, countryCode, createdAt)
+       (jobGroupId, companyId, location, startDate, endDate, countryId, createdAt)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
     [
       group.id,
       companyRow.id,
-      locationRow.displayAddress || locationRow.address || "",
+      locationRow.address || "",
       data.startDate,
       data.endDate,
-      countryCode,
+      countryId,
       toMysqlDateTime(new Date().toISOString()),
     ]
   );
   const newJobId = Number(insertResult.insertId);
+
+  // Relational link to the matched branch (the legacy location text is kept above).
+  await pool.query("INSERT INTO jobLocations (jobPostId, locationId) VALUES (?, ?)", [
+    newJobId,
+    locationRow.id,
+  ]);
 
   await pool.query(
     "INSERT INTO jobSalaries (jobPostId, salaryMin, salaryMax, salaryType, currency) VALUES (?, ?, ?, ?, ?)",
@@ -715,9 +820,10 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     ]
   );
 
-  await pool.query("INSERT INTO jobEmploymentTypes (jobPostId, name) VALUES (?, ?)", [
+  const employmentTypeId = await resolveEmploymentTypeId(data.type);
+  await pool.query("INSERT INTO jobEmploymentTypes (jobPostId, employmentTypeId) VALUES (?, ?)", [
     newJobId,
-    data.type,
+    employmentTypeId,
   ]);
 
   for (const url of data.images ?? []) {
@@ -726,19 +832,28 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
     }
   }
 
-  const propertyValues: unknown[][] = [
-    [newJobId, "title", data.title],
-    [newJobId, "description", data.description],
+  const propertyInputs: { key: string; body: string }[] = [
+    { key: "title", body: data.title },
+    { key: "description", body: data.description },
   ];
   if (data.requirements) {
-    propertyValues.push([newJobId, "Requirement", data.requirements]);
+    propertyInputs.push({ key: "Requirement", body: data.requirements });
   }
   for (const section of data.properties) {
-    propertyValues.push([newJobId, section.jobPropertyKey, section.body]);
+    propertyInputs.push({ key: section.jobPropertyKey, body: section.body });
+  }
+  const propertyValues: unknown[][] = [];
+  for (const input of propertyInputs) {
+    propertyValues.push([
+      newJobId,
+      await resolveSectionTitleId(input.key),
+      input.key,
+      input.body,
+    ]);
   }
   if (propertyValues.length > 0) {
     await pool.query(
-      "INSERT INTO jobProperties (jobPostId, jobPropertyKey, body) VALUES ?",
+      "INSERT INTO jobProperties (jobPostId, sectionTitleId, jobPropertyKey, body) VALUES ?",
       [propertyValues]
     );
   }
@@ -746,12 +861,9 @@ export async function createJob(data: CreateJobPayload): Promise<JobDetail> {
   for (const skill of data.skills) {
     if (skill.skillKeyId == null) continue;
     await pool.query(
-      "INSERT INTO skillSets (jobPostId, skillKeyId, importanceLevel) VALUES (?, ?, ?)",
-      [
-        newJobId,
-        Number(skill.skillKeyId),
-        String(skill.importanceLevel).toLowerCase() === "preferred" ? "preferred" : "required",
-      ]
+      `INSERT INTO jobSkills (jobPostId, skillKeyId, importanceLevel) VALUES (?, ?, ?)
+       ON DUPLICATE KEY UPDATE importanceLevel = VALUES(importanceLevel)`,
+      [newJobId, Number(skill.skillKeyId), toImportanceDbValue(skill.importanceLevel)]
     );
   }
 
@@ -787,8 +899,8 @@ async function upsertProperty(jobPostId: number, key: string, body: string): Pro
     }
   } else {
     await pool.query(
-      "INSERT INTO jobProperties (jobPostId, jobPropertyKey, body) VALUES (?, ?, ?)",
-      [jobPostId, key, body]
+      "INSERT INTO jobProperties (jobPostId, sectionTitleId, jobPropertyKey, body) VALUES (?, ?, ?, ?)",
+      [jobPostId, await resolveSectionTitleId(key), key, body]
     );
   }
 }
@@ -830,13 +942,24 @@ export async function updateJob(
       const incomingId = Number((section as { id?: number }).id);
       if (Number.isInteger(incomingId) && incomingId > 0 && reusableIds.has(incomingId)) {
         await pool.query(
-          "INSERT INTO jobProperties (id, jobPostId, jobPropertyKey, body) VALUES (?, ?, ?, ?)",
-          [incomingId, jobId, section.jobPropertyKey, section.body]
+          "INSERT INTO jobProperties (id, jobPostId, sectionTitleId, jobPropertyKey, body) VALUES (?, ?, ?, ?, ?)",
+          [
+            incomingId,
+            jobId,
+            await resolveSectionTitleId(section.jobPropertyKey),
+            section.jobPropertyKey,
+            section.body,
+          ]
         );
       } else {
         await pool.query(
-          "INSERT INTO jobProperties (jobPostId, jobPropertyKey, body) VALUES (?, ?, ?)",
-          [jobId, section.jobPropertyKey, section.body]
+          "INSERT INTO jobProperties (jobPostId, sectionTitleId, jobPropertyKey, body) VALUES (?, ?, ?, ?)",
+          [
+            jobId,
+            await resolveSectionTitleId(section.jobPropertyKey),
+            section.jobPropertyKey,
+            section.body,
+          ]
         );
       }
     }
@@ -888,20 +1011,21 @@ export async function updateJob(
 
   // 5. Employment type.
   if (data.type !== undefined) {
+    const employmentTypeId = await resolveEmploymentTypeId(data.type);
     const existing = await rows<EmploymentDbRow>(
       "SELECT jobPostId FROM jobEmploymentTypes WHERE jobPostId = ?",
       [jobId]
     );
     if (existing.length > 0) {
-      await pool.query("UPDATE jobEmploymentTypes SET name = ? WHERE jobPostId = ?", [
-        data.type ?? "",
+      await pool.query("UPDATE jobEmploymentTypes SET employmentTypeId = ? WHERE jobPostId = ?", [
+        employmentTypeId,
         jobId,
       ]);
     } else {
-      await pool.query("INSERT INTO jobEmploymentTypes (jobPostId, name) VALUES (?, ?)", [
-        jobId,
-        data.type ?? "",
-      ]);
+      await pool.query(
+        "INSERT INTO jobEmploymentTypes (jobPostId, employmentTypeId) VALUES (?, ?)",
+        [jobId, employmentTypeId]
+      );
     }
   }
 
@@ -913,8 +1037,8 @@ export async function updateJob(
     params.push(data.location);
   }
   if (data.countryCode !== undefined) {
-    updates.push("countryCode = ?");
-    params.push(await resolveCountryCode(data.countryCode));
+    updates.push("countryId = ?");
+    params.push(await resolveCountryId(data.countryCode));
   }
   if (data.startDate !== undefined) {
     updates.push("startDate = ?");
@@ -934,6 +1058,23 @@ export async function updateJob(
     await pool.query(`UPDATE jobPosts SET ${updates.join(", ")} WHERE id = ?`, params);
   }
 
+  // Refresh the relational branch link whenever the job's location text changes.
+  if (data.location !== undefined) {
+    const locations = await listLocations();
+    const matched = findMatchingLocationRow(
+      locations,
+      Number(jp.companyId),
+      data.location
+    );
+    await pool.query("DELETE FROM jobLocations WHERE jobPostId = ?", [jobId]);
+    if (matched) {
+      await pool.query("INSERT INTO jobLocations (jobPostId, locationId) VALUES (?, ?)", [
+        jobId,
+        matched.id,
+      ]);
+    }
+  }
+
   // 7. Company logo/phone now live in the SQL companies table.
   if (data.logo !== undefined || data.companyPhone !== undefined) {
     await updateCompanyCore(Number(jp.companyId), {
@@ -945,16 +1086,13 @@ export async function updateJob(
 
   // 8. Skill sets: replace this job's rows wholesale.
   if (data.skillSets !== undefined) {
-    await pool.query("DELETE FROM skillSets WHERE jobPostId = ?", [jobId]);
+    await pool.query("DELETE FROM jobSkills WHERE jobPostId = ?", [jobId]);
     for (const skill of data.skillSets) {
       if (skill.skillKeyId == null) continue;
       await pool.query(
-        "INSERT INTO skillSets (jobPostId, skillKeyId, importanceLevel) VALUES (?, ?, ?)",
-        [
-          jobId,
-          Number(skill.skillKeyId),
-          String(skill.importanceLevel).toLowerCase() === "preferred" ? "preferred" : "required",
-        ]
+        `INSERT INTO jobSkills (jobPostId, skillKeyId, importanceLevel) VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE importanceLevel = VALUES(importanceLevel)`,
+        [jobId, Number(skill.skillKeyId), toImportanceDbValue(skill.importanceLevel)]
       );
     }
   }
@@ -1079,7 +1217,7 @@ export async function deleteJob(
   }
 
   // Deleting the post cascades jobStatus, jobImages, jobSalaries,
-  // jobEmploymentTypes, jobProperties, skillSets and applications.
+  // jobLocations, jobEmploymentTypes, jobProperties, jobSkills and applications.
   await pool.query("DELETE FROM jobPosts WHERE id = ?", [jobId]);
 
   return {
