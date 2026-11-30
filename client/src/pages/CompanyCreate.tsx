@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Container,
@@ -16,6 +16,7 @@ import {
   FileButton,
   Alert,
   Box,
+  Modal,
 } from "@mantine/core";
 import {
   IconX,
@@ -25,6 +26,7 @@ import {
   IconBuilding,
   IconMapPin,
 } from "@tabler/icons-react";
+import LocationPicker from "../components/LocationPicker";
 import { useRequireAdmin } from "../utils/adminCheck";
 import { getCurrentAdmin, setCurrentAdmin, clearCurrentAdmin } from "../utils/auth";
 import { getCompanyById, isCompanyProfileComplete } from "../services/companyService";
@@ -55,6 +57,15 @@ interface ExistingCompanyRow {
 
 const PREFIX_MIN_LENGTH = 2;
 const PREFIX_MAX_LENGTH = 5;
+
+function langForPin(latitude: number, longitude: number): "ja" | "en" {
+  const inJapan = latitude >= 24 && latitude <= 46 && longitude >= 122 && longitude <= 154;
+  return inJapan ? "ja" : "en";
+}
+
+function hasCoordinates(loc: LocationRow): boolean {
+  return Number(loc.latitude) !== 0 && Number(loc.longitude) !== 0;
+}
 
 function blankLocation(index: number): LocationRow {
   return {
@@ -125,7 +136,14 @@ export default function CompanyCreate() {
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [resolvingIndex, setResolvingIndex] = useState<number | null>(null);
+  const [suggestingIndex, setSuggestingIndex] = useState<number | null>(null);
+  const [replaceSuggestion, setReplaceSuggestion] = useState<{
+    index: number;
+    current: string;
+    suggestion: string;
+  } | null>(null);
   const [prefixError, setPrefixError] = useState<string | null>(null);
+  const suggestionRequestId = useRef(0);
 
   function validatePrefixValue(value: string): string | null {
     const trimmed = value.trim();
@@ -159,10 +177,85 @@ export default function CompanyCreate() {
     setLocations((prev) =>
       prev.map((loc, i) =>
         i === index
-          ? { ...loc, displayAddress: value, address: undefined, latitude: 0, longitude: 0 }
+          ? { ...loc, displayAddress: value, address: undefined, postalCodes: "", country: "", latitude: 0, longitude: 0 }
           : loc
       )
     );
+  }
+
+  // Accepting a map suggestion must NOT clear the pin that produced it.
+  function useSuggestionAsAddress(index: number, value: string) {
+    setLocations((prev) =>
+      prev.map((loc, i) => (i === index ? { ...loc, displayAddress: value } : loc))
+    );
+    if (locationError) setLocationError(null);
+  }
+
+  function handleUseSuggestion(index: number) {
+    const loc = locations[index];
+    const suggestion = loc?.address || "";
+    if (!suggestion) return;
+
+    // Same behaviour as the company profile modal: ask before overwriting
+    // an address the admin typed by hand.
+    if (loc.displayAddress.trim()) {
+      setReplaceSuggestion({ index, current: loc.displayAddress, suggestion });
+      return;
+    }
+
+    useSuggestionAsAddress(index, suggestion);
+  }
+
+  function confirmReplaceSuggestion() {
+    if (!replaceSuggestion) return;
+    useSuggestionAsAddress(replaceSuggestion.index, replaceSuggestion.suggestion);
+    setReplaceSuggestion(null);
+  }
+
+  function updateLocationFromMap(index: number, latitude: number, longitude: number) {
+    setLocations((prev) =>
+      prev.map((loc, i) =>
+        i === index
+          ? { ...loc, latitude, longitude, address: undefined, postalCodes: "", country: "" }
+          : loc
+      )
+    );
+    void fetchAddressSuggestion(index, latitude, longitude);
+  }
+
+  // Coordinates from the map go back through the server's reverse geocoder.
+  async function fetchAddressSuggestion(index: number, latitude: number, longitude: number) {
+    const requestId = ++suggestionRequestId.current;
+    setSuggestingIndex(index);
+    try {
+      const lang = langForPin(latitude, longitude);
+      const res = await fetch(
+        `http://localhost:5000/api/geocode/reverse?lat=${latitude}&lng=${longitude}&lang=${lang}`
+      );
+      if (!res.ok) return;
+      const result = await res.json();
+      if (requestId !== suggestionRequestId.current) return;
+
+      const text = typeof result.displayName === "string" ? result.displayName : "";
+      if (!text) return;
+
+      setLocations((prev) =>
+        prev.map((loc, i) =>
+          i === index && loc.latitude === latitude && loc.longitude === longitude
+            ? {
+                ...loc,
+                address: text,
+                postalCodes: result.postalCode || "",
+                country: result.country || "",
+              }
+            : loc
+        )
+      );
+    } catch {
+      // Geocoding is optional — a pin without a suggestion is still usable.
+    } finally {
+      if (requestId === suggestionRequestId.current) setSuggestingIndex(null);
+    }
   }
 
   function addLocation() {
@@ -304,7 +397,15 @@ export default function CompanyCreate() {
       // 1. Try to geocode locations that have text — best-effort, never blocks creation.
       // A location whose geocode fails still saves fine, since displayAddress is what matters.
       const nonEmptyLocations = locations.filter((loc) => loc.displayAddress.trim() !== "");
-      const results = await Promise.all(nonEmptyLocations.map(geocodeOne));
+      // A pin placed on the map is authoritative — don't let forward geocoding
+      // of the display text silently replace those coordinates on submit.
+      const results = await Promise.all(
+        nonEmptyLocations.map((loc) =>
+          hasCoordinates(loc)
+            ? Promise.resolve({ location: loc, error: undefined })
+            : geocodeOne(loc)
+        )
+      );
 
       const geocodeWarnings = results.filter((r) => r.error).map((r) => r.error);
       if (geocodeWarnings.length > 0) {
@@ -552,7 +653,9 @@ export default function CompanyCreate() {
             </Text>
             <Stack gap="md" mt="xs">
               {locations.map((loc, i) => {
-                const isResolved = Boolean(loc.address) && Number(loc.latitude) !== 0 && Number(loc.longitude) !== 0;
+                const hasPin = hasCoordinates(loc);
+                const isResolved = Boolean(loc.address) && hasPin;
+                const showSuggestion = hasPin && !!loc.address && loc.address !== loc.displayAddress;
                 return (
                   <Paper
                     key={i}
@@ -584,6 +687,7 @@ export default function CompanyCreate() {
 
                       <TextInput
                         label="Address"
+                        description="Include building name, floor, and room details."
                         placeholder="e.g. Yangon, or Yangon, Myanmar"
                         value={loc.displayAddress}
                         onChange={(e) => {
@@ -591,6 +695,31 @@ export default function CompanyCreate() {
                           if (locationError) setLocationError(null);
                         }}
                         error={i === 0 ? locationError : undefined}
+                      />
+
+                      <Stack gap="xs">
+                        <Text size="xs" fw={600} c="dark.3">
+                          Pin Location on Map (Optional)
+                        </Text>
+                        <LocationPicker
+                          latitude={Number(loc.latitude) || 16.8409}
+                          longitude={Number(loc.longitude) || 96.1735}
+                          onLocationChange={(latitude, longitude) => {
+                            updateLocationFromMap(i, latitude, longitude);
+                          }}
+                        />
+                      </Stack>
+
+                      <TextInput
+                        label="Coordinates / Pin"
+                        placeholder="Click map above to set pin"
+                        value={
+                          hasPin
+                            ? `${Number(loc.latitude).toFixed(6)}, ${Number(loc.longitude).toFixed(6)}`
+                            : ""
+                        }
+                        disabled
+                        size="xs"
                       />
 
                       <TextInput
@@ -603,6 +732,33 @@ export default function CompanyCreate() {
                         }
                         disabled
                       />
+
+                      {hasPin && suggestingIndex === i && (
+                        <Text size="xs" c="dimmed">Looking up address suggestion...</Text>
+                      )}
+
+                      {showSuggestion && suggestingIndex !== i && (
+                        <Group
+                          gap="xs"
+                          wrap="nowrap"
+                          align="flex-start"
+                          bg="green.0"
+                          p={8}
+                          style={{ borderRadius: 6 }}
+                        >
+                          <Text size="xs" c="dark.7" style={{ flex: 1 }}>
+                            Suggested: <strong>{loc.address}</strong>
+                          </Text>
+                          <Button
+                            size="compact-xs"
+                            color="green"
+                            variant="light"
+                            onClick={() => handleUseSuggestion(i)}
+                          >
+                            Use this
+                          </Button>
+                        </Group>
+                      )}
 
                       {loc.displayAddress.trim() && (
                         <Group gap="md" align="center">
@@ -725,6 +881,31 @@ export default function CompanyCreate() {
           </Group>
         </Stack>
       </Paper>
+
+      <Modal
+        opened={!!replaceSuggestion}
+        onClose={() => setReplaceSuggestion(null)}
+        title="Replace address?"
+        centered
+      >
+        <Text size="sm">
+          You already entered an address. Replace it with the address suggested from the map pin?
+        </Text>
+        {replaceSuggestion && (
+          <Stack gap="xs" mt="sm">
+            <Text size="xs" c="dimmed">Current: {replaceSuggestion.current}</Text>
+            <Text size="xs" c="dark.7">Suggested: <strong>{replaceSuggestion.suggestion}</strong></Text>
+          </Stack>
+        )}
+        <Group justify="flex-end" mt="md">
+          <Button variant="default" onClick={() => setReplaceSuggestion(null)}>
+            Cancel
+          </Button>
+          <Button color="green" onClick={confirmReplaceSuggestion}>
+            Use suggested address
+          </Button>
+        </Group>
+      </Modal>
     </Container>
   );
 }
