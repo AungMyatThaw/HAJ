@@ -41,6 +41,9 @@ export interface CompanyDetail extends CompanyRecord {
 
 const COMPANY_COLUMNS = "id, name, prefix, logo, companyPhone, description";
 
+// File names that count as a logo image (checked without case).
+const LOGO_FILE_PATTERN = /\.(png|jpe?g|webp|gif|avif)$/i;
+
 function mapCompany(row: CompanyDbRow, images: string[]): CompanyRecord {
   return {
     id: Number(row.id),
@@ -55,14 +58,15 @@ function mapCompany(row: CompanyDbRow, images: string[]): CompanyRecord {
 
 // The logo lives in uploads/companies/<id>/logo/. If that folder has an image,
 // that file wins. The newest file wins. ?v=<time> stops a stale cached logo.
-async function findLogoFromFolder(companyId: number): Promise<string | null> {
+// Also used by companyDisplayService.
+export async function findLogoFromFolder(companyId: number): Promise<string | null> {
   try {
     const dir = path.resolve(__dirname, "../../../data/uploads/companies", String(companyId), "logo");
     const names = await fs.readdir(dir);
     let best: { name: string; mtime: number } | null = null;
 
     for (const name of names) {
-      if (!/\.(png|jpe?g|webp|gif|avif)$/i.test(name)) continue;
+      if (!LOGO_FILE_PATTERN.test(name)) continue;
       const { mtimeMs } = await fs.stat(path.join(dir, name));
       if (!best || mtimeMs > best.mtime) best = { name, mtime: mtimeMs };
     }

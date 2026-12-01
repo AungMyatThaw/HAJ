@@ -7,6 +7,9 @@ import crypto from "crypto";
 // without the secret, so they can't make themselves a super admin.
 // (The standard npm package for this is `jsonwebtoken`, if you prefer it later.)
 
+// The secret must have at least this many characters.
+const MIN_SECRET_LENGTH = 16;
+
 export interface TokenPayload {
   sub: number; // user id
   role: "super";
@@ -17,7 +20,7 @@ export interface TokenPayload {
 // loaded yet when this module is first imported.
 function getSecret(): string {
   const secret = process.env.SUPER_TOKEN_SECRET;
-  if (!secret || secret.length < 16) {
+  if (!secret || secret.length < MIN_SECRET_LENGTH) {
     throw new Error("SUPER_TOKEN_SECRET is missing or too short in the server .env file.");
   }
   return secret;

@@ -2,16 +2,22 @@
 //Import from SQL
 import type { RowDataPacket } from "mysql2";
 import { pool } from "../utils/db.js";
+// Minimum wage amounts (keep the same numbers as the client copy).
+const MMK_MIN_DAILY_WAGE = 7800; // Myanmar kyat, per day
+const YEN_MIN_HOURLY_WAGE = 1085; // Japanese yen, per hour
+const WORK_DAYS_PER_MONTH = 30;
+
 // Keep BASE_WAGE and getMinimumSalary identical to the client copy.
 const BASE_WAGE: Record<
   string,
   { unit: "hourly" | "daily"; amount: number; daysPerMonth: number }
 > = {
-  MMK: { unit: "daily", amount: 7800, daysPerMonth: 30 },
-  YEN: { unit: "hourly", amount: 1085, daysPerMonth: 30 },
+  MMK: { unit: "daily", amount: MMK_MIN_DAILY_WAGE, daysPerMonth: WORK_DAYS_PER_MONTH },
+  YEN: { unit: "hourly", amount: YEN_MIN_HOURLY_WAGE, daysPerMonth: WORK_DAYS_PER_MONTH },
 };
 
 const HOURS_PER_DAY = 8;
+const MONTHS_PER_YEAR = 12;
 
 export function getMinimumSalary(currency: string, salaryType: string): number | null {
   const base = BASE_WAGE[currency?.trim().toUpperCase()];
@@ -26,7 +32,7 @@ export function getMinimumSalary(currency: string, salaryType: string): number |
     case "monthly":
       return Math.round(monthly);
     case "yearly":
-      return Math.round(monthly * 12);
+      return Math.round(monthly * MONTHS_PER_YEAR);
     default:
       return null;
   }

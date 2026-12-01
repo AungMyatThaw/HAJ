@@ -1,5 +1,8 @@
 // Shared conversions between JSON-friendly values and MySQL column values.
 
+// Length of "YYYY-MM-DDTHH:MM:SS" at the start of an ISO date string.
+const ISO_DATETIME_LENGTH = 19;
+
 /** MySQL DATETIME (from mysql2 with dateStrings: true) -> Unix milliseconds. */
 export function toEpochMs(value: unknown): number {
   if (value === null || value === undefined || value === "") return 0;
@@ -20,7 +23,7 @@ export function toEpochMs(value: unknown): number {
 export function toSqlDatetime(value: unknown): string | null {
   const ms = toEpochMs(value);
   if (!ms) return null;
-  return new Date(ms).toISOString().slice(0, 19).replace("T", " ");
+  return new Date(ms).toISOString().slice(0, ISO_DATETIME_LENGTH).replace("T", " ");
 }
 
 /** mysql2 usually parses JSON columns already; accept a JSON string as a fallback. */

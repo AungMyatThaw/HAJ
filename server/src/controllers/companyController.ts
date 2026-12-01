@@ -13,6 +13,12 @@ import {
 import { updateLocationAddress } from "../services/locationService.js";
 import { getPlanForCompany, getPackagePlans } from "../services/PlanService.js";
 
+// Milliseconds in one day (24 * 60 * 60 * 1000).
+const MS_PER_DAY = 86400000;
+
+// Plan length in days, used when the company's plan name matches no package plan.
+const DEFAULT_PLAN_DAYS = 30;
+
 function getLogoPathFromFile(
   file?: Express.Multer.File,
   companyId?: string
@@ -192,13 +198,13 @@ export async function getCompanyPlanInfo(req: Request, res: Response) {
     const now = new Date();
     const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
     const endUTC = parseCalendarDate(plan.endDate);
-    const daysLeft = endUTC !== null ? Math.abs(Math.round((endUTC - todayUTC) / 86400000)) : 0;
+    const daysLeft = endUTC !== null ? Math.abs(Math.round((endUTC - todayUTC) / MS_PER_DAY)) : 0;
 
     const packagePlans = await getPackagePlans();
     const matchedPlan = packagePlans.find(
       (p) => p.packageLvl.toLowerCase().replace(/\s+/g, "") === (plan.packageLvl ?? "").toLowerCase().replace(/\s+/g, "")
     );
-    const totalDays = matchedPlan ? matchedPlan.days : 30;
+    const totalDays = matchedPlan ? matchedPlan.days : DEFAULT_PLAN_DAYS;
 
     return res.json({
       hasPlan: true,

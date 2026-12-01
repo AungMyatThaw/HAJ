@@ -39,6 +39,10 @@ interface SuperAdminJson {
 
 type SqlScalar = string | number | null;
 
+// OTPs and register sessions expire this long after createdAt.
+const EXPIRY_DAYS = 2;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
 /** The JSON files store timestamps as Unix milliseconds. SQL wants DATETIME. */
 function toDatetime(value: unknown): SqlScalar {
   if (value === null || value === undefined || value === "") return null;
@@ -52,12 +56,12 @@ function toDatetime(value: unknown): SqlScalar {
   return date.toISOString().slice(0, 19).replace("T", " ");
 }
 
-/** expiresAt is computed in code as createdAt + 2 days. */
+/** expiresAt is computed in code as createdAt + EXPIRY_DAYS. */
 function toExpiry(value: unknown): SqlScalar {
   const created = toDatetime(value);
   if (created === null) return null;
   const date = new Date(`${String(created).replace(" ", "T")}Z`);
-  return new Date(date.getTime() + 2 * 24 * 60 * 60 * 1000)
+  return new Date(date.getTime() + EXPIRY_DAYS * MS_PER_DAY)
     .toISOString()
     .slice(0, 19)
     .replace("T", " ");

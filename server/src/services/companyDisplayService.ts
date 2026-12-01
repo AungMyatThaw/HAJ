@@ -1,17 +1,13 @@
-import fs from "fs/promises";
-import path from "path";
-import { fileURLToPath } from "url";
 import type { RowDataPacket } from "mysql2";
 import { pool } from "../utils/db.js";
 import { listLocations } from "./locationService.js";
 import { ServiceError } from "./PlanService.js";
 import {
+  findLogoFromFolder,
   getCompanyRecord,
   listCompanies,
   type CompanyRecord,
 } from "./companyService.js";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 interface LocationLite {
   id: number;
@@ -105,23 +101,8 @@ async function writeCompanyDisplayRow(
 // The logo lives in uploads/companies/<id>/logo/. The newest image in that folder wins;
 // if there is none, the path stored on the company row is used.
 async function findLogo(company: CompanyRecord): Promise<string | null> {
-  try {
-    const dir = path.resolve(__dirname, "../../../data/uploads/companies", String(company.id), "logo");
-    const names = await fs.readdir(dir);
-    let best: { name: string; mtime: number } | null = null;
-
-    for (const name of names) {
-      if (!/\.(png|jpe?g|webp|gif|avif)$/i.test(name)) continue;
-      const { mtimeMs } = await fs.stat(path.join(dir, name));
-      if (!best || mtimeMs > best.mtime) best = { name, mtime: mtimeMs };
-    }
-
-    if (best) {
-      return `/uploads/companies/${company.id}/logo/${best.name}?v=${Math.round(best.mtime)}`;
-    }
-  } catch {
-    // no logo folder yet
-  }
+  const folderLogo = await findLogoFromFolder(company.id);
+  if (folderLogo) return folderLogo;
   return company.logo ? company.logo : null;
 }
 

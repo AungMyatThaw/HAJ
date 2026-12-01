@@ -22,6 +22,16 @@ const JOBS_UPLOAD_DIR = path.join(DATA_ROOT, "uploads", "jobs");
 // Must match DELETE_AFTER_EXPIRED_DAYS in the React dashboard
 const DELETE_AFTER_EXPIRED_DAYS = 365;
 
+// Package length (days) shown for pending admins / invites when we do not know it.
+const DEFAULT_PACKAGE_DAYS = 30;
+
+// Fallback package label when no package plan matches.
+const DEFAULT_PACKAGE_LABEL = "Plan 1";
+
+// Pending rows have no real company, so they get fake negative ids:
+// pending admins use -1, -2, ...; pending invites start at -1000.
+const PENDING_INVITE_ID_OFFSET = 1000;
+
 interface CompanyLite {
   id: number;
   name: string;
@@ -69,7 +79,7 @@ export async function listCompanyPlans(): Promise<CompanyPlanRow[]> {
     if (exact) return exact.packageLvl;
     const sorted = [...packagePlans].sort((a, b) => b.days - a.days);
     const matched = sorted.find((p) => days >= p.days);
-    return matched ? matched.packageLvl : packagePlans[0]?.packageLvl || "Plan 1";
+    return matched ? matched.packageLvl : packagePlans[0]?.packageLvl || DEFAULT_PACKAGE_LABEL;
   };
 
   // Chief admins registered but not yet linked to a company (companyId is NULL)
@@ -81,7 +91,7 @@ export async function listCompanyPlans(): Promise<CompanyPlanRow[]> {
     .map((a, idx) => {
       // The SQL admins table has no package column; pending chiefs fall back
       // to the default plan until a company (and its plans row) is created.
-      const days = 30;
+      const days = DEFAULT_PACKAGE_DAYS;
       const pkg = getPkgForDays(days);
       return {
         companyId: -(idx + 1),
@@ -107,10 +117,10 @@ export async function listCompanyPlans(): Promise<CompanyPlanRow[]> {
   const pendingInvites = sessions
     .filter((s: any) => s.email && !registeredEmails.has(String(s.email).toLowerCase()))
     .map((s: any, idx: number) => {
-      const days = s.packageLevel ? Number(s.packageLevel) : 30;
+      const days = s.packageLevel ? Number(s.packageLevel) : DEFAULT_PACKAGE_DAYS;
       const pkg = getPkgForDays(days);
       return {
-        companyId: -(1000 + idx),
+        companyId: -(PENDING_INVITE_ID_OFFSET + idx),
         companyName: "Company Name: pending\nAdmin Name: pending",
         chiefAdminEmail: s.email,
         adminName: null,

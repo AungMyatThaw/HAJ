@@ -48,6 +48,49 @@ import {
   updateSuperAdminPasswordHash,
 } from "../services/superAdminService.js";
 
+// Simple email format check: "something@something.something".
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// OTP is a 6-digit number: from OTP_MIN_VALUE to OTP_MIN_VALUE + OTP_VALUE_RANGE - 1 (100000-999999).
+const OTP_MIN_VALUE = 100000;
+const OTP_VALUE_RANGE = 900000;
+
+// How many wrong OTP tries are allowed before the OTP and register session are removed.
+const MAX_OTP_ATTEMPTS = 3;
+
+// Register step that needs OTP. A session without OTP verified can not go past this step.
+const MAX_STEP_WITHOUT_OTP = 3;
+
+// Package length (days) used when no package level is given.
+const DEFAULT_PACKAGE_DAYS = 30;
+
+// Package name shown when a company plan has no packageLvl.
+const DEFAULT_PACKAGE_LVL = "plan1";
+
+// Milliseconds in one day (24h x 60m x 60s x 1000ms).
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+// Password length rules.
+const MIN_PASSWORD_LENGTH = 8; // register / reset by email
+const MIN_ADMIN_RESET_PASSWORD_LENGTH = 4; // reset by admin-management screen
+
+// Company prefix length rules (characters).
+const COMPANY_PREFIX_MIN_LENGTH = 2;
+const COMPANY_PREFIX_MAX_LENGTH = 5;
+
+// Gmail username length rules (the part before "@").
+const GMAIL_USERNAME_MIN_LENGTH = 6;
+const GMAIL_USERNAME_MAX_LENGTH = 30;
+
+// Company id used when createAdminAccount gets no companyId.
+const DEFAULT_ADMIN_COMPANY_ID = 1;
+
+// Email domain used when createAdminAccount gets no email.
+const DEFAULT_ADMIN_EMAIL_DOMAIN = "company.com";
+
+// Old built-in chief admin username. This account can never be deleted.
+const PROTECTED_CHIEF_USERNAME = "chiefadmin";
+
 function getLogoPathFromFile(
   file?: Express.Multer.File,
   companyId?: string
@@ -58,7 +101,27 @@ function getLogoPathFromFile(
 }
 
 function generateOtp(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return Math.floor(OTP_MIN_VALUE + Math.random() * OTP_VALUE_RANGE).toString();
+}
+
+// Find the admin whose email is exactly this email (lowercase, trimmed).
+// findAdminByUsernameOrEmail can also match a username, so we check the email again.
+async function findAdminByExactEmail(searchStr: string) {
+  const admin = await findAdminByUsernameOrEmail(searchStr);
+  if (!admin || (admin.email?.toLowerCase().trim() || "") !== searchStr) {
+    return null;
+  }
+  return admin;
+}
+
+// Too many wrong OTP tries: remove the OTP and the register session, then answer 403.
+async function rejectTooManyOtpAttempts(res: Response, searchStr: string): Promise<Response> {
+  await Promise.all([deleteOtpsByEmail(searchStr), removeRegisterSessionsByEmail(searchStr)]);
+  return res.status(403).json({
+    message:
+      "Too many incorrect OTP attempts (maximum 3 reached). For security reasons, this registration link has been invalidated. Please restart from Step 1.",
+    sessionInvalidated: true,
+  });
 }
 
 // POST /register-session
@@ -95,7 +158,8 @@ export async function getRegisterSession(req: Request, res: Response): Promise<v
         .json({ message: "Session not found or expired. Please start from Step 1." });
     }
 
-    const safeStep = !session.otpVerified && session.step > 3 ? 3 : session.step;
+    const safeStep =
+      !session.otpVerified && session.step > MAX_STEP_WITHOUT_OTP ? MAX_STEP_WITHOUT_OTP : session.step;
     res.json({ ...session, step: safeStep });
   } catch (error: any) {
     res.status(500).json({ message: error.message });
@@ -138,7 +202,10 @@ export async function createCompany(req: Request, res: Response): Promise<void |
     if (!trimmedPrefix) {
       return res.status(400).json({ message: "Company prefix is required." });
     }
-    if (trimmedPrefix.length < 2 || trimmedPrefix.length > 5) {
+    if (
+      trimmedPrefix.length < COMPANY_PREFIX_MIN_LENGTH ||
+      trimmedPrefix.length > COMPANY_PREFIX_MAX_LENGTH
+    ) {
       return res.status(400).json({ message: "Company prefix must be 2-5 characters." });
     }
 
@@ -200,10 +267,10 @@ export async function createCompany(req: Request, res: Response): Promise<void |
             // registerAdmin), so the package selected at invitation time is
             // available when the company's plan is first created.
             const session = await findRegisterSessionByEmail(adminEmail);
-            const days = session?.packageLevel ? Number(session.packageLevel) : 30;
+            const days = session?.packageLevel ? Number(session.packageLevel) : DEFAULT_PACKAGE_DAYS;
             const packageLvl = await mapDaysToPackageLvl(days);
             const now = new Date();
-            const endDate = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+            const endDate = new Date(now.getTime() + days * MS_PER_DAY);
 
             await upsertCompanyPlan({
               companyId: newId,
@@ -290,11 +357,10 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       return res.status(400).json({ message: "All admin fields are required." });
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(String(email).trim())) {
+    if (!EMAIL_REGEX.test(String(email).trim())) {
       return res.status(400).json({ message: "Invalid email address format." });
     }
-    if (String(password).length < 8) {
+    if (String(password).length < MIN_PASSWORD_LENGTH) {
       return res.status(400).json({ message: "Password must be at least 8 characters long." });
     }
     if (password !== confirmPassword) {
@@ -336,7 +402,7 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
       email: String(email).trim(),
       passwordHash: hashPassword(String(password)),
       role: "chief",
-      packageLevel: sessionLevel ? Number(sessionLevel) : 30,
+      packageLevel: sessionLevel ? Number(sessionLevel) : DEFAULT_PACKAGE_DAYS,
       assignedJobGroups: [],
     });
 
@@ -419,8 +485,8 @@ export async function forgotPassword(req: Request, res: Response): Promise<void 
     }
 
     const searchStr = String(email).trim().toLowerCase();
-    const admin = await findAdminByUsernameOrEmail(searchStr);
-    if (!admin || (admin.email?.toLowerCase().trim() || "") !== searchStr) {
+    const admin = await findAdminByExactEmail(searchStr);
+    if (!admin) {
       return res.status(404).json({ message: "Email address not found." });
     }
 
@@ -470,29 +536,19 @@ export async function verifyOtp(req: Request, res: Response): Promise<void | Res
 
     entry.attempts = entry.attempts ?? 0;
 
-    if (entry.attempts >= 3) {
-      await Promise.all([deleteOtpsByEmail(searchStr), removeRegisterSessionsByEmail(searchStr)]);
-      return res.status(403).json({
-        message:
-          "Too many incorrect OTP attempts (maximum 3 reached). For security reasons, this registration link has been invalidated. Please restart from Step 1.",
-        sessionInvalidated: true,
-      });
+    if (entry.attempts >= MAX_OTP_ATTEMPTS) {
+      return rejectTooManyOtpAttempts(res, searchStr);
     }
 
     if (entry.otp !== otpStr) {
       entry.attempts += 1;
       await saveOtp(entry);
 
-      if (entry.attempts >= 3) {
-        await Promise.all([deleteOtpsByEmail(searchStr), removeRegisterSessionsByEmail(searchStr)]);
-        return res.status(403).json({
-          message:
-            "Too many incorrect OTP attempts (maximum 3 reached). For security reasons, this registration link has been invalidated. Please restart from Step 1.",
-          sessionInvalidated: true,
-        });
+      if (entry.attempts >= MAX_OTP_ATTEMPTS) {
+        return rejectTooManyOtpAttempts(res, searchStr);
       }
 
-      const remaining = 3 - entry.attempts;
+      const remaining = MAX_OTP_ATTEMPTS - entry.attempts;
       return res.status(400).json({
         message: `Incorrect verification code. You have ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`,
         remainingAttempts: remaining,
@@ -522,13 +578,13 @@ export async function resetPassword(req: Request, res: Response): Promise<void |
     if (!email || !password) {
       return res.status(400).json({ message: "Email and new password are required." });
     }
-    if (String(password).length < 8) {
+    if (String(password).length < MIN_PASSWORD_LENGTH) {
       return res.status(400).json({ message: "Password must be at least 8 characters long." });
     }
 
     const searchStr = String(email).trim().toLowerCase();
-    const admin = await findAdminByUsernameOrEmail(searchStr);
-    if (!admin || (admin.email?.toLowerCase().trim() || "") !== searchStr) {
+    const admin = await findAdminByExactEmail(searchStr);
+    if (!admin) {
       return res.status(404).json({ message: "User not found." });
     }
 
@@ -562,10 +618,10 @@ export async function createAdminAccount(req: Request, res: Response): Promise<v
     }
 
     const newAdmin = await createAdmin({
-      companyId: companyId ? parseInt(String(companyId), 10) : 1,
+      companyId: companyId ? parseInt(String(companyId), 10) : DEFAULT_ADMIN_COMPANY_ID,
       name: name || trimmedUsername,
       username: trimmedUsername,
-      email: email || `${trimmedUsername.toLowerCase()}@company.com`,
+      email: email || `${trimmedUsername.toLowerCase()}@${DEFAULT_ADMIN_EMAIL_DOMAIN}`,
       passwordHash: hashPassword(String(password)),
       role: "admin",
       assignedJobGroups: Array.isArray(assignedJobGroups) ? assignedJobGroups : [],
@@ -608,7 +664,7 @@ export async function resetAdminPassword(req: Request, res: Response): Promise<v
     const { newPassword } = req.body;
     const adminId = parseInt(String(id), 10);
 
-    if (!newPassword || String(newPassword).length < 4) {
+    if (!newPassword || String(newPassword).length < MIN_ADMIN_RESET_PASSWORD_LENGTH) {
       return res.status(400).json({ message: "Password must be at least 4 characters." });
     }
 
@@ -635,7 +691,7 @@ export async function deleteAdmin(req: Request, res: Response): Promise<void | R
       return res.status(404).json({ message: "Admin not found." });
     }
 
-    if (targetAdmin.role === "chief" || targetAdmin.username?.toLowerCase() === "chiefadmin") {
+    if (targetAdmin.role === "chief" || targetAdmin.username?.toLowerCase() === PROTECTED_CHIEF_USERNAME) {
       return res.status(400).json({ message: "Cannot delete Chief Admin account." });
     }
 
@@ -723,14 +779,16 @@ export async function createChiefRegistration(req: Request, res: Response): Prom
     const [username, domain] = parts;
     const lowerDomain = domain.toLowerCase();
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(trimmedEmail)) {
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
       return res.status(400).json({ message: "Please enter a valid email address." });
     }
 
     const isGmail = lowerDomain === "gmail.com" || lowerDomain === "googlemail.com";
     if (isGmail) {
-      if (username.length < 6 || username.length > 30) {
+      if (
+        username.length < GMAIL_USERNAME_MIN_LENGTH ||
+        username.length > GMAIL_USERNAME_MAX_LENGTH
+      ) {
         return res.status(400).json({
           message: `Gmail username must be between 6 and 30 characters long (currently ${username.length}).`,
         });
@@ -759,7 +817,7 @@ export async function createChiefRegistration(req: Request, res: Response): Prom
         .json({ message: "Email is already registered under an existing admin account." });
     }
 
-    const level = Number(packageLevel) || 30;
+    const level = Number(packageLevel) || DEFAULT_PACKAGE_DAYS;
     const otp = generateOtp();
     await replaceOtpsForEmail(trimmedEmail, { otp, attempts: 0, used: false, createdAt: Date.now() });
 
@@ -815,7 +873,7 @@ export async function getChiefAdminClientsController(
         row.status === "Active" ? "active" : row.status === "Expired" ? "expired" : "inactive",
       packageStartDate: row.startDate ? row.startDate.split("T")[0] : null,
       packageEndDate: row.endDate ? row.endDate.split("T")[0] : null,
-      packageLevel: row.packageLvl || "plan1",
+      packageLevel: row.packageLvl || DEFAULT_PACKAGE_LVL,
       remainingDays: row.remainingDays,
       isActive: row.isActive,
     }));

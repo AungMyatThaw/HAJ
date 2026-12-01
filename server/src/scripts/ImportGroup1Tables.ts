@@ -54,6 +54,13 @@ interface LocationJson {
   updatedAt?: string | number | null;
 }
 
+// Used when packageLvl cannot be read. Same as Plan 1.
+const DEFAULT_PLAN_DAYS = 30;
+// Plan numbers go from 1 to 4. A bigger number is already a day count.
+const MAX_PLAN_NUMBER = 4;
+// How many unknown job group references to print before "... and N more".
+const MAX_LISTED_WARNINGS = 20;
+
 const PACKAGE_DAYS: Record<string, number> = {
   "plan1": 30,
   "plan 1": 30,
@@ -77,30 +84,36 @@ function planPackageLvlToDays(value: string | number): number {
   const numeric = Number(text);
   if (Number.isFinite(numeric) && numeric > 0) {
     // "1"/"2" means Plan 1/Plan 2; anything larger is already a day count.
-    if (numeric <= 4) return PACKAGE_DAYS[`plan${numeric}`];
+    if (numeric <= MAX_PLAN_NUMBER) return PACKAGE_DAYS[`plan${numeric}`];
     return Math.trunc(numeric);
   }
 
-  return 30;
+  return DEFAULT_PLAN_DAYS;
 }
 
-function toSqlDate(value: unknown): string | null {
+// Read a JSON date. Numbers (or digit-only strings) are Unix milliseconds.
+// Empty or invalid values give null.
+function parseJsonDate(value: unknown): Date | null {
   if (value === null || value === undefined || value === "") return null;
   const date =
     typeof value === "number" || (typeof value === "string" && /^\d+$/.test(value))
       ? new Date(Number(value))
       : new Date(String(value));
   if (Number.isNaN(date.getTime())) return null;
+  return date;
+}
+
+// -> "YYYY-MM-DD" (SQL DATE)
+function toSqlDate(value: unknown): string | null {
+  const date = parseJsonDate(value);
+  if (date === null) return null;
   return date.toISOString().slice(0, 10);
 }
 
+// -> "YYYY-MM-DD HH:MM:SS" (SQL DATETIME, UTC)
 function toSqlDatetime(value: unknown): string | null {
-  if (value === null || value === undefined || value === "") return null;
-  const date =
-    typeof value === "number" || (typeof value === "string" && /^\d+$/.test(value))
-      ? new Date(Number(value))
-      : new Date(String(value));
-  if (Number.isNaN(date.getTime())) return null;
+  const date = parseJsonDate(value);
+  if (date === null) return null;
   return date.toISOString().slice(0, 19).replace("T", " ");
 }
 
@@ -182,8 +195,8 @@ async function importAssignments(): Promise<number> {
 
   if (missing.length > 0) {
     console.warn(`  assignments: skipped ${missing.length} unknown job group reference(s):`);
-    for (const m of missing.slice(0, 20)) console.warn(`    - ${m}`);
-    if (missing.length > 20) console.warn(`    ... and ${missing.length - 20} more`);
+    for (const m of missing.slice(0, MAX_LISTED_WARNINGS)) console.warn(`    - ${m}`);
+    if (missing.length > MAX_LISTED_WARNINGS) console.warn(`    ... and ${missing.length - MAX_LISTED_WARNINGS} more`);
   }
 
   const adminIds = admins.map((a) => Number(a.id));

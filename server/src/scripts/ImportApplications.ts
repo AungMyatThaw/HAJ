@@ -9,6 +9,11 @@ import type { RowDataPacket } from "mysql2";
 import { readTable } from "../utils/jsonDB.js";
 import { pool } from "../utils/db.js";
 
+// Rows sent in one INSERT query. Keeps each query small.
+const INSERT_BATCH_SIZE = 400;
+// Every imported application starts with this status.
+const STATUS_PENDING = "pending";
+
 interface ApplicationJson {
   id: number;
   jobId: string | number;
@@ -19,13 +24,18 @@ interface ApplicationJson {
   appliedAt?: string;
 }
 
+// Date -> "YYYY-MM-DD HH:MM:SS" (UTC), the MySQL DATETIME text format.
+function formatMysqlDateTime(date: Date): string {
+  return date.toISOString().slice(0, 19).replace("T", " ");
+}
+
 function toMysqlDateTime(value: unknown): string {
-  if (!value) return new Date().toISOString().slice(0, 19).replace("T", " ");
-  if (value instanceof Date) return value.toISOString().slice(0, 19).replace("T", " ");
+  if (!value) return formatMysqlDateTime(new Date());
+  if (value instanceof Date) return formatMysqlDateTime(value);
   const text = String(value);
   const parsed = new Date(text);
-  if (Number.isNaN(parsed.getTime())) return new Date().toISOString().slice(0, 19).replace("T", " ");
-  return parsed.toISOString().slice(0, 19).replace("T", " ");
+  if (Number.isNaN(parsed.getTime())) return formatMysqlDateTime(new Date());
+  return formatMysqlDateTime(parsed);
 }
 
 async function main(): Promise<void> {
@@ -55,18 +65,18 @@ async function main(): Promise<void> {
       null, // birthDate
       app.cvPath ?? null,
       toMysqlDateTime(app.appliedAt),
-      "pending", // status
+      STATUS_PENDING, // status
     ]);
   }
 
   await pool.query("DELETE FROM applications");
   if (rows.length > 0) {
-    for (let i = 0; i < rows.length; i += 400) {
+    for (let i = 0; i < rows.length; i += INSERT_BATCH_SIZE) {
       await pool.query(
         `INSERT INTO applications
            (id, jobPostId, name, email, phone, birthDate, cvPath, appliedAt, status)
          VALUES ?`,
-        [rows.slice(i, i + 400)]
+        [rows.slice(i, i + INSERT_BATCH_SIZE)]
       );
     }
   }

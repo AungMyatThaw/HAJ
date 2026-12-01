@@ -2,9 +2,15 @@ import crypto from "crypto";
 
 // Password hashing with Node's built-in scrypt
 
+// Random salt size in bytes (16 bytes = 32 hex characters).
+const SALT_BYTES = 16;
+
+// scrypt output size in bytes (64 bytes = 128 hex characters).
+const HASH_KEY_LENGTH_BYTES = 64;
+
 export function hashPassword(password: string): string{
-	const salt = crypto.randomBytes(16).toString("hex");
-	const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+	const salt = crypto.randomBytes(SALT_BYTES).toString("hex");
+	const hash = crypto.scryptSync(password, salt, HASH_KEY_LENGTH_BYTES).toString("hex");
 
 	return `${salt}:${hash}`;
 }
@@ -13,7 +19,7 @@ export function verifyPassword(password: string, stored: string): boolean {
 	const [salt, hash] = stored.split(":")
 	if (!salt || !hash ) return false;
 
-	const candidate = crypto.scryptSync(password, salt, 64);
+	const candidate = crypto.scryptSync(password, salt, HASH_KEY_LENGTH_BYTES);
 	const expected = Buffer.from(hash, "hex");
 
 	return candidate.length === expected.length && crypto.timingSafeEqual(candidate, expected);

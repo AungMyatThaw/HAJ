@@ -12,6 +12,17 @@ import type { RowDataPacket } from "mysql2";
 import { readTable } from "../utils/jsonDB.js";
 import { pool } from "../utils/db.js";
 
+// Rows sent in one INSERT query. Keeps each query small.
+const INSERT_BATCH_SIZE = 400;
+// jobSkills.importanceLevel values (TINYINT).
+const IMPORTANCE_REQUIRED = 1;
+const IMPORTANCE_PREFERRED = 2;
+// Used when a job has no startDate and no createdAt.
+const DEFAULT_START_DATE = "2026-01-01";
+// Used when a JSON salary row has no salaryType / currency.
+const DEFAULT_SALARY_TYPE = "Negotiable";
+const DEFAULT_CURRENCY = "MMK";
+
 interface JobPostJson {
   id: number;
   images?: string[];
@@ -54,7 +65,7 @@ interface JobLocationJson {
   locationId: number;
 }
 
-function chunks<T>(items: T[], size = 400): T[][] {
+function chunks<T>(items: T[], size = INSERT_BATCH_SIZE): T[][] {
   const result: T[][] = [];
   for (let i = 0; i < items.length; i += size) result.push(items.slice(i, i + size));
   return result;
@@ -69,28 +80,40 @@ async function bulkInsert(table: string, columns: string[], values: unknown[][])
   return values.length;
 }
 
-function toMysqlDateTime(value: unknown): string {
-  if (!value) return new Date().toISOString().slice(0, 19).replace("T", " ");
-  if (value instanceof Date) return value.toISOString().slice(0, 19).replace("T", " ");
-  const text = String(value);
-  const parsed = new Date(text);
-  if (Number.isNaN(parsed.getTime())) return new Date().toISOString().slice(0, 19).replace("T", " ");
-  return parsed.toISOString().slice(0, 19).replace("T", " ");
+// Date -> "YYYY-MM-DD HH:MM:SS" (UTC), the MySQL DATETIME text format.
+function formatMysqlDateTime(date: Date): string {
+  return date.toISOString().slice(0, 19).replace("T", " ");
 }
 
-function dedupeByJob(rows: ByJobJson[]): ByJobJson[] {
-  const seen = new Set<number>();
+function toMysqlDateTime(value: unknown): string {
+  if (!value) return formatMysqlDateTime(new Date());
+  if (value instanceof Date) return formatMysqlDateTime(value);
+  const text = String(value);
+  const parsed = new Date(text);
+  if (Number.isNaN(parsed.getTime())) return formatMysqlDateTime(new Date());
+  return formatMysqlDateTime(parsed);
+}
+
+// Keep only the first row for each key. Later rows with the same key are dropped.
+function keepFirstBy<T, K>(rows: T[], keyOf: (row: T) => K): T[] {
+  const seen = new Set<K>();
   return rows.filter((row) => {
-    const id = Number(row.jobPostId);
-    if (seen.has(id)) return false;
-    seen.add(id);
+    const key = keyOf(row);
+    if (seen.has(key)) return false;
+    seen.add(key);
     return true;
   });
 }
 
-/** 1 = Required, 2 = Preferred (jobSkills.importanceLevel is TINYINT). */
+function dedupeByJob(rows: ByJobJson[]): ByJobJson[] {
+  return keepFirstBy(rows, (row) => Number(row.jobPostId));
+}
+
+/** "Preferred" -> IMPORTANCE_PREFERRED, anything else -> IMPORTANCE_REQUIRED. */
 function importanceToNumber(value: unknown): number {
-  return String(value ?? "").trim().toLowerCase() === "preferred" ? 2 : 1;
+  return String(value ?? "").trim().toLowerCase() === "preferred"
+    ? IMPORTANCE_PREFERRED
+    : IMPORTANCE_REQUIRED;
 }
 
 async function main(): Promise<void> {
@@ -178,7 +201,7 @@ async function main(): Promise<void> {
     if (countryCode && countryId === null) {
       console.warn(`Job ${p.id}: country code "${countryCode}" is missing in countries; using NULL.`);
     }
-    const start = p.startDate || p.createdAt?.slice(0, 10) || "2026-01-01";
+    const start = p.startDate || p.createdAt?.slice(0, 10) || DEFAULT_START_DATE;
     const end = p.endDate || start;
 
     postValues.push([
@@ -209,8 +232,8 @@ async function main(): Promise<void> {
     Number(r.jobPostId),
     r.salaryMin ?? 0,
     r.salaryMax ?? 0,
-    String(r.salaryType ?? "Negotiable"),
-    r.currency ?? "MMK",
+    String(r.salaryType ?? DEFAULT_SALARY_TYPE),
+    r.currency ?? DEFAULT_CURRENCY,
   ]);
 
   const employmentValues = dedupeByJob(employmentJson.filter((r) => valid(r.jobPostId)))
@@ -241,21 +264,15 @@ async function main(): Promise<void> {
       ];
     });
 
-  const seenSkillPairs = new Set<string>();
-  const skillValues = skillSetJson
-    .filter(
+  const skillValues = keepFirstBy(
+    skillSetJson.filter(
       (r) =>
         valid(r.jobPostId) &&
         keyIds.has(Number(r.skillKeyId)) &&
         String(r.importanceLevel ?? "").trim() !== ""
-    )
-    .filter((r) => {
-      const key = `${r.jobPostId}:${r.skillKeyId}`;
-      if (seenSkillPairs.has(key)) return false;
-      seenSkillPairs.add(key);
-      return true;
-    })
-    .map((r) => [
+    ),
+    (r) => `${r.jobPostId}:${r.skillKeyId}`
+  ).map((r) => [
       Number(r.jobPostId),
       Number(r.skillKeyId),
       importanceToNumber(r.importanceLevel),
@@ -264,16 +281,10 @@ async function main(): Promise<void> {
   // jobLocations links a job to the company branches imported in group 1.
   const locationRows = await pool.query<(RowDataPacket & { id: number })[]>("SELECT id FROM locations");
   const locationIds = new Set(locationRows[0].map((r) => Number(r.id)));
-  const seenLocationPairs = new Set<string>();
-  const jobLocationValues = jobLocationJson
-    .filter((r) => valid(r.jobPostId) && locationIds.has(Number(r.locationId)))
-    .filter((r) => {
-      const key = `${r.jobPostId}:${r.locationId}`;
-      if (seenLocationPairs.has(key)) return false;
-      seenLocationPairs.add(key);
-      return true;
-    })
-    .map((r) => [Number(r.jobPostId), Number(r.locationId)]);
+  const jobLocationValues = keepFirstBy(
+    jobLocationJson.filter((r) => valid(r.jobPostId) && locationIds.has(Number(r.locationId))),
+    (r) => `${r.jobPostId}:${r.locationId}`
+  ).map((r) => [Number(r.jobPostId), Number(r.locationId)]);
 
   // Deleting posts cascades every child table, so this makes the import idempotent.
   await pool.query("DELETE FROM jobPosts");

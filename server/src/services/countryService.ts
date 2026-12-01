@@ -2,6 +2,7 @@ import type { RowDataPacket } from "mysql2";
 import { pool } from "../utils/db.js";
 import type { CountryRow } from "../types/job.js";
 
+// A country with MORE than this many job posts goes in the "common" list.
 const COMMON_THRESHOLD = 10;
 
 // RowDataPacket is mysql2's base type for a result row; we add our own columns on top.

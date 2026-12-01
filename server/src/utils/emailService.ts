@@ -7,10 +7,93 @@ import tls from "tls";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, "../../.env.login") });
 
+// SMTP port used when EMAIL_PORT is not set (587 = SMTP with TLS upgrade).
+const DEFAULT_SMTP_PORT = 587;
+
+// Gmail IMAP server. We read the inbox to find "address not found" bounce mails.
+const GMAIL_IMAP_HOST = "imap.gmail.com";
+const GMAIL_IMAP_PORT = 993;
+// Default wait after sending, so Google has time to send back a bounce mail.
+const BOUNCE_WAIT_MS = 3800;
+// Stop the whole IMAP check after this time, even if it is not finished.
+const IMAP_HARD_TIMEOUT_MS = 12000;
+// Wait a little after LOGOUT before we close the socket.
+const IMAP_CLOSE_DELAY_MS = 200;
+// When no bounce is found, we search one more time after this delay.
+const BOUNCE_RETRY_DELAY_MS = 1500;
+// Only read the newest mails from mailer-daemon.
+const BOUNCE_MAILS_TO_READ = 10;
+
+// Client URL used for links when CLIENT_URL is not set.
+const DEFAULT_CLIENT_URL = "http://localhost:5173";
+
+// Name used in emails when the admin has no name.
+const DEFAULT_ADMIN_NAME = "Chief Admin";
+
+// Expiration email milestones (days left).
+const FIRST_NOTICE_DAYS = 20;
+const SECOND_NOTICE_DAYS = 10;
+
+// Header colors for notice emails.
+const BRAND_GREEN = "#16A34A";
+const WARNING_ORANGE = "#D97706"; // 20-11 days left
+const URGENT_RED = "#DC2626"; // 10-0 days left
+
+// Text style for a normal value in a details card.
+const DETAIL_VALUE_STYLE = "font-size: 13px; font-weight: 500; color: #1E293B;";
+
+/** "From" header used by every email. Reads EMAIL_FROM each time. */
+function senderAddress(): string {
+  return `"JKT Recruit" <${process.env.EMAIL_FROM}>`;
+}
+
+/** Sends the mail and logs the message ID. Errors are thrown to the caller. */
+async function sendMailAndLog(
+  mailOptions: { from: string; to: string; subject: string; html: string },
+  successLabel: string
+): Promise<void> {
+  const info = await transporter.sendMail(mailOptions);
+  console.log(`✉️ ${successLabel} successfully sent to ${mailOptions.to}`);
+  console.log(`   Message ID: ${info.messageId}`);
+}
+
+/** Prints a hint when Gmail login failed (wrong app password). */
+function logGmailAuthHint(error: any): void {
+  if (error.code === "EAUTH") {
+    console.error(`👉 GMAIL AUTH ERROR: Please set a valid Gmail App Password in server/.env (EMAIL_PASS).`);
+  }
+}
+
+/** Colored header for the expiration / renewal emails. */
+function noticeHeader(color: string, title: string): string {
+  return `<div style="background: ${color}; padding: 28px 24px; text-align: center;">
+          <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">JKT Recruit</h1>
+          <p style="color: rgba(255,255,255,0.9); margin: 6px 0 0; font-size: 14px;">${title}</p>
+        </div>`;
+}
+
+/** One "label: value" line inside a details card. The last line has no bottom border. */
+function detailRow(label: string, value: string, valueStyle: string, isLast = false): string {
+  const rowStyle = isLast
+    ? "display: flex; justify-content: space-between; align-items: center;"
+    : "margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;";
+  return `<div style="${rowStyle}">
+              <span style="font-size: 13px; color: #64748B; font-weight: 600;">${label}</span>
+              <span style="${valueStyle}">${value}</span>
+            </div>`;
+}
+
+/** Footer for the expiration / renewal emails. */
+function noticeFooter(): string {
+  return `<div style="background: #F8FAFC; padding: 16px 24px; text-align: center; border-top: 1px solid #e2e8f0;">
+          <p style="color: #94A3AF; font-size: 12px; margin: 0;">© ${new Date().getFullYear()} JKT Recruit. All rights reserved.</p>
+        </div>`;
+}
+
 // Create reusable transporter using Gmail SMTP
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST || "smtp.gmail.com",
-  port: Number(process.env.EMAIL_PORT) || 587,
+  port: Number(process.env.EMAIL_PORT) || DEFAULT_SMTP_PORT,
   secure: false, // TLS
   auth: {
     user: process.env.EMAIL_USER,
@@ -22,7 +105,7 @@ const transporter = nodemailer.createTransport({
  * Checks via Gmail IMAP whether Google's mailer-daemon returned
  * an "Address not found" bounce for the specified email.
  */
-export async function checkGmailDeliveryBounce(targetEmail: string, waitMs = 3800): Promise<string | null> {
+export async function checkGmailDeliveryBounce(targetEmail: string, waitMs = BOUNCE_WAIT_MS): Promise<string | null> {
   const user = process.env.EMAIL_USER;
   const pass = process.env.EMAIL_PASS;
   if (!user || !pass) return null;
@@ -40,7 +123,7 @@ export async function checkGmailDeliveryBounce(targetEmail: string, waitMs = 380
         clearTimeout(hardTimeout);
         if (client) {
           try { client.write("z99 LOGOUT\r\n"); } catch (_) {}
-          setTimeout(() => { try { client?.destroy(); } catch (_) {} }, 200);
+          setTimeout(() => { try { client?.destroy(); } catch (_) {} }, IMAP_CLOSE_DELAY_MS);
         }
         resolve(result);
       }
@@ -48,10 +131,10 @@ export async function checkGmailDeliveryBounce(targetEmail: string, waitMs = 380
 
     const hardTimeout = setTimeout(() => {
       finish(null);
-    }, 12000);
+    }, IMAP_HARD_TIMEOUT_MS);
 
     try {
-      client = tls.connect(993, "imap.gmail.com", { rejectUnauthorized: false });
+      client = tls.connect(GMAIL_IMAP_PORT, GMAIL_IMAP_HOST, { rejectUnauthorized: false });
     } catch (_) {
       return finish(null);
     }
@@ -64,6 +147,16 @@ export async function checkGmailDeliveryBounce(targetEmail: string, waitMs = 380
       step = 3;
       buffer = "";
       client?.write('z3 SEARCH FROM "mailer-daemon"\r\n');
+    };
+
+    // Search again once; after the second try we give up (no bounce found).
+    const retrySearchOnce = () => {
+      if (attempts === 0) {
+        attempts++;
+        setTimeout(searchBounces, BOUNCE_RETRY_DELAY_MS);
+      } else {
+        finish(null);
+      }
     };
 
     client.on("data", (chunk) => {
@@ -84,16 +177,11 @@ export async function checkGmailDeliveryBounce(targetEmail: string, waitMs = 380
         const match = buffer.match(/\* SEARCH ([\d ]+)/);
         if (match && match[1]?.trim()) {
           const uids = match[1].trim().split(/\s+/);
-          const recentUids = uids.slice(-10);
+          const recentUids = uids.slice(-BOUNCE_MAILS_TO_READ);
           buffer = "";
           client?.write(`z4 FETCH ${recentUids.join(",")} (BODY[HEADER.FIELDS (DATE SUBJECT TO FROM)] BODY[TEXT]<0.2000>)\r\n`);
         } else {
-          if (attempts === 0) {
-            attempts++;
-            setTimeout(searchBounces, 1500);
-          } else {
-            finish(null);
-          }
+          retrySearchOnce();
         }
       } else if (step === 4 && (buffer.includes("z4 OK") || buffer.includes("Address not found") || buffer.includes("550 5.1.1"))) {
         const lowerBuf = buffer.toLowerCase();
@@ -111,12 +199,7 @@ export async function checkGmailDeliveryBounce(targetEmail: string, waitMs = 380
         }
 
         if (buffer.includes("z4 OK")) {
-          if (attempts === 0) {
-            attempts++;
-            setTimeout(searchBounces, 1500);
-          } else {
-            finish(null);
-          }
+          retrySearchOnce();
         }
       }
     });
@@ -141,7 +224,7 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, p
   if (isResend) console.log(`🔄 [REQUEST NEW OTP] (Resend request - registration button omitted)`);
   console.log(`========================================\n`);
 
-  const clientBaseUrl = process.env.CLIENT_URL || "http://localhost:5173";
+  const clientBaseUrl = process.env.CLIENT_URL || DEFAULT_CLIENT_URL;
   const registerLink = sid
     ? `${clientBaseUrl}/register?sid=${encodeURIComponent(sid)}`
     : null;
@@ -149,7 +232,7 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, p
   const packageText = packageLvl ? `${packageLvl} Days Package` : "Chief Admin Package";
 
   const mailOptions = {
-    from: `"JKT Recruit" <${process.env.EMAIL_FROM}>`,
+    from: senderAddress(),
     to: toEmail,
     subject: `JKT Recruit - Chief Admin Registration Verification Code (${packageText})`,
     html: `
@@ -205,9 +288,7 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, p
   };
 
   try {
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`✉️ OTP email successfully sent to ${toEmail}`);
-    console.log(`   Message ID: ${info.messageId}`);
+    await sendMailAndLog(mailOptions, "OTP email");
 
     // If recipient is a Gmail address and Gmail SMTP is used, verify deliverability against Google's bounce subsystem
     const host = (process.env.EMAIL_HOST || "").toLowerCase();
@@ -222,11 +303,7 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, p
     }
   } catch (error: any) {
     console.error(`\u274c Failed to send OTP email to ${toEmail}:`, error.message);
-    if (error.code === "EAUTH") {
-      console.error(
-        `\ud83d\udc49 GMAIL AUTH ERROR: Please set a valid Gmail App Password in server/.env (EMAIL_PASS).`
-      );
-    }
+    logGmailAuthHint(error);
     throw error;
   }
 }
@@ -243,7 +320,7 @@ export async function sendPasswordResetOtpEmail(toEmail: string, otp: string): P
   console.log(`========================================\n`);
 
   const mailOptions = {
-    from: `"JKT Recruit" <${process.env.EMAIL_FROM}>`,
+    from: senderAddress(),
     to: toEmail,
     subject: "JKT Recruit - Password Reset OTP Code",
     html: `
@@ -288,14 +365,10 @@ export async function sendPasswordResetOtpEmail(toEmail: string, otp: string): P
   };
 
   try {
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`✉️ Password reset OTP email successfully sent to ${toEmail}`);
-    console.log(`   Message ID: ${info.messageId}`);
+    await sendMailAndLog(mailOptions, "Password reset OTP email");
   } catch (error: any) {
     console.error(`❌ Failed to send password reset OTP email to ${toEmail}:`, error.message);
-    if (error.code === "EAUTH") {
-      console.error(`👉 GMAIL AUTH ERROR: Please set a valid Gmail App Password in server/.env (EMAIL_PASS).`);
-    }
+    logGmailAuthHint(error);
     throw error;
   }
 }
@@ -353,7 +426,7 @@ export interface ExpirationNotificationParams {
 export async function sendExpirationNotificationEmail(
   params: ExpirationNotificationParams
 ): Promise<void> {
-  const { toEmail, adminName = "Chief Admin", companyName, packageLvl, packageDescription, milestone, endDate } = params;
+  const { toEmail, adminName = DEFAULT_ADMIN_NAME, companyName, packageLvl, packageDescription, milestone, endDate } = params;
   const isExpired = milestone === 0;
   const dayLeftText = String(milestone);
   const formattedEndDate = formatEmailDate(endDate);
@@ -364,21 +437,21 @@ export async function sendExpirationNotificationEmail(
   let headerTitle = "";
   let headerColor = "";
 
-  if (milestone === 20) {
+  if (milestone === FIRST_NOTICE_DAYS) {
     subject = "[JKT] Your service will expire in 20 days.";
     leadText = `This is a reminder that your service package will expire in <strong>20 days</strong>. Please review your subscription package and renew in advance to ensure uninterrupted recruitment service.`;
     headerTitle = "Service Expiration Notice (20 Days Left)";
-    headerColor = "#D97706"; // Orange for day 20-11
-  } else if (milestone === 10) {
+    headerColor = WARNING_ORANGE; // Orange for day 20-11
+  } else if (milestone === SECOND_NOTICE_DAYS) {
     subject = "[JKT] Your service will expire in 10 days.";
     leadText = `This is an important reminder that your service package will expire in <strong>10 days</strong>. Please renew your package soon to avoid any interruption to your job postings and applicants.`;
     headerTitle = "Service Expiration Notice (10 Days Left)";
-    headerColor = "#DC2626"; // Red for day 0-10
+    headerColor = URGENT_RED; // Red for day 0-10
   } else {
     subject = "[JKT] Your service expires today.";
     leadText = `Notice: Your service package expires <strong>today</strong> (${formattedEndDate}). Please renew your package immediately to maintain continuous access to your Admin Dashboard and active job posts.`;
     headerTitle = "Service Expires Today";
-    headerColor = "#DC2626"; // Red for day 0-10
+    headerColor = URGENT_RED; // Red for day 0-10
   }
 
   console.log(`\n========================================`);
@@ -389,16 +462,13 @@ export async function sendExpirationNotificationEmail(
   console.log(`========================================\n`);
 
   const mailOptions = {
-    from: `"JKT Recruit" <${process.env.EMAIL_FROM}>`,
+    from: senderAddress(),
     to: toEmail,
     subject,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
         <!-- Header -->
-        <div style="background: ${headerColor}; padding: 28px 24px; text-align: center;">
-          <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">JKT Recruit</h1>
-          <p style="color: rgba(255,255,255,0.9); margin: 6px 0 0; font-size: 14px;">${headerTitle}</p>
-        </div>
+        ${noticeHeader(headerColor, headerTitle)}
 
         <!-- Body -->
         <div style="padding: 28px 24px;">
@@ -411,20 +481,11 @@ export async function sendExpirationNotificationEmail(
 
           <!-- Plan Details Card -->
           <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 20px; margin-bottom: 20px;">
-            <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;">
-              <span style="font-size: 13px; color: #64748B; font-weight: 600;">Package Plan:</span>
-              <span style="font-size: 13px; font-weight: 500; color: #1E293B;">${formattedPackagePlan}</span>
-            </div>
+            ${detailRow("Package Plan:", formattedPackagePlan, DETAIL_VALUE_STYLE)}
 
-            <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;">
-              <span style="font-size: 13px; color: #64748B; font-weight: 600;">Day Left:</span>
-              <span style="font-size: 13px; font-weight: 600; color: ${headerColor};">${dayLeftText} Days</span>
-            </div>
+            ${detailRow("Day Left:", `${dayLeftText} Days`, `font-size: 13px; font-weight: 600; color: ${headerColor};`)}
 
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 13px; color: #64748B; font-weight: 600;">Expiration Date:</span>
-              <span style="font-size: 13px; font-weight: 500; color: #1E293B;">${formattedEndDate}</span>
-            </div>
+            ${detailRow("Expiration Date:", formattedEndDate, DETAIL_VALUE_STYLE, true)}
           </div>
 
           <p style="color: #64748B; font-size: 13px; line-height: 1.5; margin: 0;">
@@ -436,17 +497,13 @@ export async function sendExpirationNotificationEmail(
         </div>
 
         <!-- Footer -->
-        <div style="background: #F8FAFC; padding: 16px 24px; text-align: center; border-top: 1px solid #e2e8f0;">
-          <p style="color: #94A3AF; font-size: 12px; margin: 0;">© ${new Date().getFullYear()} JKT Recruit. All rights reserved.</p>
-        </div>
+        ${noticeFooter()}
       </div>
     `,
   };
 
   try {
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`✉️ Expiration notification email successfully sent to ${toEmail}`);
-    console.log(`   Message ID: ${info.messageId}`);
+    await sendMailAndLog(mailOptions, "Expiration notification email");
   } catch (error: any) {
     console.error(`❌ Failed to send expiration notification email to ${toEmail}:`, error.message);
   }
@@ -470,7 +527,7 @@ export interface RenewalSuccessParams {
 export async function sendPackageRenewalSuccessEmail(
   params: RenewalSuccessParams
 ): Promise<void> {
-  const { toEmail, adminName = "Chief Admin", companyName, packageLvl, addDays, endDate, remainingDays } = params;
+  const { toEmail, adminName = DEFAULT_ADMIN_NAME, companyName, packageLvl, addDays, endDate, remainingDays } = params;
   const formattedEndDate = formatEmailDate(endDate);
   const subject = "[JKT] Service renewal successful";
 
@@ -482,16 +539,13 @@ export async function sendPackageRenewalSuccessEmail(
   console.log(`========================================\n`);
 
   const mailOptions = {
-    from: `"JKT Recruit" <${process.env.EMAIL_FROM}>`,
+    from: senderAddress(),
     to: toEmail,
     subject,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
         <!-- Header -->
-        <div style="background: #16A34A; padding: 28px 24px; text-align: center;">
-          <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">JKT Recruit</h1>
-          <p style="color: rgba(255,255,255,0.9); margin: 6px 0 0; font-size: 14px;">Service Renewal Successful</p>
-        </div>
+        ${noticeHeader(BRAND_GREEN, "Service Renewal Successful")}
 
         <!-- Body -->
         <div style="padding: 28px 24px;">
@@ -504,20 +558,11 @@ export async function sendPackageRenewalSuccessEmail(
 
           <!-- Renewal Details Card -->
           <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 20px; margin-bottom: 20px;">
-            <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;">
-              <span style="font-size: 13px; color: #64748B; font-weight: 600;">Renewed Package:</span>
-              <span style="font-size: 13px; font-weight: 500; color: #1E293B;">${getPackagePlanDisplay(packageLvl)}</span>
-            </div>
+            ${detailRow("Renewed Package:", getPackagePlanDisplay(packageLvl), DETAIL_VALUE_STYLE)}
 
-            <div style="margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;">
-              <span style="font-size: 13px; color: #64748B; font-weight: 600;">New Expiration Date:</span>
-              <span style="font-size: 13px; font-weight: 500; color: #1E293B;">${formattedEndDate}</span>
-            </div>
+            ${detailRow("New Expiration Date:", formattedEndDate, DETAIL_VALUE_STYLE)}
 
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 13px; color: #64748B; font-weight: 600;">Total Days Remaining:</span>
-              <span style="font-size: 13px; font-weight: 500; color: #1E293B;">${remainingDays} Days</span>
-            </div>
+            ${detailRow("Total Days Remaining:", `${remainingDays} Days`, DETAIL_VALUE_STYLE, true)}
           </div>
 
           <p style="color: #64748B; font-size: 13px; line-height: 1.5; margin: 0;">
@@ -526,17 +571,13 @@ export async function sendPackageRenewalSuccessEmail(
         </div>
 
         <!-- Footer -->
-        <div style="background: #F8FAFC; padding: 16px 24px; text-align: center; border-top: 1px solid #e2e8f0;">
-          <p style="color: #94A3AF; font-size: 12px; margin: 0;">© ${new Date().getFullYear()} JKT Recruit. All rights reserved.</p>
-        </div>
+        ${noticeFooter()}
       </div>
     `,
   };
 
   try {
-    const info = await transporter.sendMail(mailOptions);
-    console.log(`✉️ Renewal success email successfully sent to ${toEmail}`);
-    console.log(`   Message ID: ${info.messageId}`);
+    await sendMailAndLog(mailOptions, "Renewal success email");
   } catch (error: any) {
     console.error(`❌ Failed to send renewal success email to ${toEmail}:`, error.message);
   }

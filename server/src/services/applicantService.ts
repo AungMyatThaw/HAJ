@@ -13,6 +13,9 @@ import { toUploadsUrl } from "../middleware/uploadMiddleware.js";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Status of a new application (also the SQL column default).
+const STATUS_PENDING = "pending";
+
 export interface ApplicationData {
   id: number;
   jobId: string;
@@ -74,7 +77,7 @@ function mapApplication(row: ApplicationDbRow): ApplicationData {
     email: row.email,
     phone: row.phone ?? "",
     birthDate: toDateString(row.birthDate),
-    status: row.status ?? "pending",
+    status: row.status ?? STATUS_PENDING,
     cvPath: row.cvPath ?? "",
     appliedAt: toIso(row.appliedAt),
   };
@@ -187,7 +190,7 @@ export async function createApplicant(req: Request): Promise<ApplicationData> {
       normalizedBirthDate || null,
       getCvPathFromFile(req.file),
       toMysqlDateTime(new Date().toISOString()),
-      "pending",
+      STATUS_PENDING,
     ]
   );
 
@@ -198,7 +201,7 @@ export async function createApplicant(req: Request): Promise<ApplicationData> {
     email: String(email).trim(),
     phone: String(phone).trim(),
     birthDate: normalizedBirthDate,
-    status: "pending",
+    status: STATUS_PENDING,
     cvPath: getCvPathFromFile(req.file),
     appliedAt: new Date().toISOString(),
   };

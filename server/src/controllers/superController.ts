@@ -3,10 +3,13 @@ import { handleError } from "../utils/errorResponse.js";
 import { listCompanyPlans, companyExists, getCompanyPlanRow } from "../services/superService.js";
 import { updatePlan, ServiceError, getPackagePlans } from "../services/PlanService.js";
 
+// Dashboard data changes often, so the browser must not cache it.
+const NO_CACHE = "no-store, no-cache, must-revalidate";
+
 // GET /api/super/package-plans
 export async function listPackagePlans(_req: Request, res: Response): Promise<void | Response> {
   try {
-    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.setHeader("Cache-Control", NO_CACHE);
     res.json(await getPackagePlans());
   } catch (error) {
     return handleError(res, error);
@@ -16,7 +19,7 @@ export async function listPackagePlans(_req: Request, res: Response): Promise<vo
 // GET /api/super/companies
 export async function getCompanyPlans(_req: Request, res: Response): Promise<void | Response> {
   try {
-    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.setHeader("Cache-Control", NO_CACHE);
     res.json(await listCompanyPlans());
   } catch (error) {
     return handleError(res, error);

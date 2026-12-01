@@ -5,6 +5,12 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { pool } from "../utils/db.js";
 import { toEpochMs, toSqlDatetime } from "../utils/sqlValues.js";
 
+// An OTP row expires 2 days after it is created (2d x 24h x 60m x 60s x 1000ms).
+const OTP_TTL_MS = 2 * 24 * 60 * 60 * 1000;
+
+// Used only if toSqlDatetime() can not make a datetime string.
+const FALLBACK_SQL_DATETIME = "1970-01-01 00:00:01";
+
 export interface OtpEntry {
   id: number;
   email: string;
@@ -27,7 +33,7 @@ interface OtpDbRow extends RowDataPacket {
 function plusTwoDays(createdAt: string): string {
   const parsed = Date.parse(`${createdAt.replace(" ", "T")}Z`);
   const base = Number.isNaN(parsed) ? Date.now() : parsed;
-  return new Date(base + 2 * 24 * 60 * 60 * 1000)
+  return new Date(base + OTP_TTL_MS)
     .toISOString()
     .slice(0, 19)
     .replace("T", " ");
@@ -50,7 +56,7 @@ export async function listOtps(): Promise<OtpEntry[]> {
 }
 
 export async function findActiveOtp(email: string): Promise<OtpEntry | null> {
-  const now = toSqlDatetime(Date.now()) ?? "1970-01-01 00:00:01";
+  const now = toSqlDatetime(Date.now()) ?? FALLBACK_SQL_DATETIME;
   const [rows] = await pool.query<OtpDbRow[]>(
     "SELECT * FROM otps WHERE email = ? AND used = FALSE AND expiresAt > ? ORDER BY id DESC LIMIT 1",
     [email, now]
@@ -78,7 +84,7 @@ export async function replaceOtpsForEmail(email: string, data: NewOtp): Promise<
   await pool.query("DELETE FROM otps WHERE email = ?", [email]);
 
   const createdAt =
-    toSqlDatetime(data.createdAt ?? Date.now()) ?? toSqlDatetime(Date.now()) ?? "1970-01-01 00:00:01";
+    toSqlDatetime(data.createdAt ?? Date.now()) ?? toSqlDatetime(Date.now()) ?? FALLBACK_SQL_DATETIME;
   const expiresAt = plusTwoDays(createdAt);
   const [result] = await pool.query<ResultSetHeader>(
     `INSERT INTO otps (otp, email, attempts, used, createdAt, expiresAt)

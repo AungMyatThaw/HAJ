@@ -25,6 +25,12 @@ interface AdminDbRow extends RowDataPacket {
   role: string;
 }
 
+// Columns read for every admin query.
+const ADMIN_COLUMNS = "id, companyId, name, username, email, passwordHash, role";
+
+// Name returned when the chief admin has no name and no username.
+const DEFAULT_CHIEF_ADMIN_NAME = "Chief Admin";
+
 function normalizeRole(role: unknown): "admin" | "chief" {
   return String(role).toLowerCase() === "chief" ? "chief" : "admin";
 }
@@ -63,6 +69,12 @@ async function groupsByAdminId(adminIds: number[]): Promise<Map<number, string[]
   return map;
 }
 
+// Load the job groups of one admin, then build the AdminRecord.
+async function mapAdminWithGroups(row: AdminDbRow, id: number): Promise<AdminRecord> {
+  const groups = await groupsByAdminId([id]);
+  return mapAdmin(row, groups.get(id) ?? []);
+}
+
 function mapAdmin(row: AdminDbRow, assignedJobGroups: string[]): AdminRecord {
   return {
     id: Number(row.id),
@@ -85,7 +97,7 @@ export async function listAdmins(companyId?: number): Promise<AdminRecord[]> {
   }
 
   const [rows] = await pool.query<AdminDbRow[]>(
-    `SELECT id, companyId, name, username, email, passwordHash, role
+    `SELECT ${ADMIN_COLUMNS}
        FROM admins ${where}
       ORDER BY id`,
     params
@@ -97,28 +109,25 @@ export async function listAdmins(companyId?: number): Promise<AdminRecord[]> {
 
 export async function getAdminById(id: number): Promise<AdminRecord | null> {
   const [rows] = await pool.query<AdminDbRow[]>(
-    `SELECT id, companyId, name, username, email, passwordHash, role
+    `SELECT ${ADMIN_COLUMNS}
        FROM admins WHERE id = ? LIMIT 1`,
     [id]
   );
   if (rows.length === 0) return null;
-  const groups = await groupsByAdminId([id]);
-  return mapAdmin(rows[0], groups.get(id) ?? []);
+  return mapAdminWithGroups(rows[0], id);
 }
 
 export async function findAdminByUsernameOrEmail(value: string): Promise<AdminRecord | null> {
   const needle = value.trim().toLowerCase();
   const [rows] = await pool.query<AdminDbRow[]>(
-    `SELECT id, companyId, name, username, email, passwordHash, role
+    `SELECT ${ADMIN_COLUMNS}
        FROM admins
       WHERE LOWER(username) = ? OR LOWER(email) = ?
       LIMIT 1`,
     [needle, needle]
   );
   if (rows.length === 0) return null;
-  const id = Number(rows[0].id);
-  const groups = await groupsByAdminId([id]);
-  return mapAdmin(rows[0], groups.get(id) ?? []);
+  return mapAdminWithGroups(rows[0], Number(rows[0].id));
 }
 
 export async function adminUsernameTaken(usernameOrName: string): Promise<boolean> {
@@ -239,6 +248,6 @@ export async function findChiefAdminForCompany(
   if (rows.length === 0 || !rows[0].email) return null;
   return {
     email: rows[0].email,
-    name: rows[0].name || rows[0].username || "Chief Admin",
+    name: rows[0].name || rows[0].username || DEFAULT_CHIEF_ADMIN_NAME,
   };
 }

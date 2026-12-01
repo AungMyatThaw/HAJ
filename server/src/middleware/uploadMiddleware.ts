@@ -20,6 +20,16 @@ export const companyImagesBaseDir = path.resolve(__dirname, "../../../data/uploa
 // The edit modal has the same number; keep them equal.
 export const MAX_COMPANY_IMAGES = 20;
 
+// Largest file size for one uploaded file: 5 MB.
+const MAX_UPLOAD_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+
+// A job post can have at most this many photos in one upload.
+const MAX_JOB_IMAGES = 6;
+
+// Saved file names get a random number from 0 to this value,
+// so two files saved in the same millisecond still get different names.
+const RANDOM_NAME_RANGE = 1e9;
+
 // Everything under this folder is served at /uploads
 const uploadsRoot = path.resolve(__dirname, "../../../data/uploads");
 
@@ -28,6 +38,24 @@ const uploadsRoot = path.resolve(__dirname, "../../../data/uploads");
 export function toUploadsUrl(file: Express.Multer.File): string {
   const relative = path.relative(uploadsRoot, file.path).split(path.sep).join("/");
   return `/uploads/${relative}`;
+}
+
+// Makes a file name like "<prefix>-<time>-<random><ext>".
+function makeUniqueFileName(prefix: string, ext: string): string {
+  return `${prefix}-${Date.now()}-${Math.round(Math.random() * RANDOM_NAME_RANGE)}${ext}`;
+}
+
+// Multer file filter: accept only images.
+function imageOnlyFilter(
+  _req: Request,
+  file: Express.Multer.File,
+  cb: multer.FileFilterCallback
+): void {
+  if (file.mimetype.startsWith("image/")) {
+    cb(null, true);
+    return;
+  }
+  cb(new Error("Only image files are allowed."));
 }
 
 function createDestination(dir: string) {
@@ -77,11 +105,8 @@ const logoStorage = multer.diskStorage({
 
 export const uploadCompanyLogo = multer({
   storage: logoStorage,
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith("image/")) { cb(null, true); return; }
-    cb(new Error("Only image files are allowed."));
-  },
+  limits: { fileSize: MAX_UPLOAD_FILE_SIZE_BYTES },
+  fileFilter: imageOnlyFilter,
 }).single("companyLogo");
 
 // New CVs are saved in uploads/companies/<companyId>/cvs/.
@@ -125,14 +150,14 @@ const cvStorage = multer.diskStorage({
   destination: createCvDestination(),
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    const safeName = `cv-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+    const safeName = makeUniqueFileName("cv", ext);
     cb(null, safeName);
   },
 });
 
 export const uploadApplicationCV = multer({
   storage: cvStorage,
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: MAX_UPLOAD_FILE_SIZE_BYTES },
   fileFilter: (_req, file, cb) => {
     const allowedExts = [".pdf", ".doc", ".docx"];
     const ext = path.extname(file.originalname).toLowerCase();
@@ -164,22 +189,16 @@ const jobImagesStorage = multer.diskStorage({
   destination: createJobImagesDestination(),
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    const safeName = `job-image-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+    const safeName = makeUniqueFileName("job-image", ext);
     cb(null, safeName);
   },
 });
 
 export const uploadJobImages = multer({
   storage: jobImagesStorage,
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith("image/")) {
-      cb(null, true);
-      return;
-    }
-    cb(new Error("Only image files are allowed."));
-  },
-}).array("images", 6);
+  limits: { fileSize: MAX_UPLOAD_FILE_SIZE_BYTES },
+  fileFilter: imageOnlyFilter,
+}).array("images", MAX_JOB_IMAGES);
 
 function createCompanyImagesDestination() {
   return async (
@@ -204,22 +223,15 @@ const companyImagesStorage = multer.diskStorage({
   destination: createCompanyImagesDestination(),
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-
-    const safeName = `company-image-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+    const safeName = makeUniqueFileName("company-image", ext);
     cb(null, safeName);
   },
 });
 
 export const uploadCompanyImages = multer({
   storage: companyImagesStorage,
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith("image/")) {
-      cb(null, true);
-      return;
-    }
-    cb(new Error("Only image files are allowed."))
-  },
+  limits: { fileSize: MAX_UPLOAD_FILE_SIZE_BYTES },
+  fileFilter: imageOnlyFilter,
 }).array("images", MAX_COMPANY_IMAGES);
 
 // Runs AFTER uploadCompanyImages has saved the files.

@@ -10,6 +10,16 @@ import {
 // Kept for compatibility with existing imports; plans are stored in SQL.
 export const PLAN_TABLE = "plans";
 
+// Smallest and largest number of days the super admin can add at one time.
+const MIN_ADD_DAYS = 1;
+const MAX_ADD_DAYS = 3650; // about 10 years
+
+// Length of "YYYY-MM-DD" at the start of an ISO date string.
+const ISO_DATE_LENGTH = 10;
+
+// Columns we read from the plans table (same order in every SELECT).
+const PLAN_SELECT = "SELECT id, companyId, startDate, endDate, packageLvl, isActive FROM plans";
+
 // plans.packageLvl is INT in SQL (number of days). Package labels are an
 // in-code constant used only for the existing API/UI shape (no reference table).
 const PACKAGE_PLAN_LIST: PackagePlan[] = [
@@ -38,6 +48,11 @@ interface PlanDbRow extends RowDataPacket {
   endDate: string | Date;
   packageLvl: number;
   isActive: boolean | number;
+}
+
+/** Date -> "YYYY-MM-DD" (UTC). */
+function toIsoDate(date: Date): string {
+  return date.toISOString().slice(0, ISO_DATE_LENGTH);
 }
 
 function normalizeLabel(value: string): string {
@@ -81,9 +96,9 @@ export function packageLvlToDays(value: string | number | null | undefined): num
 
 function toSqlDate(value: unknown): string {
   if (value === null || value === undefined || value === "") {
-    return new Date(0).toISOString().slice(0, 10);
+    return toIsoDate(new Date(0));
   }
-  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  if (value instanceof Date) return toIsoDate(value);
 
   const text = String(value);
   const match = text.match(/^(\d{4}-\d{2}-\d{2})/);
@@ -91,8 +106,8 @@ function toSqlDate(value: unknown): string {
 
   const parsed = new Date(text);
   return Number.isNaN(parsed.getTime())
-    ? new Date(0).toISOString().slice(0, 10)
-    : parsed.toISOString().slice(0, 10);
+    ? toIsoDate(new Date(0))
+    : toIsoDate(parsed);
 }
 
 function mapPlan(row: PlanDbRow): PlanRow {
@@ -125,14 +140,14 @@ export class ServiceError extends Error {
 
 export async function getPlans(): Promise<PlanRow[]> {
   const [rows] = await pool.query<PlanDbRow[]>(
-    "SELECT id, companyId, startDate, endDate, packageLvl, isActive FROM plans ORDER BY id"
+    `${PLAN_SELECT} ORDER BY id`
   );
   return rows.map(mapPlan);
 }
 
 export async function getPlanForCompany(companyId: number): Promise<PlanRow | undefined> {
   const [rows] = await pool.query<PlanDbRow[]>(
-    "SELECT id, companyId, startDate, endDate, packageLvl, isActive FROM plans WHERE companyId = ? LIMIT 1",
+    `${PLAN_SELECT} WHERE companyId = ? LIMIT 1`,
     [companyId]
   );
   return rows.length > 0 ? mapPlan(rows[0]) : undefined;
@@ -152,8 +167,11 @@ export async function updatePlan(companyId: number, changes: PlanChanges): Promi
   if (isActive !== undefined && typeof isActive !== "boolean") {
     throw new ServiceError(400, "isActive must be true or false.");
   }
-  if (addDays !== undefined && (!Number.isInteger(addDays) || addDays < 1 || addDays > 3650)) {
-    throw new ServiceError(400, "addDays must be a whole number between 1 and 3650.");
+  if (addDays !== undefined && (!Number.isInteger(addDays) || addDays < MIN_ADD_DAYS || addDays > MAX_ADD_DAYS)) {
+    throw new ServiceError(
+      400,
+      `addDays must be a whole number between ${MIN_ADD_DAYS} and ${MAX_ADD_DAYS}.`
+    );
   }
 
   const allowedLevels = PACKAGE_PLAN_LIST.map((p) => p.packageLvl);
@@ -174,8 +192,8 @@ export async function updatePlan(companyId: number, changes: PlanChanges): Promi
         "This company has no plan yet. Provide both packageLvl and addDays to create one."
       );
     }
-    const start = new Date(now).toISOString().slice(0, 10);
-    const end = new Date(now + addDays * MS_PER_DAY).toISOString().slice(0, 10);
+    const start = toIsoDate(new Date(now));
+    const end = toIsoDate(new Date(now + addDays * MS_PER_DAY));
 
     await pool.query(
       `INSERT INTO plans (companyId, startDate, endDate, packageLvl, isActive)
@@ -206,10 +224,10 @@ export async function updatePlan(companyId: number, changes: PlanChanges): Promi
   if (addDays !== undefined) {
     const endMs = new Date(`${existing.endDate}T00:00:00.000Z`).getTime();
     const start = Number.isNaN(endMs) || endMs < now
-      ? new Date(now).toISOString().slice(0, 10)
+      ? toIsoDate(new Date(now))
       : existing.startDate;
     const baseMs = Number.isNaN(endMs) || endMs < now ? now : endMs;
-    const end = new Date(baseMs + addDays * MS_PER_DAY).toISOString().slice(0, 10);
+    const end = toIsoDate(new Date(baseMs + addDays * MS_PER_DAY));
 
     updates.push("startDate = ?", "endDate = ?");
     values.push(start, end);

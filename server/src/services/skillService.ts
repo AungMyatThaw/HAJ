@@ -24,11 +24,28 @@ interface SkillSetDbRow extends RowDataPacket {
   importanceLevel: number | null;
 }
 
-// SQL stores 1 = Required, 2 = Preferred; the API still exposes the labels.
+// jobSkills.importanceLevel values in SQL. The API still exposes the labels.
+const IMPORTANCE_REQUIRED = 1; // "Required"
+const IMPORTANCE_PREFERRED = 2; // "Preferred"
+
 function toImportanceLabel(level: number | null): string {
-  if (Number(level) === 1) return "Required";
-  if (Number(level) === 2) return "Preferred";
+  if (Number(level) === IMPORTANCE_REQUIRED) return "Required";
+  if (Number(level) === IMPORTANCE_PREFERRED) return "Preferred";
   return "";
+}
+
+// Turn one skillCategories DB row into the API shape.
+function toCategoryRow(row: CategoryDbRow): SkillCategoryRow {
+  return { id: Number(row.id), companyId: Number(row.companyId), name: row.name };
+}
+
+// Turn one skillKeys DB row into the API shape.
+function toSkillKeyRow(row: SkillKeyDbRow): SkillKeyRow {
+  return {
+    id: Number(row.id),
+    skillCategoryId: Number(row.skillCategoryId),
+    name: row.name,
+  };
 }
 
 export interface SkillCategoryWithKeys {
@@ -56,22 +73,14 @@ export async function listSkillCategories(): Promise<SkillCategoryRow[]> {
   const [rows] = await pool.query<CategoryDbRow[]>(
     "SELECT id, companyId, name FROM skillCategories ORDER BY id"
   );
-  return rows.map((r) => ({
-    id: Number(r.id),
-    companyId: Number(r.companyId),
-    name: r.name,
-  }));
+  return rows.map(toCategoryRow);
 }
 
 export async function listSkillKeys(): Promise<SkillKeyRow[]> {
   const [rows] = await pool.query<SkillKeyDbRow[]>(
     "SELECT id, skillCategoryId, name FROM skillKeys ORDER BY id"
   );
-  return rows.map((r) => ({
-    id: Number(r.id),
-    skillCategoryId: Number(r.skillCategoryId),
-    name: r.name,
-  }));
+  return rows.map(toSkillKeyRow);
 }
 
 export async function listSkillSets(): Promise<SkillSetRow[]> {
@@ -154,8 +163,7 @@ async function getCategoryRow(id: number): Promise<SkillCategoryRow | null> {
     [id]
   );
   if (rows.length === 0) return null;
-  const row = rows[0];
-  return { id: Number(row.id), companyId: Number(row.companyId), name: row.name };
+  return toCategoryRow(rows[0]);
 }
 
 export async function createCategory(companyId: number, rawName: string): Promise<SkillCategoryRow> {
@@ -246,12 +254,7 @@ async function getSkillKeyRow(id: number): Promise<SkillKeyRow | null> {
     [id]
   );
   if (rows.length === 0) return null;
-  const row = rows[0];
-  return {
-    id: Number(row.id),
-    skillCategoryId: Number(row.skillCategoryId),
-    name: row.name,
-  };
+  return toSkillKeyRow(rows[0]);
 }
 
 export async function createSkillKey(

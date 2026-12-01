@@ -12,6 +12,14 @@ import type { PlanRow } from "../types/Super.js";
 // memory for the lifetime of the server process (cleared when a plan is renewed).
 const notifiedMilestones = new Set<string>();
 
+// Days left on which we send an expiration email (exact match only).
+const EXPIRATION_MILESTONES: (20 | 10 | 0)[] = [20, 10, 0];
+
+// Wait after server start before the first check runs.
+const STARTUP_CHECK_DELAY_MS = 3000;
+
+const MS_PER_MINUTE = 60000;
+
 export function clearNotifiedMilestones(companyId: number): void {
   const prefix = `${companyId}:`;
   for (const key of notifiedMilestones) {
@@ -100,8 +108,7 @@ export async function checkAndSendExpirationNotifications(): Promise<{
     if (!plan.isActive) continue;
 
     const daysLeft = getRemainingDays(plan.endDate);
-    const MILESTONES: (20 | 10 | 0)[] = [20, 10, 0];
-    const hit = MILESTONES.find((m) => daysLeft === m);
+    const hit = EXPIRATION_MILESTONES.find((m) => daysLeft === m);
     if (hit === undefined) continue;
 
     const milestone = hit;
@@ -158,7 +165,7 @@ export function startExpirationNotifier(): void {
     const delay = msUntilMidnight();
     const nextMidnight = new Date(Date.now() + delay);
     console.log(
-      `🕛 [Expiration Notifier] Next check scheduled at midnight: ${nextMidnight.toLocaleString()} (in ${Math.round(delay / 60000)} min)`
+      `🕛 [Expiration Notifier] Next check scheduled at midnight: ${nextMidnight.toLocaleString()} (in ${Math.round(delay / MS_PER_MINUTE)} min)`
     );
 
     if (midnightTimer) clearTimeout(midnightTimer);
@@ -177,7 +184,7 @@ export function startExpirationNotifier(): void {
     checkAndSendExpirationNotifications().catch((err) =>
       console.error("❌ [Expiration Notifier] Startup check failed:", err)
     );
-  }, 3000);
+  }, STARTUP_CHECK_DELAY_MS);
 
   console.log(
     "🕛 [Expiration Notifier] Daily midnight scheduler initialized (daysLeft exact-match: 20 | 10 | 0)."

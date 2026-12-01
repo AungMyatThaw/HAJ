@@ -2,16 +2,25 @@ import type { Request, Response } from "express";
 import { handleError } from "../utils/errorResponse.js";
 import { addJobImages, deleteJobImage } from "../services/jobService.js"
 
+// Public URL folder for job images. A file is saved as <this>/<jobId>/<filename>.
+// It must match jobImagesBaseDir in uploadMiddleware.ts.
+const JOB_IMAGES_URL_PREFIX = "/uploads/jobs";
+
+// The ":id" route param. Express may give an array, so take the first value.
+function getIdParam(req: Request) {
+    return Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+}
+
 export async function uploadJobImages (req: Request, res: Response){
     try {
-        const jobId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+        const jobId = getIdParam(req);
     
         const files = req.files as Express.Multer.File[] | undefined;
         if (!files || files.length === 0){
             throw new Error("At least one image is required.")
         } 
 
-        const filePaths = files.map((file) => `/uploads/jobs/${jobId}/${file.filename}`);
+        const filePaths = files.map((file) => `${JOB_IMAGES_URL_PREFIX}/${jobId}/${file.filename}`);
 
 
         const updatedJob = await addJobImages (jobId, filePaths);
@@ -30,7 +39,7 @@ export async function uploadJobImages (req: Request, res: Response){
 
 export async function deleteJobImageController(req: Request, res:Response){
     try{
-        const jobId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+        const jobId = getIdParam(req);
         const { imagePath } = req.body;
 
         if(!imagePath) {

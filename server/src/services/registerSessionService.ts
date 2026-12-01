@@ -11,7 +11,11 @@ import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { pool } from "../utils/db.js";
 import { toEpochMs, toSqlDatetime } from "../utils/sqlValues.js";
 
+// A session lives 48 hours (48h x 60m x 60s x 1000ms).
 const SESSION_TTL_MS = 48 * 60 * 60 * 1000;
+
+// Used only if toSqlDatetime() can not make a datetime string.
+const FALLBACK_SQL_DATETIME = "1970-01-01 00:00:01";
 
 export interface RegisterSessionEntry {
   id: number;
@@ -45,13 +49,15 @@ function mapSession(row: RegisterSessionDbRow): RegisterSessionEntry {
   };
 }
 
+// sid = time (base 36) + 7 random base-36 characters.
+// substring(2, 9): skip the "0." at the start of the random string, keep 7 chars.
 function generateSid(): string {
   return Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
 }
 
 // Current SQL datetime; a session is active only while expiresAt > now.
 function nowSql(): string {
-  return toSqlDatetime(Date.now()) ?? "1970-01-01 00:00:01";
+  return toSqlDatetime(Date.now()) ?? FALLBACK_SQL_DATETIME;
 }
 
 // expiresAt is derived from the createdAt string written by code (UTC).
@@ -74,7 +80,7 @@ async function createRegisterSession(input: {
   await deleteExpiredSessions(); // housekeeping: keeps the table small
 
   const sid = generateSid();
-  const createdAt = toSqlDatetime(Date.now()) ?? "1970-01-01 00:00:01";
+  const createdAt = toSqlDatetime(Date.now()) ?? FALLBACK_SQL_DATETIME;
   await pool.query<ResultSetHeader>(
     `INSERT INTO registerSessions (sid, step, email, packageLvl, otpVerified, createdAt, expiresAt)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,

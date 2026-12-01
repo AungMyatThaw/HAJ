@@ -9,6 +9,13 @@ import {
 // you support more countries.
 const SUPPORTED_LANGUAGES = new Set(["en", "ja"]);
 
+// Language used when the request has no `lang` param.
+const DEFAULT_LANGUAGE = "en";
+
+// Valid coordinate ranges: latitude is -90..90, longitude is -180..180 (degrees).
+const MAX_LATITUDE = 90;
+const MAX_LONGITUDE = 180;
+
 export async function handleGeocode(req: Request, res: Response) {
   const address = req.query.address;
   if (typeof address !== "string" || !address.trim()) {
@@ -45,11 +52,11 @@ export async function handleReverseGeocode(req: Request, res: Response) {
   if (!validNumbers) {
     return res.status(400).json({ error: "lat and lng query params are required numbers." });
   }
-  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+  if (lat < -MAX_LATITUDE || lat > MAX_LATITUDE || lng < -MAX_LONGITUDE || lng > MAX_LONGITUDE) {
     return res.status(400).json({ error: "lat must be -90 to 90 and lng must be -180 to 180." });
   }
 
-  const lang = req.query.lang === undefined ? "en" : req.query.lang;
+  const lang = req.query.lang === undefined ? DEFAULT_LANGUAGE : req.query.lang;
   if (typeof lang !== "string" || !SUPPORTED_LANGUAGES.has(lang)) {
     return res.status(400).json({ error: "lang must be one of: en, ja." });
   }
