@@ -64,12 +64,34 @@ export async function findActiveOtp(email: string): Promise<OtpEntry | null> {
   return rows.length > 0 ? mapOtp(rows[0]) : null;
 }
 
+// True when this email has a verified (used) OTP that has not expired yet.
 export async function hasUsedOtp(email: string): Promise<boolean> {
+  const now = toSqlDatetime(Date.now()) ?? FALLBACK_SQL_DATETIME;
   const [rows] = await pool.query<RowDataPacket[]>(
-    "SELECT 1 FROM otps WHERE email = ? AND used = TRUE LIMIT 1",
-    [email]
+    "SELECT 1 FROM otps WHERE email = ? AND used = TRUE AND expiresAt > ? LIMIT 1",
+    [email, now]
   );
   return rows.length > 0;
+}
+
+/**
+ * Count one try BEFORE the code is compared. The check and the +1 are one
+ * UPDATE, so many requests sent at the same time can not get extra tries.
+ * Returns the new number of tries, or null when the limit was already reached.
+ */
+export async function useOtpAttempt(id: number, maxAttempts: number): Promise<number | null> {
+  const [result] = await pool.query<ResultSetHeader>(
+    "UPDATE otps SET attempts = attempts + 1 WHERE id = ? AND attempts < ?",
+    [id, maxAttempts]
+  );
+  if (result.affectedRows === 0) return null;
+
+  const [rows] = await pool.query<OtpDbRow[]>("SELECT attempts FROM otps WHERE id = ?", [id]);
+  return rows.length > 0 ? Number(rows[0].attempts) : maxAttempts;
+}
+
+export async function markOtpUsed(id: number): Promise<void> {
+  await pool.query("UPDATE otps SET used = TRUE WHERE id = ?", [id]);
 }
 
 export interface NewOtp {

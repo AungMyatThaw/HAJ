@@ -7,6 +7,7 @@
 // - Sessions expire 48 hours after creation via expiresAt; expired sessions are
 //   never returned and are periodically removed.
 
+import crypto from "crypto";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { pool } from "../utils/db.js";
 import { toEpochMs, toSqlDatetime } from "../utils/sqlValues.js";
@@ -49,10 +50,12 @@ function mapSession(row: RegisterSessionDbRow): RegisterSessionEntry {
   };
 }
 
-// sid = time (base 36) + 7 random base-36 characters.
-// substring(2, 9): skip the "0." at the start of the random string, keep 7 chars.
+// The sid is the token in the invitation link, so it must not be guessable.
+// 24 random bytes -> 32 URL-safe characters (fits sid VARCHAR(100)).
+const SID_RANDOM_BYTES = 24;
+
 function generateSid(): string {
-  return Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
+  return crypto.randomBytes(SID_RANDOM_BYTES).toString("base64url");
 }
 
 // Current SQL datetime; a session is active only while expiresAt > now.
@@ -133,42 +136,34 @@ export async function findVerifiedRegisterSession(email: string): Promise<Regist
   return rows.length > 0 ? mapSession(rows[0]) : null;
 }
 
+// Values the client may send. otpVerified and packageLevel are NOT here:
+// only the server sets them (markEmailVerified / startChiefRegisterSession).
 export interface UpsertRegisterSessionInput {
   sid?: string;
   step: number;
   email: string;
-  packageLevel?: number;
-  otpVerified?: boolean;
 }
 
 /**
  * Update the session with this sid, or create a new one if it doesn't exist (or expired).
- * Never downgrades: step only goes forward, otpVerified never goes back to false.
+ * Only the step can change, and it only goes forward. The email, package and
+ * otpVerified of an existing session are kept as they are.
  * Returns the sid.
  */
 export async function upsertRegisterSession(input: UpsertRegisterSessionInput): Promise<string> {
-  const email = input.email.trim();
-
   if (input.sid) {
     const existing = await findRegisterSessionBySid(input.sid);
     if (existing) {
       const step = input.step >= existing.step ? input.step : existing.step;
-      const otpVerified = !!input.otpVerified || existing.otpVerified;
-      const packageLevel = input.packageLevel ? Number(input.packageLevel) : existing.packageLevel;
-
-      await pool.query(
-        "UPDATE registerSessions SET step = ?, email = ?, packageLvl = ?, otpVerified = ? WHERE id = ?",
-        [step, email, packageLevel ?? null, otpVerified ? 1 : 0, existing.id]
-      );
+      await pool.query("UPDATE registerSessions SET step = ? WHERE id = ?", [step, existing.id]);
       return existing.sid;
     }
   }
 
   return createRegisterSession({
     step: input.step,
-    email,
-    packageLevel: input.packageLevel ? Number(input.packageLevel) : undefined,
-    otpVerified: !!input.otpVerified,
+    email: input.email.trim(),
+    otpVerified: false,
   });
 }
 

@@ -2,7 +2,6 @@
 // One-time import: countries.json -> countries table.
 // Run from the server folder:  npx tsx src/utils/importCountries.ts
 
-console.log("user:", process.env.DB_USER, "| password length:", process.env.DB_PASSWORD?.length);
 
 
 import { readTable } from "./jsonDB.js";

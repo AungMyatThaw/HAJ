@@ -3,7 +3,8 @@ import { handleError } from "../utils/errorResponse.js";
 import { sendOtpEmail, sendPasswordResetOtpEmail } from "../utils/emailService.js";
 import { getPlanForCompany, mapDaysToPackageLvl, upsertCompanyPlan } from "../services/PlanService.js";
 import { getPlanStatus, getBlockedMessage } from "../utils/planStatus.js";
-import { hashPassword, verifyPassword } from "../utils/passwordHash.js";
+import crypto from "crypto";
+import { checkLoginPassword, hashPassword } from "../utils/passwordHash.js";
 import { listCompanyPlans } from "../services/superService.js";
 import { getJobGroupNames } from "../services/jobGroupService.js";
 import {
@@ -29,8 +30,9 @@ import {
   deleteOtpsByEmail,
   findActiveOtp,
   hasUsedOtp,
+  markOtpUsed,
   replaceOtpsForEmail,
-  saveOtp,
+  useOtpAttempt,
 } from "../services/otpService.js";
 import {
   findRegisterSessionByEmail,
@@ -100,8 +102,9 @@ function getLogoPathFromFile(
     : undefined;
 }
 
+// crypto.randomInt is safe for secrets; Math.random can be guessed.
 function generateOtp(): string {
-  return Math.floor(OTP_MIN_VALUE + Math.random() * OTP_VALUE_RANGE).toString();
+  return crypto.randomInt(OTP_MIN_VALUE, OTP_MIN_VALUE + OTP_VALUE_RANGE).toString();
 }
 
 // Find the admin whose email is exactly this email (lowercase, trimmed).
@@ -127,7 +130,9 @@ async function rejectTooManyOtpAttempts(res: Response, searchStr: string): Promi
 // POST /register-session
 export async function saveRegisterSession(req: Request, res: Response): Promise<void | Response> {
   try {
-    const { sid, step, email, otpVerified, packageLevel } = req.body;
+    // otpVerified / packageLevel in the body are ignored on purpose: the client
+    // must not decide them. The server sets them in verifyOtp / the invitation.
+    const { sid, step, email } = req.body;
     if (!email || !step) {
       return res.status(400).json({ message: "email and step are required." });
     }
@@ -136,8 +141,6 @@ export async function saveRegisterSession(req: Request, res: Response): Promise<
       sid: sid ? String(sid) : undefined,
       step: Number(step),
       email: String(email).trim(),
-      packageLevel: packageLevel ? Number(packageLevel) : undefined,
-      otpVerified: !!otpVerified,
     });
 
     res.json({ success: true, sid: sessionId });
@@ -223,6 +226,14 @@ export async function createCompany(req: Request, res: Response): Promise<void |
       return res.status(400).json({ message: "Company prefix already exists." });
     }
 
+    // adminId comes from the request body, so check it before anything is saved:
+    // only a chief admin that has no company yet can be linked. Otherwise anyone
+    // could move another company's admin into a new company.
+    const admin = adminId ? await getAdminById(parseInt(String(adminId), 10)) : null;
+    if (admin && (admin.role !== "chief" || admin.companyId)) {
+      return res.status(403).json({ message: "This admin can not be linked to a new company." });
+    }
+
     const newCompany = await createCompanyRecord({
       name: trimmedName,
       prefix: trimmedPrefix,
@@ -255,41 +266,38 @@ export async function createCompany(req: Request, res: Response): Promise<void |
       }
     }
 
-    if (adminId) {
-      const admin = await getAdminById(parseInt(String(adminId), 10));
-      if (admin) {
-        await updateAdminCompanyId(admin.id, newId);
+    if (admin) {
+      await updateAdminCompanyId(admin.id, newId);
 
-        try {
-          const adminEmail = (admin.email || "").trim().toLowerCase();
-          if (adminEmail) {
-            // The invitation session is intentionally kept until now (see
-            // registerAdmin), so the package selected at invitation time is
-            // available when the company's plan is first created.
-            const session = await findRegisterSessionByEmail(adminEmail);
-            const days = session?.packageLevel ? Number(session.packageLevel) : DEFAULT_PACKAGE_DAYS;
-            const packageLvl = await mapDaysToPackageLvl(days);
-            const now = new Date();
-            const endDate = new Date(now.getTime() + days * MS_PER_DAY);
+      try {
+        const adminEmail = (admin.email || "").trim().toLowerCase();
+        if (adminEmail) {
+          // The invitation session is intentionally kept until now (see
+          // registerAdmin), so the package selected at invitation time is
+          // available when the company's plan is first created.
+          const session = await findRegisterSessionByEmail(adminEmail);
+          const days = session?.packageLevel ? Number(session.packageLevel) : DEFAULT_PACKAGE_DAYS;
+          const packageLvl = await mapDaysToPackageLvl(days);
+          const now = new Date();
+          const endDate = new Date(now.getTime() + days * MS_PER_DAY);
 
-            await upsertCompanyPlan({
-              companyId: newId,
-              startDate: now.toISOString(),
-              endDate: endDate.toISOString(),
-              packageLvl,
-              isActive: true,
-            });
-            console.log(
-              `✅ [plans] Activated company plan for companyId=${newId} (${adminEmail}): ${packageLvl}, ${days} days`
-            );
+          await upsertCompanyPlan({
+            companyId: newId,
+            startDate: now.toISOString(),
+            endDate: endDate.toISOString(),
+            packageLvl,
+            isActive: true,
+          });
+          console.log(
+            `✅ [plans] Activated company plan for companyId=${newId} (${adminEmail}): ${packageLvl}, ${days} days`
+          );
 
-            // The session has served its purpose; consume it so the invitation
-            // link cannot be reused now that the company/plan exist.
-            await removeRegisterSessionsByEmail(adminEmail);
-          }
-        } catch (planErr) {
-          console.error("Failed to update plans:", planErr);
+          // The session has served its purpose; consume it so the invitation
+          // link cannot be reused now that the company/plan exist.
+          await removeRegisterSessionsByEmail(adminEmail);
         }
+      } catch (planErr) {
+        console.error("Failed to update plans:", planErr);
       }
     }
 
@@ -436,14 +444,9 @@ export async function loginAdmin(req: Request, res: Response): Promise<void | Re
     }
 
     const suppliedPassword = String(password);
-    let needsHashUpgrade = false;
-    if (!verifyPassword(suppliedPassword, admin.passwordHash)) {
-      // Legacy accounts were imported with plaintext passwords. Accept them
-      // once, then transparently upgrade the stored value to a real hash.
-      if (admin.passwordHash !== suppliedPassword) {
-        return res.status(401).json({ message: "Incorrect password." });
-      }
-      needsHashUpgrade = true;
+    const { ok, needsUpgrade: needsHashUpgrade } = checkLoginPassword(suppliedPassword, admin.passwordHash);
+    if (!ok) {
+      return res.status(401).json({ message: "Incorrect password." });
     }
 
     if (admin.companyId) {
@@ -534,29 +537,25 @@ export async function verifyOtp(req: Request, res: Response): Promise<void | Res
       });
     }
 
-    entry.attempts = entry.attempts ?? 0;
-
-    if (entry.attempts >= MAX_OTP_ATTEMPTS) {
+    // Use up one try first, then compare the code.
+    const attempts = await useOtpAttempt(entry.id, MAX_OTP_ATTEMPTS);
+    if (attempts === null) {
       return rejectTooManyOtpAttempts(res, searchStr);
     }
 
     if (entry.otp !== otpStr) {
-      entry.attempts += 1;
-      await saveOtp(entry);
-
-      if (entry.attempts >= MAX_OTP_ATTEMPTS) {
+      if (attempts >= MAX_OTP_ATTEMPTS) {
         return rejectTooManyOtpAttempts(res, searchStr);
       }
 
-      const remaining = MAX_OTP_ATTEMPTS - entry.attempts;
+      const remaining = MAX_OTP_ATTEMPTS - attempts;
       return res.status(400).json({
         message: `Incorrect verification code. You have ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`,
         remainingAttempts: remaining,
       });
     }
 
-    entry.used = true;
-    await saveOtp(entry);
+    await markOtpUsed(entry.id);
 
     try {
       await markEmailVerified(searchStr);
@@ -583,12 +582,22 @@ export async function resetPassword(req: Request, res: Response): Promise<void |
     }
 
     const searchStr = String(email).trim().toLowerCase();
+
+    // The email must have passed /verify-otp first (a used, not expired OTP).
+    if (!(await hasUsedOtp(searchStr))) {
+      return res.status(403).json({
+        message: "Please verify the OTP code sent to your email before resetting the password.",
+      });
+    }
+
     const admin = await findAdminByExactEmail(searchStr);
     if (!admin) {
       return res.status(404).json({ message: "User not found." });
     }
 
     await updateAdminPassword(admin.id, hashPassword(String(password)));
+    // The OTP is used up now, so the same OTP can not reset the password again.
+    await deleteOtpsByEmail(searchStr);
     res.json({ success: true, message: "Password reset successful." });
   } catch (error) {
     return handleError(res, error);
@@ -727,15 +736,14 @@ export async function systemAdminLogin(req: Request, res: Response): Promise<voi
         p.email?.toLowerCase().trim() === cleanUser
     );
 
-    if (
-      !match ||
-      (!verifyPassword(suppliedPassword, match.passwordHash) &&
-        match.passwordHash !== suppliedPassword)
-    ) {
+    const passwordCheck = match
+      ? checkLoginPassword(suppliedPassword, match.passwordHash)
+      : { ok: false, needsUpgrade: false };
+    if (!match || !passwordCheck.ok) {
       return res.status(401).json({ message: "Invalid system admin username or password." });
     }
 
-    if (match.passwordHash === suppliedPassword) {
+    if (passwordCheck.needsUpgrade) {
       // Legacy plaintext account: upgrade it after a successful login.
       try {
         await updateSuperAdminPasswordHash(match.id, hashPassword(suppliedPassword));

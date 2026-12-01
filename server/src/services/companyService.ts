@@ -318,20 +318,26 @@ export async function deleteCompanyImage(
     throw new Error("This image is used by an active job post and can't be deleted");
   }
 
-  await pool.query(
+  const [result] = await pool.query<ResultSetHeader>(
     "DELETE FROM companyImages WHERE companyId = ? AND url = ?",
     [companyId, imagePath]
   );
 
+  // imagePath comes from the request body. Delete the file only when it was
+  // really this company's gallery image (a row was deleted) AND the path stays
+  // inside this company's upload folder. This blocks paths like "/uploads/../../.env".
+  const companyDir = path.resolve(__dirname, "../../../data/uploads/companies", String(companyId));
   const filePath = path.resolve(
     __dirname,
     "../../../data/uploads",
     imagePath.replace(/^\/uploads\//, "")
   );
-  try {
-    await fs.unlink(filePath);
-  } catch (err) {
-    console.log("Could not delete file:", filePath, err);
+  if (result.affectedRows > 0 && filePath.startsWith(companyDir + path.sep)) {
+    try {
+      await fs.unlink(filePath);
+    } catch (err) {
+      console.log("Could not delete file:", filePath, err);
+    }
   }
 
   return getCompanyRecord(companyId);

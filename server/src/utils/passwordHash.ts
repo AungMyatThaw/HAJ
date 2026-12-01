@@ -15,7 +15,8 @@ export function hashPassword(password: string): string{
 	return `${salt}:${hash}`;
 }
 
-export function verifyPassword(password: string, stored: string): boolean {
+export function verifyPassword(password: string, stored: string | null | undefined): boolean {
+	if (!stored) return false;
 	const [salt, hash] = stored.split(":")
 	if (!salt || !hash ) return false;
 
@@ -30,6 +31,21 @@ const HASH_FORMAT = /^[0-9a-f]{32}:[0-9a-f]{128}$/i;
 
 export function isHashedPassword(value: string): boolean {
 	return HASH_FORMAT.test(value);
+}
+
+// Check a login password against the stored value.
+// Old accounts were imported with plaintext passwords. They are accepted only
+// while the stored value is NOT a hash, so the hash string itself can never be
+// used as a password. needsUpgrade = true means: save a real hash now.
+export function checkLoginPassword(
+	password: string,
+	stored: string | null | undefined
+): { ok: boolean; needsUpgrade: boolean } {
+	if (verifyPassword(password, stored)) return { ok: true, needsUpgrade: false };
+	if (stored && !isHashedPassword(stored) && stored === password) {
+		return { ok: true, needsUpgrade: true };
+	}
+	return { ok: false, needsUpgrade: false };
 }
 
 // Used by the JSON importers: old data files contain plaintext passwords, but
