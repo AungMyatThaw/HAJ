@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { handleError } from "../utils/errorResponse.js";
+import { AppError, handleError } from "../utils/errorResponse.js";
 import { addJobImages, deleteJobImage } from "../services/jobService.js"
 
 // Public URL folder for job images. A file is saved as <this>/<jobId>/<filename>.
@@ -17,7 +17,7 @@ export async function uploadJobImages (req: Request, res: Response){
     
         const files = req.files as Express.Multer.File[] | undefined;
         if (!files || files.length === 0){
-            throw new Error("At least one image is required.")
+            throw new AppError("At least one image is required.", 400)
         } 
 
         const filePaths = files.map((file) => `${JOB_IMAGES_URL_PREFIX}/${jobId}/${file.filename}`);
@@ -43,11 +43,12 @@ export async function deleteJobImageController(req: Request, res:Response){
         const { imagePath } = req.body;
 
         if(!imagePath) {
-            throw new Error("Image Path is required");
+            throw new AppError("Image Path is required", 400);
         }
         const jobWithImages = await deleteJobImage(jobId, imagePath);
         if(!jobWithImages){
-            res.status(404).json({error: "Job not found!"})
+            res.status(404).json({error: "Job not found!"});
+            return;
         }
 
         res.status(200).json(jobWithImages);

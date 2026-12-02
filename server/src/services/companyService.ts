@@ -5,6 +5,7 @@
 
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { pool } from "../utils/db.js";
+import { AppError } from "../utils/errorResponse.js";
 import {
   createLocation,
   deleteLocationById,
@@ -164,6 +165,13 @@ export interface UpdateCompanyCoreInput {
 }
 
 /** Update only the supplied company columns. Used by company and job endpoints. */
+// Undo a company that was created a moment ago, when a later step of the
+// creation failed. Locations and plans are removed by ON DELETE CASCADE.
+// NOTE: admins also CASCADE, so unlink the admin (companyId = NULL) BEFORE this.
+export async function removeNewCompanyRecord(companyId: number): Promise<void> {
+  await pool.query("DELETE FROM companies WHERE id = ?", [companyId]);
+}
+
 export async function updateCompanyCore(
   id: string | number,
   data: UpdateCompanyCoreInput
@@ -263,11 +271,11 @@ export async function deleteCompanyLocation(
   if (!target) return false;
 
   if (locations.length <= 1) {
-    throw new Error("Cannot delete the last remaining location for this company");
+    throw new AppError("Cannot delete the last remaining location for this company", 409);
   }
 
   if (await isLocationUsedByJob(id, target.displayAddress)) {
-    throw new Error("This location is used by an active job post and can't be deleted");
+    throw new AppError("This location is used by an active job post and can't be deleted", 409);
   }
 
   return deleteLocationById(id, locId);
@@ -315,7 +323,7 @@ export async function deleteCompanyImage(
   if (!(await companyRecordExists(companyId))) return null;
 
   if (await isImageUsedByJob(companyId, imagePath)) {
-    throw new Error("This image is used by an active job post and can't be deleted");
+    throw new AppError("This image is used by an active job post and can't be deleted", 409);
   }
 
   const [result] = await pool.query<ResultSetHeader>(

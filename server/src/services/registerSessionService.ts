@@ -180,6 +180,23 @@ export async function startChiefRegisterSession(email: string, packageLevel: num
   return createRegisterSession({ step: 1, email, packageLevel, otpVerified: false });
 }
 
+// After the chief admin is registered, the session is kept this long, so the
+// package chosen at invitation is still there when the company is created.
+const REGISTERED_SESSION_TTL_MS = 365 * 24 * 60 * 60 * 1000;
+
+/**
+ * The chief admin finished registration: keep this email's active sessions
+ * (they hold the package days) until the company is created, even after 48h.
+ * createCompany removes them when it is done.
+ */
+export async function keepRegisterSessionsUntilCompanyCreated(email: string): Promise<void> {
+  const expiresAt = toSqlDatetime(Date.now() + REGISTERED_SESSION_TTL_MS) ?? FALLBACK_SQL_DATETIME;
+  await pool.query(
+    "UPDATE registerSessions SET expiresAt = ? WHERE email = ? AND expiresAt > ?",
+    [expiresAt, email, nowSql()]
+  );
+}
+
 /** OTP verified: move this email's active sessions to step 2. */
 export async function markEmailVerified(email: string): Promise<void> {
   await pool.query(

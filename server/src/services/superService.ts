@@ -89,9 +89,13 @@ export async function listCompanyPlans(): Promise<CompanyPlanRow[]> {
         (a.role === "chief" || a.role === "admin") && (a.companyId === null || a.companyId === 0)
     )
     .map((a, idx) => {
-      // The SQL admins table has no package column; pending chiefs fall back
-      // to the default plan until a company (and its plans row) is created.
-      const days = DEFAULT_PACKAGE_DAYS;
+      // The SQL admins table has no package column. The package chosen at
+      // invitation is kept in the chief's register session until the company
+      // is created; use the default only when no session is found.
+      const session = sessions.find(
+        (s: { email?: string; packageLevel?: number }) => (s.email || "").toLowerCase() === (a.email || "").toLowerCase() && s.packageLevel
+      );
+      const days = session?.packageLevel ? Number(session.packageLevel) : DEFAULT_PACKAGE_DAYS;
       const pkg = getPkgForDays(days);
       return {
         companyId: -(idx + 1),

@@ -7,6 +7,7 @@ import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import { pool } from "../utils/db.js";
+import { AppError } from "../utils/errorResponse.js";
 import { validateSalary } from "../utils/salaryRules.js";
 import { updateCompanyCore } from "./companyService.js";
 import { getAllJobGroups } from "./jobGroupService.js";
@@ -147,7 +148,7 @@ function filterByAssignedGroups<T extends { jobGroup: string | null }>(
 
 function assertDateOrder(startDate: string | null | undefined, endDate: string | null | undefined): void {
   if (startDate && endDate && endDate < startDate) {
-    throw new Error(`End date cannot be earlier than start date (${startDate}).`);
+    throw new AppError(`End date cannot be earlier than start date (${startDate}).`, 400);
   }
 }
 
@@ -437,7 +438,7 @@ async function resolveCountryId(code: string | null | undefined): Promise<number
   const countries = await loadCountries();
   const match = countries.find((c) => c.countryCode === normalized);
   if (!match) {
-    throw new Error(`Country code "${code}" is not valid.`);
+    throw new AppError(`Country code "${code}" is not valid.`, 400);
   }
   return match.id;
 }
@@ -1001,22 +1002,22 @@ async function validateNewJob(data: CreateJobPayload): Promise<ValidatedNewJob> 
     (c) => c.name.trim().toLowerCase() === data.company.trim().toLowerCase()
   );
   if (!companyRow) {
-    throw new Error(
-      `Company "${data.company.trim()}" was not found. Please create the company profile first.`
+    throw new AppError(
+      `Company "${data.company.trim()}" was not found. Please create the company profile first.`, 400
     );
   }
 
   // The job must point at one of THIS company's existing branches.
   const locationRow = findMatchingLocationRow(locations, Number(companyRow.id), data.location);
   if (!locationRow) {
-    throw new Error(
-      `Location "${data.location.trim()}" does not match any branch of ${companyRow.name}. Please choose one of the company's locations.`
+    throw new AppError(
+      `Location "${data.location.trim()}" does not match any branch of ${companyRow.name}. Please choose one of the company's locations.`, 400
     );
   }
 
   const currency = data.currency || DEFAULT_CURRENCY;
   const salaryError = validateSalary(currency, data.salaryType, data.salaryMin, data.salaryMax);
-  if (salaryError) throw new Error(salaryError);
+  if (salaryError) throw new AppError(salaryError, 400);
 
   assertDateOrder(data.startDate, data.endDate);
 
@@ -1024,7 +1025,7 @@ async function validateNewJob(data: CreateJobPayload): Promise<ValidatedNewJob> 
     (g) => g.name.trim().toLowerCase() === data.jobGroup.trim().toLowerCase()
   );
   if (!group) {
-    throw new Error(`Job group "${data.jobGroup}" was not found.`);
+    throw new AppError(`Job group "${data.jobGroup}" was not found.`, 400);
   }
 
   return {
@@ -1116,7 +1117,7 @@ async function resolveUpdatedSalary(jobId: number, data: UpdateJobInput): Promis
     data.salaryMin !== undefined ? data.salaryMin : current?.salaryMin,
     salary.salaryMax
   );
-  if (salaryError) throw new Error(salaryError);
+  if (salaryError) throw new AppError(salaryError, 400);
   return salary;
 }
 

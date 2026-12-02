@@ -506,6 +506,9 @@ export async function sendExpirationNotificationEmail(
     await sendMailAndLog(mailOptions, "Expiration notification email");
   } catch (error: any) {
     console.error(`❌ Failed to send expiration notification email to ${toEmail}:`, error.message);
+    // Throw again so the notifier knows the email was NOT sent and does not
+    // mark it as done (it will try again on the next check).
+    throw error;
   }
 }
 

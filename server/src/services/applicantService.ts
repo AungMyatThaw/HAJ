@@ -8,6 +8,7 @@ import { fileURLToPath } from "url";
 import type { Request } from "express";
 import type { ResultSetHeader, RowDataPacket } from "mysql2";
 import { pool } from "../utils/db.js";
+import { AppError } from "../utils/errorResponse.js";
 import { toUploadsUrl } from "../middleware/uploadMiddleware.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -137,11 +138,11 @@ function normalizeBirthDate(value: unknown): string {
   const text = String(value).trim();
   if (!text) return "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
-    throw new Error("Invalid birth date format. Use YYYY-MM-DD.");
+    throw new AppError("Invalid birth date format. Use YYYY-MM-DD.", 400);
   }
   const parsed = new Date(`${text}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== text) {
-    throw new Error("Invalid birth date.");
+    throw new AppError("Invalid birth date.", 400);
   }
   return text;
 }
@@ -151,23 +152,23 @@ export async function createApplicant(req: Request): Promise<ApplicationData> {
   const { jobId, name, email, phone, birthDate } = body;
 
   if (!name || !email || !phone) {
-    throw new Error("All applicant fields are required.");
+    throw new AppError("All applicant fields are required.", 400);
   }
 
   const normalizedBirthDate = normalizeBirthDate(birthDate);
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(String(email).trim())) {
-    throw new Error("Invalid email address format.");
+    throw new AppError("Invalid email address format.", 400);
   }
 
   if (!req.file) {
-    throw new Error("CV upload is required.");
+    throw new AppError("CV upload is required.", 400);
   }
 
   const numericJobId = Number(jobId);
   if (!Number.isInteger(numericJobId) || numericJobId <= 0) {
-    throw new Error("A valid job id is required.");
+    throw new AppError("A valid job id is required.", 400);
   }
 
   const [jobRows] = await pool.query<RowDataPacket[]>(
@@ -175,7 +176,7 @@ export async function createApplicant(req: Request): Promise<ApplicationData> {
     [numericJobId]
   );
   if (jobRows.length === 0) {
-    throw new Error("Job not found.");
+    throw new AppError("Job not found.", 404);
   }
 
   const [result] = await pool.query<ResultSetHeader>(

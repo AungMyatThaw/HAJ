@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { handleError } from "../utils/errorResponse.js";
+import { AppError, handleError } from "../utils/errorResponse.js";
 import {
   getCompanyById,
   updateCompanyFull,
@@ -165,7 +165,8 @@ export async function deleteLocation(req: Request, res: Response) {
     console.error("deleteLocation error:", error);
 
     const message = error instanceof Error ? error.message : "Failed to delete company location.";
-    const status = message.includes("last remaining") ? 409 : 500;
+    // The service throws AppError(409) for "last location" and "used by a job".
+    const status = error instanceof AppError ? error.statusCode : 500;
 
     return res.status(status).json({ error: message });
   }
@@ -198,7 +199,8 @@ export async function getCompanyPlanInfo(req: Request, res: Response) {
     const now = new Date();
     const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
     const endUTC = parseCalendarDate(plan.endDate);
-    const daysLeft = endUTC !== null ? Math.abs(Math.round((endUTC - todayUTC) / MS_PER_DAY)) : 0;
+    // An expired plan has 0 days left (not a positive number).
+    const daysLeft = endUTC !== null ? Math.max(0, Math.round((endUTC - todayUTC) / MS_PER_DAY)) : 0;
 
     const packagePlans = await getPackagePlans();
     const matchedPlan = packagePlans.find(

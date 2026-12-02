@@ -97,6 +97,20 @@ export async function checkAndSendExpirationNotifications(): Promise<{
   sent: number;
   details: string[];
 }> {
+  // Only one check at a time. The startup check, the midnight run and the
+  // manual API can overlap; a second run waits for the first one's result
+  // instead of sending the same emails again.
+  if (runningCheck) return runningCheck;
+  runningCheck = runExpirationCheck().finally(() => {
+    runningCheck = null;
+  });
+  return runningCheck;
+}
+
+type ExpirationCheckResult = { checked: number; sent: number; details: string[] };
+let runningCheck: Promise<ExpirationCheckResult> | null = null;
+
+async function runExpirationCheck(): Promise<ExpirationCheckResult> {
   console.log(`\n⏳ [Expiration Notifier] Daily check running at ${new Date().toISOString()}...`);
 
   const plans = await getPlans();

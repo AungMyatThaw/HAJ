@@ -4,6 +4,9 @@ import { sendOtpEmail, sendPasswordResetOtpEmail } from "../utils/emailService.j
 import { getPlanForCompany, mapDaysToPackageLvl, upsertCompanyPlan } from "../services/PlanService.js";
 import { getPlanStatus, getBlockedMessage } from "../utils/planStatus.js";
 import crypto from "crypto";
+import fs from "fs/promises";
+import path from "path";
+import { companyImagesBaseDir } from "../middleware/uploadMiddleware.js";
 import { checkLoginPassword, hashPassword } from "../utils/passwordHash.js";
 import { listCompanyPlans } from "../services/superService.js";
 import { getJobGroupNames } from "../services/jobGroupService.js";
@@ -11,6 +14,7 @@ import {
   createCompanyRecord,
   getCompanyRecord,
   listCompanies,
+  removeNewCompanyRecord,
   updateCompanyCore,
 } from "../services/companyService.js";
 import { createLocation } from "../services/locationService.js";
@@ -38,6 +42,7 @@ import {
   findRegisterSessionByEmail,
   findRegisterSessionBySid,
   findVerifiedRegisterSession,
+  keepRegisterSessionsUntilCompanyCreated,
   listActiveRegisterSessions,
   markEmailVerified,
   removeRegisterSession,
@@ -100,6 +105,40 @@ function getLogoPathFromFile(
   return file && companyId
     ? `/uploads/companies/${companyId}/logo/${file.filename}`
     : undefined;
+}
+
+// On POST /companies there is no company id yet, so multer saves the logo in
+// companies/unknown/logo/. Move it into the new company's own logo folder and
+// return its public URL.
+async function moveNewLogoToCompanyFolder(file: Express.Multer.File, companyId: number): Promise<string> {
+  const logoDir = path.join(companyImagesBaseDir, String(companyId), "logo");
+  await fs.mkdir(logoDir, { recursive: true });
+  await fs.rename(file.path, path.join(logoDir, file.filename));
+  return getLogoPathFromFile(file, String(companyId)) as string;
+}
+
+// Create the first plan of a new company. The package (days) chosen at
+// invitation time is kept in the chief's register session (see registerAdmin).
+async function activateFirstPlan(companyId: number, chiefEmail: string | null | undefined): Promise<void> {
+  const adminEmail = (chiefEmail || "").trim().toLowerCase();
+  if (!adminEmail) return;
+
+  const session = await findRegisterSessionByEmail(adminEmail);
+  const days = session?.packageLevel ? Number(session.packageLevel) : DEFAULT_PACKAGE_DAYS;
+  const packageLvl = await mapDaysToPackageLvl(days);
+  const now = new Date();
+  const endDate = new Date(now.getTime() + days * MS_PER_DAY);
+
+  await upsertCompanyPlan({
+    companyId,
+    startDate: now.toISOString(),
+    endDate: endDate.toISOString(),
+    packageLvl,
+    isActive: true,
+  });
+  console.log(
+    `✅ [plans] Activated company plan for companyId=${companyId} (${adminEmail}): ${packageLvl}, ${days} days`
+  );
 }
 
 // crypto.randomInt is safe for secrets; Math.random can be guessed.
@@ -234,74 +273,69 @@ export async function createCompany(req: Request, res: Response): Promise<void |
       return res.status(403).json({ message: "This admin can not be linked to a new company." });
     }
 
+    // Read the locations BEFORE anything is saved, so bad input can not leave
+    // a half-created company behind.
+    let parsedLocations: any[] = [];
+    if (reqLocations) {
+      try {
+        parsedLocations = typeof reqLocations === "string" ? JSON.parse(reqLocations) : reqLocations;
+      } catch {
+        return res.status(400).json({ message: "Company locations are not valid JSON." });
+      }
+      if (!Array.isArray(parsedLocations)) parsedLocations = [];
+    }
+
     const newCompany = await createCompanyRecord({
       name: trimmedName,
       prefix: trimmedPrefix,
       companyPhone: String(companyPhone).trim(),
-      logo: getLogoPathFromFile(req.file),
     });
     const newId = newCompany.id;
 
-    if (reqLocations) {
-      let parsedLocations: any[] = [];
+    // If any later step fails, remove what was created, so the user can simply
+    // try again (otherwise the retry fails with "Company name already exists").
+    try {
+      if (req.file) {
+        const logo = await moveNewLogoToCompanyFolder(req.file, newId);
+        await updateCompanyCore(newId, { logo });
+      }
+
+      for (let i = 0; i < parsedLocations.length; i++) {
+        const loc = parsedLocations[i];
+        await createLocation({
+          companyId: newId,
+          title: loc.title || `Branch ${i + 1}`,
+          displayAddress: String(loc.displayAddress || loc.address || loc.title || `Branch ${i + 1}`),
+          address: loc.address || undefined,
+          postalCodes: loc.postalCodes || undefined,
+          country: loc.country || undefined,
+          latitude: Number(loc.latitude) || 0,
+          longitude: Number(loc.longitude) || 0,
+        });
+      }
+
+      if (admin) {
+        await updateAdminCompanyId(admin.id, newId);
+        await activateFirstPlan(newId, admin.email);
+      }
+    } catch (stepErr) {
+      console.error("createCompany failed, removing the new company:", stepErr);
       try {
-        parsedLocations = typeof reqLocations === "string" ? JSON.parse(reqLocations) : reqLocations;
-      } catch {
-        parsedLocations = [];
+        // Unlink the admin first: deleting the company would CASCADE-delete it.
+        if (admin) await updateAdminCompanyId(admin.id, null);
+        await removeNewCompanyRecord(newId);
+      } catch (cleanupErr) {
+        console.error(`Failed to remove half-created company id=${newId}:`, cleanupErr);
       }
-      if (Array.isArray(parsedLocations)) {
-        for (let i = 0; i < parsedLocations.length; i++) {
-          const loc = parsedLocations[i];
-          await createLocation({
-            companyId: newId,
-            title: loc.title || `Branch ${i + 1}`,
-            displayAddress: String(loc.displayAddress || loc.address || loc.title || `Branch ${i + 1}`),
-            address: loc.address || undefined,
-            postalCodes: loc.postalCodes || undefined,
-            country: loc.country || undefined,
-            latitude: Number(loc.latitude) || 0,
-            longitude: Number(loc.longitude) || 0,
-          });
-        }
-      }
+      throw stepErr;
     }
 
-    if (admin) {
-      await updateAdminCompanyId(admin.id, newId);
+    // Consume the invitation only after everything succeeded, so the invitation
+    // link can not be reused now that the company/plan exist.
+    const adminEmail = (admin?.email || "").trim().toLowerCase();
+    if (adminEmail) await removeRegisterSessionsByEmail(adminEmail);
 
-      try {
-        const adminEmail = (admin.email || "").trim().toLowerCase();
-        if (adminEmail) {
-          // The invitation session is intentionally kept until now (see
-          // registerAdmin), so the package selected at invitation time is
-          // available when the company's plan is first created.
-          const session = await findRegisterSessionByEmail(adminEmail);
-          const days = session?.packageLevel ? Number(session.packageLevel) : DEFAULT_PACKAGE_DAYS;
-          const packageLvl = await mapDaysToPackageLvl(days);
-          const now = new Date();
-          const endDate = new Date(now.getTime() + days * MS_PER_DAY);
-
-          await upsertCompanyPlan({
-            companyId: newId,
-            startDate: now.toISOString(),
-            endDate: endDate.toISOString(),
-            packageLvl,
-            isActive: true,
-          });
-          console.log(
-            `✅ [plans] Activated company plan for companyId=${newId} (${adminEmail}): ${packageLvl}, ${days} days`
-          );
-
-          // The session has served its purpose; consume it so the invitation
-          // link cannot be reused now that the company/plan exist.
-          await removeRegisterSessionsByEmail(adminEmail);
-        }
-      } catch (planErr) {
-        console.error("Failed to update plans:", planErr);
-      }
-    }
-
-    res.status(201).json(newCompany);
+    res.status(201).json((await getCompanyRecord(newId)) ?? newCompany);
   } catch (error) {
     return handleError(res, error);
   }
@@ -321,7 +355,8 @@ export async function updateCompany(req: Request, res: Response): Promise<void |
 
     let logo: string | null | undefined = existing.logo ?? null;
     if (req.file) {
-      logo = getLogoPathFromFile(req.file) ?? existing.logo ?? null;
+      // multer saved the file in companies/<id>/logo/, so pass the id.
+      logo = getLogoPathFromFile(req.file, String(companyId)) ?? existing.logo ?? null;
     } else if (logoUrl !== undefined && logoUrl !== "") {
       logo = String(logoUrl);
     }
@@ -416,7 +451,10 @@ export async function registerAdmin(req: Request, res: Response): Promise<void |
 
     // Keep the registration session alive: it still holds the selected package
     // level (packageLvl) and is consumed only after the company is created,
-    // where the plans row is generated. Discard only the one-time OTP here.
+    // where the plans row is generated. Its normal 48h limit is extended, so the
+    // package is not lost when the company is created later. Discard only the
+    // one-time OTP here.
+    await keepRegisterSessionsUntilCompanyCreated(cleanEmail);
     await deleteOtpsByEmail(cleanEmail);
 
     const { passwordHash, ...safeAdmin } = newAdmin;

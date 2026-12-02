@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { handleError } from "../utils/errorResponse.js";
+import { AppError, handleError } from "../utils/errorResponse.js";
 import { addCompanyImages, deleteCompanyImage } from "../services/companyService.js";
 
 export async function uploadCompanyImagesController(req: Request, res: Response) {
@@ -8,7 +8,7 @@ export async function uploadCompanyImagesController(req: Request, res: Response)
 
         const files = req.files as Express.Multer.File[] | undefined;
         if (!files || files.length === 0) {
-            throw new Error("At least one image is required.");
+            throw new AppError("At least one image is required.", 400);
         }
 
         const filePaths = files.map((file) => `/uploads/companies/${companyId}/${file.filename}`);
@@ -33,11 +33,12 @@ export async function deleteCompanyImageController(req: Request, res: Response) 
         const { imagePath } = req.body;
 
         if (!imagePath) {
-            throw new Error("Image Path is required");
+            throw new AppError("Image Path is required", 400);
         }
         const companyWithImages = await deleteCompanyImage(companyId, imagePath);
         if (!companyWithImages) {
             res.status(404).json({ error: "Company not found!" });
+            return;
         }
 
         res.status(200).json(companyWithImages);

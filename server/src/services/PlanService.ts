@@ -222,22 +222,25 @@ export async function updatePlan(companyId: number, changes: PlanChanges): Promi
     values.push(packageLvlToDays(packageLvl));
   }
   if (addDays !== undefined) {
-    const endMs = new Date(`${existing.endDate}T00:00:00.000Z`).getTime();
-    const start = Number.isNaN(endMs) || endMs < now
-      ? toIsoDate(new Date(now))
-      : existing.startDate;
-    const baseMs = Number.isNaN(endMs) || endMs < now ? now : endMs;
-    const end = toIsoDate(new Date(baseMs + addDays * MS_PER_DAY));
-
-    updates.push("startDate = ?", "endDate = ?");
-    values.push(start, end);
-    clearNotifiedMilestones(companyId);
+    // The new dates are calculated inside the UPDATE from the CURRENT row.
+    // So two requests at the same time both add their days (no lost update).
+    // A plan that has ended (endDate today or earlier) restarts from today (UTC);
+    // otherwise the days are added to the current endDate.
+    // startDate must come first: it reads endDate before endDate is changed.
+    updates.push(
+      "startDate = IF(endDate IS NULL OR endDate <= UTC_DATE(), UTC_DATE(), startDate)",
+      "endDate = DATE_ADD(IF(endDate IS NULL OR endDate <= UTC_DATE(), UTC_DATE(), endDate), INTERVAL ? DAY)"
+    );
+    values.push(addDays);
   }
 
   if (updates.length > 0) {
     values.push(companyId);
     await pool.query(`UPDATE plans SET ${updates.join(", ")} WHERE companyId = ?`, values);
   }
+
+  // Clear the reminder history only after the plan was really extended.
+  if (addDays !== undefined) clearNotifiedMilestones(companyId);
 
   const updated = await getPlanForCompany(companyId);
   if (!updated) throw new Error("Failed to load the updated plan.");
