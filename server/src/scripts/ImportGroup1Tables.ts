@@ -16,9 +16,9 @@
 //   empty values stay NULL (the old column was nullable).
 
 import type { RowDataPacket } from "mysql2";
-import { readTable } from "../utils/jsonDB.js";
-import { pool } from "../utils/db.js";
-import { hashPasswordIfPlain } from "../utils/passwordHash.js";
+import { readTable } from "../infrastructure/jsonDB.js";
+import { pool } from "../infrastructure/db.js";
+import { hashPasswordIfPlain } from "../domain/password.js";
 
 interface AdminJson {
   id: number;
@@ -268,7 +268,13 @@ async function loadCountryLookup(): Promise<CountryLookup> {
   return { byCode, byName };
 }
 
-function resolveCountryId(raw: string | null | undefined, lookup: CountryLookup): number | null {
+function resolveCountryId({
+  raw,
+  lookup,
+}: {
+  raw: string | null | undefined;
+  lookup: CountryLookup;
+}): number | null {
   const text = String(raw ?? "").trim();
   if (!text) return null;
   const key = text.toLowerCase();
@@ -292,7 +298,7 @@ async function importLocations(): Promise<number> {
     return [
       Number(loc.id),
       Number(loc.companyId),
-      resolveCountryId(loc.country, lookup),
+      resolveCountryId({ raw: loc.country, lookup }),
       toNullableString(loc.postalCodes),
       String(loc.title ?? ""),
       address,

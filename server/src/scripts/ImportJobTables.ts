@@ -9,8 +9,8 @@
 // script replaces the SQL job rows, so it is safe to run more than once.
 
 import type { RowDataPacket } from "mysql2";
-import { readTable } from "../utils/jsonDB.js";
-import { pool } from "../utils/db.js";
+import { readTable } from "../infrastructure/jsonDB.js";
+import { pool } from "../infrastructure/db.js";
 
 // Rows sent in one INSERT query. Keeps each query small.
 const INSERT_BATCH_SIZE = 400;
@@ -65,16 +65,24 @@ interface JobLocationJson {
   locationId: number;
 }
 
-function chunks<T>(items: T[], size = INSERT_BATCH_SIZE): T[][] {
+function chunks<T>({ items, size = INSERT_BATCH_SIZE }: { items: T[]; size?: number }): T[][] {
   const result: T[][] = [];
   for (let i = 0; i < items.length; i += size) result.push(items.slice(i, i + size));
   return result;
 }
 
-async function bulkInsert(table: string, columns: string[], values: unknown[][]): Promise<number> {
+async function bulkInsert({
+  table,
+  columns,
+  values,
+}: {
+  table: string;
+  columns: string[];
+  values: unknown[][];
+}): Promise<number> {
   if (values.length === 0) return 0;
   const sql = `INSERT INTO ${table} (${columns.join(", ")}) VALUES ?`;
-  for (const chunk of chunks(values)) {
+  for (const chunk of chunks({ items: values })) {
     await pool.query(sql, [chunk]);
   }
   return values.length;
@@ -95,7 +103,7 @@ function toMysqlDateTime(value: unknown): string {
 }
 
 // Keep only the first row for each key. Later rows with the same key are dropped.
-function keepFirstBy<T, K>(rows: T[], keyOf: (row: T) => K): T[] {
+function keepFirstBy<T, K>({ rows, keyOf }: { rows: T[]; keyOf: (row: T) => K }): T[] {
   const seen = new Set<K>();
   return rows.filter((row) => {
     const key = keyOf(row);
@@ -106,7 +114,7 @@ function keepFirstBy<T, K>(rows: T[], keyOf: (row: T) => K): T[] {
 }
 
 function dedupeByJob(rows: ByJobJson[]): ByJobJson[] {
-  return keepFirstBy(rows, (row) => Number(row.jobPostId));
+  return keepFirstBy({ rows, keyOf: (row) => Number(row.jobPostId) });
 }
 
 /** "Preferred" -> IMPORTANCE_PREFERRED, anything else -> IMPORTANCE_REQUIRED. */
@@ -264,63 +272,71 @@ async function main(): Promise<void> {
       ];
     });
 
-  const skillValues = keepFirstBy(
-    skillSetJson.filter(
+  const skillValues = keepFirstBy({
+    rows: skillSetJson.filter(
       (r) =>
         valid(r.jobPostId) &&
         keyIds.has(Number(r.skillKeyId)) &&
         String(r.importanceLevel ?? "").trim() !== ""
     ),
-    (r) => `${r.jobPostId}:${r.skillKeyId}`
-  ).map((r) => [
-      Number(r.jobPostId),
-      Number(r.skillKeyId),
-      importanceToNumber(r.importanceLevel),
-    ]);
+    keyOf: (r) => `${r.jobPostId}:${r.skillKeyId}`,
+  }).map((r) => [
+    Number(r.jobPostId),
+    Number(r.skillKeyId),
+    importanceToNumber(r.importanceLevel),
+  ]);
 
   // jobLocations links a job to the company branches imported in group 1.
   const locationRows = await pool.query<(RowDataPacket & { id: number })[]>("SELECT id FROM locations");
   const locationIds = new Set(locationRows[0].map((r) => Number(r.id)));
-  const jobLocationValues = keepFirstBy(
-    jobLocationJson.filter((r) => valid(r.jobPostId) && locationIds.has(Number(r.locationId))),
-    (r) => `${r.jobPostId}:${r.locationId}`
-  ).map((r) => [Number(r.jobPostId), Number(r.locationId)]);
+  const jobLocationValues = keepFirstBy({
+    rows: jobLocationJson.filter((r) => valid(r.jobPostId) && locationIds.has(Number(r.locationId))),
+    keyOf: (r) => `${r.jobPostId}:${r.locationId}`,
+  }).map((r) => [Number(r.jobPostId), Number(r.locationId)]);
 
   // Deleting posts cascades every child table, so this makes the import idempotent.
   await pool.query("DELETE FROM jobPosts");
 
-  const importedPosts = await bulkInsert(
-    "jobPosts",
-    ["id", "jobGroupId", "companyId", "countryId", "location", "startDate", "endDate", "createdAt"],
-    postValues
-  );
-  const importedImages = await bulkInsert("jobImages", ["jobPostId", "url"], imageValues);
-  const importedStatuses = await bulkInsert("jobStatus", ["jobPostId", "isActive"], statusValues);
-  const importedSalaries = await bulkInsert(
-    "jobSalaries",
-    ["jobPostId", "salaryMin", "salaryMax", "salaryType", "currency"],
-    salaryValues
-  );
-  const importedEmployment = await bulkInsert(
-    "jobEmploymentTypes",
-    ["jobPostId", "employmentTypeId"],
-    employmentValues
-  );
-  const importedProperties = await bulkInsert(
-    "jobProperties",
-    ["id", "jobPostId", "sectionTitleId", "jobPropertyKey", "body"],
-    propertyValues
-  );
-  const importedSkills = await bulkInsert(
-    "jobSkills",
-    ["jobPostId", "skillKeyId", "importanceLevel"],
-    skillValues
-  );
-  const importedJobLocations = await bulkInsert(
-    "jobLocations",
-    ["jobPostId", "locationId"],
-    jobLocationValues
-  );
+  const importedPosts = await bulkInsert({
+    table: "jobPosts",
+    columns: ["id", "jobGroupId", "companyId", "countryId", "location", "startDate", "endDate", "createdAt"],
+    values: postValues,
+  });
+  const importedImages = await bulkInsert({
+    table: "jobImages",
+    columns: ["jobPostId", "url"],
+    values: imageValues,
+  });
+  const importedStatuses = await bulkInsert({
+    table: "jobStatus",
+    columns: ["jobPostId", "isActive"],
+    values: statusValues,
+  });
+  const importedSalaries = await bulkInsert({
+    table: "jobSalaries",
+    columns: ["jobPostId", "salaryMin", "salaryMax", "salaryType", "currency"],
+    values: salaryValues,
+  });
+  const importedEmployment = await bulkInsert({
+    table: "jobEmploymentTypes",
+    columns: ["jobPostId", "employmentTypeId"],
+    values: employmentValues,
+  });
+  const importedProperties = await bulkInsert({
+    table: "jobProperties",
+    columns: ["id", "jobPostId", "sectionTitleId", "jobPropertyKey", "body"],
+    values: propertyValues,
+  });
+  const importedSkills = await bulkInsert({
+    table: "jobSkills",
+    columns: ["jobPostId", "skillKeyId", "importanceLevel"],
+    values: skillValues,
+  });
+  const importedJobLocations = await bulkInsert({
+    table: "jobLocations",
+    columns: ["jobPostId", "locationId"],
+    values: jobLocationValues,
+  });
 
   console.log("Job tables imported:");
   console.log(`  jobPosts            : ${importedPosts}`);

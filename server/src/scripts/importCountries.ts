@@ -1,12 +1,12 @@
-// utils/importCountries.ts
+// scripts/importCountries.ts
 // One-time import: countries.json -> countries table.
-// Run from the server folder:  npx tsx src/utils/importCountries.ts
+// Run from the server folder:  npx tsx src/scripts/importCountries.ts
 
 
 
-import { readTable } from "./jsonDB.js";
-import { pool } from "./db.js";
-import type { CountryRow } from "../types/job.js";
+import { readTable } from "../infrastructure/jsonDB.js";
+import { pool } from "../infrastructure/db.js";
+import type { CountryRow } from "../domain/job.js";
 
 async function main(): Promise<void> {
   const countries = await readTable<CountryRow>("countries");

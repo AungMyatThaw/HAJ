@@ -2,10 +2,8 @@ import fs from "fs/promises";
 import multer from "multer";
 import path from "path";
 import { fileURLToPath } from "url";
-import type { RowDataPacket } from "mysql2";
 import type { Request, Response, NextFunction } from "express";
-import { pool } from "../utils/db.js";
-import { getCompanyImageCount } from "../services/companyService.js";
+import { getCompanyIdOfJob, getCompanyImageCount } from "../services/companyService.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -41,7 +39,7 @@ export function toUploadsUrl(file: Express.Multer.File): string {
 }
 
 // Makes a file name like "<prefix>-<time>-<random><ext>".
-function makeUniqueFileName(prefix: string, ext: string): string {
+function makeUniqueFileName({ prefix, ext }: { prefix: string; ext: string }): string {
   return `${prefix}-${Date.now()}-${Math.round(Math.random() * RANDOM_NAME_RANGE)}${ext}`;
 }
 
@@ -127,17 +125,13 @@ function createCvDestination() {
         return;
       }
 
-      const [jobRows] = await pool.query<(RowDataPacket & { id: number; companyId: number })[]>(
-        "SELECT id, companyId FROM jobPosts WHERE id = ? LIMIT 1",
-        [jobId]
-      );
-      const job = jobRows[0];
-      if (!job) {
+      const companyId = await getCompanyIdOfJob(jobId);
+      if (companyId === null) {
         cb(new Error("Job not found."), cvsDir);
         return;
       }
 
-      const dir = path.join(companyImagesBaseDir, String(Number(job.companyId)), "cvs");
+      const dir = path.join(companyImagesBaseDir, String(companyId), "cvs");
       await fs.mkdir(dir, { recursive: true });
       cb(null, dir);
     } catch (error) {
@@ -150,7 +144,7 @@ const cvStorage = multer.diskStorage({
   destination: createCvDestination(),
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    const safeName = makeUniqueFileName("cv", ext);
+    const safeName = makeUniqueFileName({ prefix: "cv", ext });
     cb(null, safeName);
   },
 });
@@ -189,7 +183,7 @@ const jobImagesStorage = multer.diskStorage({
   destination: createJobImagesDestination(),
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    const safeName = makeUniqueFileName("job-image", ext);
+    const safeName = makeUniqueFileName({ prefix: "job-image", ext });
     cb(null, safeName);
   },
 });
@@ -223,7 +217,7 @@ const companyImagesStorage = multer.diskStorage({
   destination: createCompanyImagesDestination(),
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    const safeName = makeUniqueFileName("company-image", ext);
+    const safeName = makeUniqueFileName({ prefix: "company-image", ext });
     cb(null, safeName);
   },
 });

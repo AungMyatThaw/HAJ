@@ -1,4 +1,4 @@
-import type { PlanRow } from "../types/Super.js";
+import type { PlanRow } from "./plan.js";
 export interface JobPostRow {
   id: number;
   companyId: number;

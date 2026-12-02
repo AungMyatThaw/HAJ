@@ -1,52 +1,9 @@
-// SQL-backed skill categories, skill keys and job skills (API: skill sets).
+// Skill categories, skill keys and job skills (API: skill sets).
+// SQL lives in infrastructure/mysql/skillRepository.ts.
 
-import type { ResultSetHeader, RowDataPacket } from "mysql2";
-import { pool } from "../utils/db.js";
-import { AppError } from "../utils/errorResponse.js";
-import type { SkillCategoryRow, SkillKeyRow, SkillSetRow } from "../types/job.js";
-
-interface CategoryDbRow extends RowDataPacket {
-  id: number;
-  companyId: number;
-  name: string;
-}
-
-interface SkillKeyDbRow extends RowDataPacket {
-  id: number;
-  skillCategoryId: number;
-  name: string;
-}
-
-interface SkillSetDbRow extends RowDataPacket {
-  id: number;
-  jobPostId: number;
-  skillKeyId: number;
-  importanceLevel: number | null;
-}
-
-// jobSkills.importanceLevel values in SQL. The API still exposes the labels.
-const IMPORTANCE_REQUIRED = 1; // "Required"
-const IMPORTANCE_PREFERRED = 2; // "Preferred"
-
-function toImportanceLabel(level: number | null): string {
-  if (Number(level) === IMPORTANCE_REQUIRED) return "Required";
-  if (Number(level) === IMPORTANCE_PREFERRED) return "Preferred";
-  return "";
-}
-
-// Turn one skillCategories DB row into the API shape.
-function toCategoryRow(row: CategoryDbRow): SkillCategoryRow {
-  return { id: Number(row.id), companyId: Number(row.companyId), name: row.name };
-}
-
-// Turn one skillKeys DB row into the API shape.
-function toSkillKeyRow(row: SkillKeyDbRow): SkillKeyRow {
-  return {
-    id: Number(row.id),
-    skillCategoryId: Number(row.skillCategoryId),
-    name: row.name,
-  };
-}
+import { InvalidInputError, NotFoundError } from "../domain/errors.js";
+import type { SkillCategoryRow, SkillKeyRow, SkillSetRow } from "../domain/job.js";
+import { skillRepository } from "../domain/ports/skillRepository.js";
 
 export interface SkillCategoryWithKeys {
   id: number;
@@ -70,56 +27,29 @@ export function toTitleCase(str: string): string {
 }
 
 export async function listSkillCategories(): Promise<SkillCategoryRow[]> {
-  const [rows] = await pool.query<CategoryDbRow[]>(
-    "SELECT id, companyId, name FROM skillCategories ORDER BY id"
-  );
-  return rows.map(toCategoryRow);
+  return skillRepository.get().listCategories();
 }
 
 export async function listSkillKeys(): Promise<SkillKeyRow[]> {
-  const [rows] = await pool.query<SkillKeyDbRow[]>(
-    "SELECT id, skillCategoryId, name FROM skillKeys ORDER BY id"
-  );
-  return rows.map(toSkillKeyRow);
+  return skillRepository.get().listSkillKeys();
 }
 
 export async function listSkillSets(): Promise<SkillSetRow[]> {
-  const [rows] = await pool.query<SkillSetDbRow[]>(
-    "SELECT id, jobPostId, skillKeyId, importanceLevel FROM jobSkills ORDER BY id"
-  );
-  return rows.map((r) => ({
-    id: Number(r.id),
-    jobPostId: Number(r.jobPostId),
-    skillKeyId: Number(r.skillKeyId),
-    importanceLevel: toImportanceLabel(r.importanceLevel),
-  }));
+  return skillRepository.get().listSkillSets();
 }
 
 export async function listSkillCategoryIdsByCompany(companyId: number): Promise<number[]> {
-  const [rows] = await pool.query<(RowDataPacket & { id: number })[]>(
-    "SELECT id FROM skillCategories WHERE companyId = ?",
-    [companyId]
-  );
-  return rows.map((r) => Number(r.id));
+  return skillRepository.get().listCategoryIdsByCompany({ companyId });
 }
 
 export async function listSkillKeyIdsByCategoryIds(categoryIds: number[]): Promise<number[]> {
   if (categoryIds.length === 0) return [];
-  const placeholders = categoryIds.map(() => "?").join(", ");
-  const [rows] = await pool.query<(RowDataPacket & { id: number })[]>(
-    `SELECT id FROM skillKeys WHERE skillCategoryId IN (${placeholders})`,
-    categoryIds
-  );
-  return rows.map((r) => Number(r.id));
+  return skillRepository.get().listSkillKeyIdsByCategoryIds({ categoryIds });
 }
 
-// Skill keys referenced by at least one job post. Cascades keep this accurate
-// because deleting a job or a skill key also deletes its jobSkills rows.
+// Skill keys referenced by at least one job post.
 export async function listUsedSkillKeyIds(): Promise<Set<number>> {
-  const [rows] = await pool.query<(RowDataPacket & { skillKeyId: number })[]>(
-    "SELECT DISTINCT skillKeyId FROM jobSkills"
-  );
-  return new Set(rows.map((r) => Number(r.skillKeyId)));
+  return skillRepository.get().listUsedSkillKeyIds();
 }
 
 export async function getSkillCategoriesWithKeys(
@@ -157,182 +87,137 @@ export async function getSkillCategoriesWithKeys(
   });
 }
 
-async function getCategoryRow(id: number): Promise<SkillCategoryRow | null> {
-  const [rows] = await pool.query<CategoryDbRow[]>(
-    "SELECT id, companyId, name FROM skillCategories WHERE id = ? LIMIT 1",
-    [id]
-  );
-  if (rows.length === 0) return null;
-  return toCategoryRow(rows[0]);
-}
-
-export async function createCategory(companyId: number, rawName: string): Promise<SkillCategoryRow> {
+export async function createCategory({
+  companyId,
+  rawName,
+}: {
+  companyId: number;
+  rawName: string;
+}): Promise<SkillCategoryRow> {
   const name = toTitleCase(rawName);
   if (!name) {
-    throw new AppError("Category name cannot be empty.");
+    throw new InvalidInputError("Category name cannot be empty.");
   }
   if (!companyId || companyId <= 0) {
-    throw new AppError("Company ID is required.");
+    throw new InvalidInputError("Company ID is required.");
   }
 
-  const [existing] = await pool.query<RowDataPacket[]>(
-    `SELECT 1 FROM skillCategories
-      WHERE companyId = ? AND LOWER(name) = LOWER(?)
-      LIMIT 1`,
-    [companyId, name]
-  );
-  if (existing.length > 0) {
-    throw new AppError("Category with this name already exists for this company.");
+  const repo = skillRepository.get();
+  if (await repo.categoryNameExists({ companyId, name })) {
+    throw new InvalidInputError("Category with this name already exists for this company.");
   }
 
-  const [result] = await pool.query<ResultSetHeader>(
-    "INSERT INTO skillCategories (companyId, name) VALUES (?, ?)",
-    [companyId, name]
-  );
-  return { id: result.insertId, companyId, name };
+  const id = await repo.insertCategory({ companyId, name });
+  return { id, companyId, name };
 }
 
-export async function updateCategory(id: number, rawName: string): Promise<SkillCategoryRow> {
+export async function updateCategory({
+  id,
+  rawName,
+}: {
+  id: number;
+  rawName: string;
+}): Promise<SkillCategoryRow> {
   const name = toTitleCase(rawName);
   if (!name) {
-    throw new AppError("Category name cannot be empty.");
+    throw new InvalidInputError("Category name cannot be empty.");
   }
 
-  const target = await getCategoryRow(id);
+  const repo = skillRepository.get();
+  const target = await repo.findCategoryById({ id });
   if (!target) {
-    throw new AppError("Category not found.");
+    throw new InvalidInputError("Category not found.");
   }
 
-  const [duplicate] = await pool.query<RowDataPacket[]>(
-    `SELECT 1 FROM skillCategories
-      WHERE id <> ? AND companyId = ? AND LOWER(name) = LOWER(?)
-      LIMIT 1`,
-    [id, target.companyId, name]
-  );
-  if (duplicate.length > 0) {
-    throw new AppError("Category with this name already exists for this company.");
+  if (await repo.otherCategoryNameExists({ id, companyId: target.companyId, name })) {
+    throw new InvalidInputError("Category with this name already exists for this company.");
   }
 
-  await pool.query("UPDATE skillCategories SET name = ? WHERE id = ?", [name, id]);
+  await repo.updateCategoryName({ id, name });
   return { ...target, name };
 }
 
 export async function deleteCategory(id: number): Promise<{ deletedKeyCount: number }> {
-  const category = await getCategoryRow(id);
+  const repo = skillRepository.get();
+  const category = await repo.findCategoryById({ id });
   if (!category) {
-    throw new AppError("Category not found.");
+    throw new InvalidInputError("Category not found.");
   }
 
-  const [rows] = await pool.query<(RowDataPacket & { id: number })[]>(
-    "SELECT id FROM skillKeys WHERE skillCategoryId = ?",
-    [id]
-  );
-  const removedKeys = rows.map((r) => Number(r.id));
+  const removedKeys = await repo.listSkillKeyIdsByCategory({ categoryId: id });
 
   // A category cannot be removed while any of its keys is attached to a job.
-  const [used] = await pool.query<RowDataPacket[]>(
-    `SELECT 1 FROM jobSkills js
-      JOIN skillKeys sk ON sk.id = js.skillKeyId
-      WHERE sk.skillCategoryId = ? LIMIT 1`,
-    [id]
-  );
-  if (used.length > 0) {
-    throw new AppError(
-      "Cannot delete this category because it is connected to existing job post(s).",
-      400
-    );
+  if (await repo.isCategoryUsedByJobs({ categoryId: id })) {
+    throw new InvalidInputError("Cannot delete this category because it is connected to existing job post(s).");
   }
 
   // SQL cascades skillKeys; skillKeys cascade any remaining jobSkills rows.
-  await pool.query("DELETE FROM skillCategories WHERE id = ?", [id]);
+  await repo.deleteCategory({ id });
   return { deletedKeyCount: removedKeys.length };
 }
 
-async function getSkillKeyRow(id: number): Promise<SkillKeyRow | null> {
-  const [rows] = await pool.query<SkillKeyDbRow[]>(
-    "SELECT id, skillCategoryId, name FROM skillKeys WHERE id = ? LIMIT 1",
-    [id]
-  );
-  if (rows.length === 0) return null;
-  return toSkillKeyRow(rows[0]);
-}
-
-export async function createSkillKey(
-  skillCategoryId: number,
-  rawName: string
-): Promise<SkillKeyRow> {
+export async function createSkillKey({
+  skillCategoryId,
+  rawName,
+}: {
+  skillCategoryId: number;
+  rawName: string;
+}): Promise<SkillKeyRow> {
   const name = rawName.trim();
   if (!name) {
-    throw new AppError("Skill name cannot be empty.");
+    throw new InvalidInputError("Skill name cannot be empty.");
   }
 
-  const [category] = await pool.query<RowDataPacket[]>(
-    "SELECT 1 FROM skillCategories WHERE id = ? LIMIT 1",
-    [skillCategoryId]
-  );
-  if (category.length === 0) {
-    throw new AppError("Category does not exist.");
+  const repo = skillRepository.get();
+  if (!(await repo.categoryExists({ id: skillCategoryId }))) {
+    throw new InvalidInputError("Category does not exist.");
   }
 
-  const [existing] = await pool.query<RowDataPacket[]>(
-    `SELECT 1 FROM skillKeys
-      WHERE skillCategoryId = ? AND LOWER(name) = LOWER(?)
-      LIMIT 1`,
-    [skillCategoryId, name]
-  );
-  if (existing.length > 0) {
-    throw new AppError("Skill with this name already exists in this category.");
+  if (await repo.skillKeyNameExists({ skillCategoryId, name })) {
+    throw new InvalidInputError("Skill with this name already exists in this category.");
   }
 
-  const [result] = await pool.query<ResultSetHeader>(
-    "INSERT INTO skillKeys (skillCategoryId, name) VALUES (?, ?)",
-    [skillCategoryId, name]
-  );
-  return { id: result.insertId, skillCategoryId, name };
+  const id = await repo.insertSkillKey({ skillCategoryId, name });
+  return { id, skillCategoryId, name };
 }
 
-export async function updateSkillKey(id: number, rawName: string): Promise<SkillKeyRow> {
+export async function updateSkillKey({
+  id,
+  rawName,
+}: {
+  id: number;
+  rawName: string;
+}): Promise<SkillKeyRow> {
   const name = rawName.trim();
   if (!name) {
-    throw new AppError("Skill name cannot be empty.");
+    throw new InvalidInputError("Skill name cannot be empty.");
   }
 
-  const target = await getSkillKeyRow(id);
+  const repo = skillRepository.get();
+  const target = await repo.findSkillKeyById({ id });
   if (!target) {
-    throw new AppError("Skill not found.");
+    throw new InvalidInputError("Skill not found.");
   }
 
-  const [duplicate] = await pool.query<RowDataPacket[]>(
-    `SELECT 1 FROM skillKeys
-      WHERE id <> ? AND skillCategoryId = ? AND LOWER(name) = LOWER(?)
-      LIMIT 1`,
-    [id, target.skillCategoryId, name]
-  );
-  if (duplicate.length > 0) {
-    throw new AppError("Skill with this name already exists in this category.");
+  if (await repo.otherSkillKeyNameExists({ id, skillCategoryId: target.skillCategoryId, name })) {
+    throw new InvalidInputError("Skill with this name already exists in this category.");
   }
 
-  await pool.query("UPDATE skillKeys SET name = ? WHERE id = ?", [name, id]);
+  await repo.updateSkillKeyName({ id, name });
   return { ...target, name };
 }
 
 export async function deleteSkillKey(id: number): Promise<void> {
-  const key = await getSkillKeyRow(id);
+  const repo = skillRepository.get();
+  const key = await repo.findSkillKeyById({ id });
   if (!key) {
-    throw new AppError("Skill not found.", 404);
+    throw new NotFoundError("Skill not found.");
   }
 
-  const [used] = await pool.query<RowDataPacket[]>(
-    "SELECT 1 FROM jobSkills WHERE skillKeyId = ? LIMIT 1",
-    [id]
-  );
-  if (used.length > 0) {
-    throw new AppError(
-      "Cannot delete this skill because it is connected to existing job post(s).",
-      400
-    );
+  if (await repo.isSkillKeyUsedByJobs({ id })) {
+    throw new InvalidInputError("Cannot delete this skill because it is connected to existing job post(s).");
   }
 
   // SQL cascades any remaining jobSkills rows for this key.
-  await pool.query("DELETE FROM skillKeys WHERE id = ?", [id]);
+  await repo.deleteSkillKey({ id });
 }

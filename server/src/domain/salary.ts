@@ -1,7 +1,4 @@
 
-//Import from SQL
-import type { RowDataPacket } from "mysql2";
-import { pool } from "../utils/db.js";
 // Minimum wage amounts (keep the same numbers as the client copy).
 const MMK_MIN_DAILY_WAGE = 7800; // Myanmar kyat, per day
 const YEN_MIN_HOURLY_WAGE = 1085; // Japanese yen, per hour
@@ -19,7 +16,13 @@ const BASE_WAGE: Record<
 const HOURS_PER_DAY = 8;
 const MONTHS_PER_YEAR = 12;
 
-export function getMinimumSalary(currency: string, salaryType: string): number | null {
+export function getMinimumSalary({
+  currency,
+  salaryType,
+}: {
+  currency: string;
+  salaryType: string;
+}): number | null {
   const base = BASE_WAGE[currency?.trim().toUpperCase()];
   if (!base) return null;
 
@@ -39,14 +42,18 @@ export function getMinimumSalary(currency: string, salaryType: string): number |
 }
 
 // Returns an error message when salaryMin is below the minimum, else null.
-// Parameter order matches the call in createJob: (currency, type, min, max).
-export function validateSalary(
-  currency: string,
-  salaryType: string,
-  salaryMin?: number | null,
-  _salaryMax?: number | null
-): string | null {
-  const minimum = getMinimumSalary(currency, salaryType);
+// salaryMax is accepted but not checked yet.
+export function validateSalary({
+  currency,
+  salaryType,
+  salaryMin,
+}: {
+  currency: string;
+  salaryType: string;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+}): string | null {
+  const minimum = getMinimumSalary({ currency, salaryType });
   if (minimum === null) return null;
 
   if (salaryMin != null && salaryMin > 0 && salaryMin < minimum) {

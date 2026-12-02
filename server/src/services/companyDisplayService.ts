@@ -1,7 +1,7 @@
-import type { RowDataPacket } from "mysql2";
-import { pool } from "../utils/db.js";
 import { listLocations } from "./locationService.js";
-import { ServiceError } from "./PlanService.js";
+import { InvalidInputError, NotFoundError } from "../domain/errors.js";
+import type { DisplaySettings } from "../domain/company.js";
+import { companyRepository } from "../domain/ports/companyRepository.js";
 import {
   findLogoFromFolder,
   getCompanyRecord,
@@ -21,18 +21,7 @@ interface LocationLite {
   longitude?: number;
 }
 
-// The only JSON columns in the schema. mysql2 parses JSON columns into JS
-// values automatically, but handle raw strings too so this also works with
-// drivers/types that return the stored text as-is.
-interface CompanyDisplayDbRow extends RowDataPacket {
-  displayLocationIds: unknown;
-  displayImages: unknown;
-}
-
-export interface DisplaySettings {
-  locationIds: number[];
-  images: string[];
-}
+export type { DisplaySettings };
 
 export interface PublicLocation {
   id: number;
@@ -60,42 +49,18 @@ export interface PublicCompanyListItem {
   logo: string | null;
 }
 
-function parseJsonArray(value: unknown): unknown[] {
-  if (Array.isArray(value)) return value;
-  if (typeof value === "string" && value.trim()) {
-    try {
-      const parsed: unknown = JSON.parse(value);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-  return [];
-}
-
 async function readCompanyDisplayRow(companyId: number): Promise<DisplaySettings> {
-  const [rows] = await pool.query<CompanyDisplayDbRow[]>(
-    "SELECT displayLocationIds, displayImages FROM companies WHERE id = ? LIMIT 1",
-    [companyId]
-  );
-  const row = rows[0];
-  if (!row) return { locationIds: [], images: [] };
-
-  return {
-    locationIds: parseJsonArray(row.displayLocationIds).map(Number).filter(Number.isInteger),
-    images: parseJsonArray(row.displayImages).map(String),
-  };
+  return companyRepository.get().readDisplaySettings(companyId);
 }
 
-async function writeCompanyDisplayRow(
-  companyId: number,
-  settings: DisplaySettings
-): Promise<void> {
-  // Pass strings explicitly so mysql2 does not expand the arrays as value lists.
-  await pool.query(
-    "UPDATE companies SET displayLocationIds = ?, displayImages = ? WHERE id = ?",
-    [JSON.stringify(settings.locationIds), JSON.stringify(settings.images), companyId]
-  );
+async function writeCompanyDisplayRow({
+  companyId,
+  settings,
+}: {
+  companyId: number;
+  settings: DisplaySettings;
+}): Promise<void> {
+  await companyRepository.get().writeDisplaySettings({ companyId, settings });
 }
 
 // The logo lives in uploads/companies/<id>/logo/. The newest image in that folder wins;
@@ -107,11 +72,15 @@ async function findLogo(company: CompanyRecord): Promise<string | null> {
 }
 
 // Keeps only addresses and images that still exist and belong to this company.
-function cleanSettings(
-  company: CompanyRecord,
-  locations: LocationLite[],
-  raw: DisplaySettings
-): DisplaySettings {
+function cleanSettings({
+  company,
+  locations,
+  raw,
+}: {
+  company: CompanyRecord;
+  locations: LocationLite[];
+  raw: DisplaySettings;
+}): DisplaySettings {
   const ownIds = locations
     .filter((l) => Number(l.companyId) === Number(company.id))
     .map((l) => Number(l.id));
@@ -132,24 +101,27 @@ export async function getDisplaySettings(companyId: number): Promise<DisplaySett
     readCompanyDisplayRow(companyId),
   ]);
   if (!company) return null;
-  return cleanSettings(company, locations, displayRow);
+  return cleanSettings({ company, locations, raw: displayRow });
 }
 
 // For the chief admin page: save the selection
-export async function saveDisplaySettings(
-  companyId: number,
-  input: { locationIds?: unknown; images?: unknown }
-): Promise<DisplaySettings> {
+export async function saveDisplaySettings({
+  companyId,
+  input,
+}: {
+  companyId: number;
+  input: { locationIds?: unknown; images?: unknown };
+}): Promise<DisplaySettings> {
   const { locationIds, images } = input;
   if (!Array.isArray(locationIds) || !Array.isArray(images)) {
-    throw new ServiceError(400, "locationIds and images must both be lists.");
+    throw new InvalidInputError("locationIds and images must both be lists.");
   }
 
   const [company, locations] = await Promise.all([
     getCompanyRecord(companyId),
     listLocations() as Promise<LocationLite[]>,
   ]);
-  if (!company) throw new ServiceError(404, "Company not found.");
+  if (!company) throw new NotFoundError("Company not found.");
 
   // Only this company's own addresses and images may be selected
   const ownIds = new Set(
@@ -157,21 +129,21 @@ export async function saveDisplaySettings(
   );
   const wantedIds = Array.from(new Set(locationIds.map(Number)));
   if (wantedIds.some((id) => !Number.isInteger(id) || !ownIds.has(id))) {
-    throw new ServiceError(400, "One of the selected addresses does not belong to this company.");
+    throw new InvalidInputError("One of the selected addresses does not belong to this company.");
   }
 
   const ownImages = new Set(company.images);
   const wantedImages = Array.from(new Set(images));
   if (wantedImages.some((img) => typeof img !== "string" || !ownImages.has(img))) {
-    throw new ServiceError(400, "One of the selected images does not belong to this company.");
+    throw new InvalidInputError("One of the selected images does not belong to this company.");
   }
 
   const saved: DisplaySettings = {
     locationIds: wantedIds,
     images: wantedImages as string[],
   };
-  await writeCompanyDisplayRow(companyId, saved);
-  return cleanSettings(company, locations, saved);
+  await writeCompanyDisplayRow({ companyId, settings: saved });
+  return cleanSettings({ company, locations, raw: saved });
 }
 
 // Public list: every company with its logo and name
@@ -196,7 +168,7 @@ export async function getPublicCompany(companyId: number): Promise<PublicCompany
   ]);
   if (!company) return null;
 
-  const settings = cleanSettings(company, locations, displayRow);
+  const settings = cleanSettings({ company, locations, raw: displayRow });
   const shown = new Set(settings.locationIds);
 
   return {

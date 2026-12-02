@@ -15,7 +15,13 @@ export function hashPassword(password: string): string{
 	return `${salt}:${hash}`;
 }
 
-export function verifyPassword(password: string, stored: string | null | undefined): boolean {
+export function verifyPassword({
+	password,
+	stored,
+}: {
+	password: string;
+	stored: string | null | undefined;
+}): boolean {
 	if (!stored) return false;
 	const [salt, hash] = stored.split(":")
 	if (!salt || !hash ) return false;
@@ -37,11 +43,14 @@ export function isHashedPassword(value: string): boolean {
 // Old accounts were imported with plaintext passwords. They are accepted only
 // while the stored value is NOT a hash, so the hash string itself can never be
 // used as a password. needsUpgrade = true means: save a real hash now.
-export function checkLoginPassword(
-	password: string,
-	stored: string | null | undefined
-): { ok: boolean; needsUpgrade: boolean } {
-	if (verifyPassword(password, stored)) return { ok: true, needsUpgrade: false };
+export function checkLoginPassword({
+	password,
+	stored,
+}: {
+	password: string;
+	stored: string | null | undefined;
+}): { ok: boolean; needsUpgrade: boolean } {
+	if (verifyPassword({ password, stored })) return { ok: true, needsUpgrade: false };
 	if (stored && !isHashedPassword(stored) && stored === password) {
 		return { ok: true, needsUpgrade: true };
 	}

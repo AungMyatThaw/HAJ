@@ -1,16 +1,8 @@
-import { getRemainingDays } from "../utils/planStatus.js";
+import { getRemainingDays } from "../domain/plan.js";
 import { getPlans } from "./PlanService.js";
-import {
-  sendExpirationNotificationEmail,
-  sendPackageRenewalSuccessEmail,
-} from "../utils/emailService.js";
-import { getCompanyName as getCompanyNameFromDb } from "./companyService.js";
+import { mailer } from "../domain/ports/mailer.js";
 import { findChiefAdminForCompany } from "./adminService.js";
-import type { PlanRow } from "../types/Super.js";
-
-// plans has no notifiedMilestone column, so duplicate protection is kept in
-// memory for the lifetime of the server process (cleared when a plan is renewed).
-const notifiedMilestones = new Set<string>();
+import { getCompanyName, hasNotified, markNotified } from "./planNotifications.js";
 
 // Days left on which we send an expiration email (exact match only).
 const EXPIRATION_MILESTONES: (20 | 10 | 0)[] = [20, 10, 0];
@@ -19,57 +11,6 @@ const EXPIRATION_MILESTONES: (20 | 10 | 0)[] = [20, 10, 0];
 const STARTUP_CHECK_DELAY_MS = 3000;
 
 const MS_PER_MINUTE = 60000;
-
-export function clearNotifiedMilestones(companyId: number): void {
-  const prefix = `${companyId}:`;
-  for (const key of notifiedMilestones) {
-    if (key.startsWith(prefix)) notifiedMilestones.delete(key);
-  }
-}
-
-/**
- * Finds company name by companyId.
- */
-async function getCompanyName(companyId: number): Promise<string> {
-  return (await getCompanyNameFromDb(companyId)) ?? `Company #${companyId}`;
-}
-
-/**
- * Auto-sends package renewal confirmation email to chief admin.
- * Includes new expiration date and remaining days as a reminder.
- */
-export async function notifyRenewalSuccess(
-  companyId: number,
-  plan: PlanRow,
-  addDays: number
-): Promise<void> {
-  try {
-    const chief = await findChiefAdminForCompany(companyId);
-    if (!chief || !chief.email) {
-      console.warn(`⚠️ [Renewal Notifier] No chief admin email found for companyId=${companyId}`);
-      return;
-    }
-
-    const companyName = await getCompanyName(companyId);
-    const remainingDays = getRemainingDays(plan.endDate);
-
-    await sendPackageRenewalSuccessEmail({
-      toEmail: chief.email,
-      adminName: chief.name,
-      companyName,
-      packageLvl: plan.packageLvl,
-      addDays,
-      startDate: plan.startDate,
-      endDate: plan.endDate,
-      remainingDays: Math.max(0, remainingDays),
-    });
-  } catch (error: any) {
-    console.error(
-      `❌ [Renewal Notifier] Failed to notify chief admin for companyId=${companyId}:`,
-      error.message
-    );
-  }
-}
 
 /**
  * Calculates milliseconds remaining until the next local midnight (00:00:00.000).
@@ -127,7 +68,7 @@ async function runExpirationCheck(): Promise<ExpirationCheckResult> {
 
     const milestone = hit;
     const dedupeKey = `${plan.companyId}:${milestone}`;
-    if (notifiedMilestones.has(dedupeKey)) continue;
+    if (hasNotified(dedupeKey)) continue;
 
     const chief = await findChiefAdminForCompany(plan.companyId);
     if (!chief || !chief.email) {
@@ -140,7 +81,7 @@ async function runExpirationCheck(): Promise<ExpirationCheckResult> {
     const companyName = await getCompanyName(plan.companyId);
 
     try {
-      await sendExpirationNotificationEmail({
+      await mailer.get().sendExpirationNotificationEmail({
         toEmail: chief.email,
         adminName: chief.name,
         companyName,
@@ -150,7 +91,7 @@ async function runExpirationCheck(): Promise<ExpirationCheckResult> {
         endDate: plan.endDate,
       });
 
-      notifiedMilestones.add(dedupeKey);
+      markNotified(dedupeKey);
       sentCount++;
       details.push(
         `✅ daysLeft=${daysLeft} → sent ${milestone}-day email to ${chief.email} (${companyName})`

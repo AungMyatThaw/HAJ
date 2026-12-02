@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
-import { AppError, handleError } from "../utils/errorResponse.js";
+import { getCompanyPlanSummary } from "../services/PlanService.js";
+import { handleError, statusOf } from "./errorResponse.js";
 import {
   getCompanyById,
   updateCompanyFull,
@@ -11,18 +12,14 @@ import {
   MAX_DESCRIPTION_LENGTH,
 } from "../services/companyDescriptionService.js";
 import { updateLocationAddress } from "../services/locationService.js";
-import { getPlanForCompany, getPackagePlans } from "../services/PlanService.js";
 
-// Milliseconds in one day (24 * 60 * 60 * 1000).
-const MS_PER_DAY = 86400000;
-
-// Plan length in days, used when the company's plan name matches no package plan.
-const DEFAULT_PLAN_DAYS = 30;
-
-function getLogoPathFromFile(
-  file?: Express.Multer.File,
-  companyId?: string
-): string | undefined {
+function getLogoPathFromFile({
+  file,
+  companyId,
+}: {
+  file?: Express.Multer.File;
+  companyId?: string;
+} = {}): string | undefined {
   return file && companyId
     ? `/uploads/companies/${companyId}/logo/${file.filename}`
     : undefined;
@@ -38,7 +35,7 @@ export async function getCompany(req: Request, res: Response) {
 
     res.json(company);
   } catch (error) {
-    handleError(res, error);
+    handleError({ res, error });
   }
 }
 
@@ -57,10 +54,13 @@ export async function handleUpdateCompanyFull(req: Request, res: Response) {
       }
     }
 
-    const updated = await updateCompanyFull(id, {
-      name,
-      companyPhone,
-      logo: getLogoPathFromFile(req.file, id),
+    const updated = await updateCompanyFull({
+      id,
+      data: {
+        name,
+        companyPhone,
+        logo: getLogoPathFromFile({ file: req.file, companyId: id }),
+      },
     });
 
     if (!updated) {
@@ -68,7 +68,7 @@ export async function handleUpdateCompanyFull(req: Request, res: Response) {
     }
 
     if (typeof rawDescription === "string") {
-      await setCompanyDescription(id, rawDescription);
+      await setCompanyDescription({ id, description: rawDescription });
       const fresh = await getCompanyById(id);
       return res.json(fresh ?? updated);
     }
@@ -98,14 +98,17 @@ export async function addLocation(req: Request, res: Response) {
       return res.status(400).json({ error: "displayAddress is required." });
     }
 
-    const location = await addCompanyLocation(companyId, {
-      title,
-      displayAddress: String(displayAddress).trim(),
-      address: address || undefined,
-      postalCodes,
-      country,
-      latitude: latitude !== undefined ? Number(latitude) : undefined,
-      longitude: longitude !== undefined ? Number(longitude) : undefined,
+    const location = await addCompanyLocation({
+      companyId,
+      data: {
+        title,
+        displayAddress: String(displayAddress).trim(),
+        address: address || undefined,
+        postalCodes,
+        country,
+        latitude: latitude !== undefined ? Number(latitude) : undefined,
+        longitude: longitude !== undefined ? Number(longitude) : undefined,
+      },
     });
 
     if (!location) {
@@ -135,7 +138,7 @@ export async function updateLocation(req: Request, res: Response) {
       return res.status(400).json({ error: "displayAddress is required." });
     }
 
-    const updated = await updateLocationAddress(companyId, locationId, displayAddress);
+    const updated = await updateLocationAddress({ companyId, locationId, displayAddress });
     if (!updated) {
       return res.status(404).json({ error: "Location not found." });
     }
@@ -152,7 +155,7 @@ export async function deleteLocation(req: Request, res: Response) {
     const companyId = String(req.params.id);
     const locationId = String(req.params.locationId);
 
-    const success = await deleteCompanyLocation(companyId, locationId);
+    const success = await deleteCompanyLocation({ companyId, locationId });
 
     if (!success) {
       return res.status(404).json({
@@ -165,8 +168,8 @@ export async function deleteLocation(req: Request, res: Response) {
     console.error("deleteLocation error:", error);
 
     const message = error instanceof Error ? error.message : "Failed to delete company location.";
-    // The service throws AppError(409) for "last location" and "used by a job".
-    const status = error instanceof AppError ? error.statusCode : 500;
+    // The service throws ConflictError (409) for "last location" and "used by a job".
+    const status = statusOf(error);
 
     return res.status(status).json({ error: message });
   }
@@ -183,41 +186,8 @@ export async function getCompanyPlanInfo(req: Request, res: Response) {
     if (!Number.isInteger(companyId) || companyId <= 0) {
       return res.status(400).json({ message: "Invalid company id." });
     }
-    const plan = await getPlanForCompany(companyId);
-    if (!plan) {
-      return res.json({ hasPlan: false });
-    }
-    const parseCalendarDate = (val: string | null | undefined) => {
-      if (!val) return null;
-      const m = String(val).match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-      if (m) {
-        return Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
-      }
-      const d = new Date(val);
-      return isNaN(d.getTime()) ? null : Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-    };
-    const now = new Date();
-    const todayUTC = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    const endUTC = parseCalendarDate(plan.endDate);
-    // An expired plan has 0 days left (not a positive number).
-    const daysLeft = endUTC !== null ? Math.max(0, Math.round((endUTC - todayUTC) / MS_PER_DAY)) : 0;
-
-    const packagePlans = await getPackagePlans();
-    const matchedPlan = packagePlans.find(
-      (p) => p.packageLvl.toLowerCase().replace(/\s+/g, "") === (plan.packageLvl ?? "").toLowerCase().replace(/\s+/g, "")
-    );
-    const totalDays = matchedPlan ? matchedPlan.days : DEFAULT_PLAN_DAYS;
-
-    return res.json({
-      hasPlan: true,
-      packageLvl: plan.packageLvl,
-      isActive: plan.isActive,
-      daysLeft,
-      endDate: plan.endDate,
-      startDate: plan.startDate,
-      totalDays,
-    });
+    return res.json(await getCompanyPlanSummary(companyId));
   } catch (error) {
-    handleError(res, error);
+    handleError({ res, error });
   }
 }

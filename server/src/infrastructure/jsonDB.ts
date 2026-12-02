@@ -20,7 +20,7 @@ export async function readTable<T>(name: string): Promise<T[]> {
   return JSON.parse(raw) as T[];
 }
 
-export async function writeTable<T>(name: string, data: T[]): Promise<void> {
+export async function writeTable<T>({ name, data }: { name: string; data: T[] }): Promise<void> {
   const filePath = tablePath(name);
   await fs.writeFile(filePath, JSON.stringify(data, null, 2));
 }

@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
-import { ServiceError } from "../services/PlanService.js";
+import { DomainError } from "../domain/errors.js";
+import { statusOf } from "./errorResponse.js";
 import {
   getDisplaySettings,
   saveDisplaySettings,
@@ -13,9 +14,9 @@ function parseId(raw: unknown): number | null {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
-function sendError(res: Response, err: unknown, fallback: string) {
-  if (err instanceof ServiceError) {
-    return res.status(err.status).json({ message: err.message });
+function sendError({ res, err, fallback }: { res: Response; err: unknown; fallback: string }) {
+  if (err instanceof DomainError) {
+    return res.status(statusOf(err)).json({ message: err.message });
   }
   console.error(fallback, err);
   return res.status(500).json({ message: fallback });
@@ -26,7 +27,7 @@ export async function listCompaniesPublic(_req: Request, res: Response) {
   try {
     return res.json(await listPublicCompanies());
   } catch (err) {
-    return sendError(res, err, "Failed to load companies.");
+    return sendError({ res, err, fallback: "Failed to load companies." });
   }
 }
 
@@ -41,7 +42,7 @@ export async function getCompanyPublic(req: Request, res: Response) {
 
     return res.json(company);
   } catch (err) {
-    return sendError(res, err, "Failed to load the company.");
+    return sendError({ res, err, fallback: "Failed to load the company." });
   }
 }
 
@@ -56,7 +57,7 @@ export async function getCompanyDisplay(req: Request, res: Response) {
 
     return res.json(settings);
   } catch (err) {
-    return sendError(res, err, "Failed to load the display settings.");
+    return sendError({ res, err, fallback: "Failed to load the display settings." });
   }
 }
 
@@ -66,12 +67,15 @@ export async function saveCompanyDisplay(req: Request, res: Response) {
     const id = parseId(req.params.id);
     if (id === null) return res.status(400).json({ message: "Invalid company id." });
 
-    const saved = await saveDisplaySettings(id, {
-      locationIds: req.body?.locationIds,
-      images: req.body?.images,
+    const saved = await saveDisplaySettings({
+      companyId: id,
+      input: {
+        locationIds: req.body?.locationIds,
+        images: req.body?.images,
+      },
     });
     return res.json(saved);
   } catch (err) {
-    return sendError(res, err, "Failed to save the display settings.");
+    return sendError({ res, err, fallback: "Failed to save the display settings." });
   }
 }

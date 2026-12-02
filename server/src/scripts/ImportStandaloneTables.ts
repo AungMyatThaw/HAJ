@@ -7,10 +7,10 @@
 // Tables with foreign keys (admins, assignments, plans, locations, jobs, ...)
 // will be imported in a later pass once their parent tables are populated.
 
-import { readTable } from "../utils/jsonDB.js";
-import { pool } from "../utils/db.js";
-import { hashPasswordIfPlain } from "../utils/passwordHash.js";
-import type { CompanyRow } from "../types/job.js";
+import { readTable } from "../infrastructure/jsonDB.js";
+import { pool } from "../infrastructure/db.js";
+import { hashPasswordIfPlain } from "../domain/password.js";
+import type { CompanyRow } from "../domain/job.js";
 
 interface OtpJson {
   email: string;

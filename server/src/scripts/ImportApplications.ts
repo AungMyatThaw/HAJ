@@ -6,8 +6,8 @@
 // jobPostId foreign key. Orphan rows (jobs deleted long ago in JSON) are skipped.
 
 import type { RowDataPacket } from "mysql2";
-import { readTable } from "../utils/jsonDB.js";
-import { pool } from "../utils/db.js";
+import { readTable } from "../infrastructure/jsonDB.js";
+import { pool } from "../infrastructure/db.js";
 
 // Rows sent in one INSERT query. Keeps each query small.
 const INSERT_BATCH_SIZE = 400;

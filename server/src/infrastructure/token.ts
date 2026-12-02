@@ -30,7 +30,15 @@ function sign(data: string): string {
   return crypto.createHmac("sha256", getSecret()).update(data).digest("base64url");
 }
 
-export function createToken(sub: number, role: "super", ttlMs: number): string {
+export function createToken({
+  sub,
+  role,
+  ttlMs,
+}: {
+  sub: number;
+  role: "super";
+  ttlMs: number;
+}): string {
   const payload: TokenPayload = { sub, role, exp: Date.now() + ttlMs };
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   return `${body}.${sign(body)}`;

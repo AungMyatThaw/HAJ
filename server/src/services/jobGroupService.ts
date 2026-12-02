@@ -1,18 +1,12 @@
 // services/jobGroupService.ts
-import type { RowDataPacket } from "mysql2";
-import { pool } from "../utils/db.js";
+import { jobRepository } from "../domain/ports/jobRepository.js";
+import type { JobGroup } from "../domain/ports/jobRepository.js";
 
-export interface JobGroup {
-  id: number;
-  name: string;
-}
+export type { JobGroup };
 
 // All job groups, in id order (the same order the old jobgroups.json had).
 export async function getAllJobGroups(): Promise<JobGroup[]> {
-  const [rows] = await pool.query<(JobGroup & RowDataPacket)[]>(
-    "SELECT id, name FROM jobGroups ORDER BY id"
-  );
-  return rows;
+  return jobRepository.get().listJobGroups();
 }
 
 // Names only. GET /job-groups returns this shape today, so the React side stays unchanged.

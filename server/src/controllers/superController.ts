@@ -1,7 +1,14 @@
 import type { Request, Response } from "express";
-import { handleError } from "../utils/errorResponse.js";
-import { listCompanyPlans, companyExists, getCompanyPlanRow } from "../services/superService.js";
-import { updatePlan, ServiceError, getPackagePlans } from "../services/PlanService.js";
+import { handleError, statusOf } from "./errorResponse.js";
+import { DomainError } from "../domain/errors.js";
+import {
+  listCompanyPlans,
+  companyExists,
+  getCompanyPlanRow,
+  deleteCompany,
+} from "../services/superService.js";
+import { checkAndSendExpirationNotifications } from "../services/expirationNotifier.js";
+import { updatePlan, getPackagePlans } from "../services/PlanService.js";
 
 // Dashboard data changes often, so the browser must not cache it.
 const NO_CACHE = "no-store, no-cache, must-revalidate";
@@ -12,7 +19,7 @@ export async function listPackagePlans(_req: Request, res: Response): Promise<vo
     res.setHeader("Cache-Control", NO_CACHE);
     res.json(await getPackagePlans());
   } catch (error) {
-    return handleError(res, error);
+    return handleError({ res, error });
   }
 }
 
@@ -22,7 +29,7 @@ export async function getCompanyPlans(_req: Request, res: Response): Promise<voi
     res.setHeader("Cache-Control", NO_CACHE);
     res.json(await listCompanyPlans());
   } catch (error) {
-    return handleError(res, error);
+    return handleError({ res, error });
   }
 }
 
@@ -39,13 +46,42 @@ export async function updateCompanyPlan(req: Request, res: Response): Promise<vo
     }
 
     const { isActive, addDays, packageLvl } = req.body;
-    await updatePlan(companyId, { isActive, addDays, packageLvl });
+    await updatePlan({ companyId, changes: { isActive, addDays, packageLvl } });
 
     res.json(await getCompanyPlanRow(companyId));
   } catch (error) {
-    if (error instanceof ServiceError) {
-      return res.status(error.status).json({ message: error.message });
+    return handleError({ res, error });
+  }
+}
+
+// POST /api/super/check-expiration-notifications
+export async function runExpirationCheck(_req: Request, res: Response): Promise<void> {
+  try {
+    const result = await checkAndSendExpirationNotifications();
+    res.json(result);
+  } catch (err: any) {
+    res.status(500).json({ message: err.message || "Failed to run expiration check." });
+  }
+}
+
+// DELETE /api/super/companies/:companyId
+export async function deleteCompanyPermanently(req: Request, res: Response): Promise<void> {
+  const companyId = Number(req.params.companyId);
+  if (!Number.isInteger(companyId)) {
+    res.status(400).json({ message: "Invalid company id." });
+    return;
+  }
+
+  try {
+    await deleteCompany(companyId);
+    res.status(204).send();
+  } catch (err) {
+    // 404 (not found) and 409 (not expired long enough) come from the service.
+    if (err instanceof DomainError) {
+      res.status(statusOf(err)).json({ message: err.message });
+      return;
     }
-    return handleError(res, error);
+    console.log(err);
+    res.status(500).json({ message: "Delete failed." });
   }
 }

@@ -1,8 +1,8 @@
-// utils/sampleRows.ts
+// scripts/sampleRows.ts
 // Writes the first SAMPLE_ROW_COUNT (3) rows of each JSON table to sample-rows.json (private fields masked).
-// Run from the server folder:  npx tsx src/utils/sampleRows.ts
+// Run from the server folder:  npx tsx src/scripts/sampleRows.ts
 import { promises as fs } from "fs";
-import { readTable } from "./jsonDB.js";
+import { readTable } from "../infrastructure/jsonDB.js";
 
 // How many rows to copy from each table.
 const SAMPLE_ROW_COUNT = 3;

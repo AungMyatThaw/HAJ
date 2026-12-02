@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { handleError } from "../utils/errorResponse.js";
+import { handleError } from "./errorResponse.js";
 import {
   getSkillCategoriesWithKeys,
   createCategory as createCategoryService,
@@ -21,7 +21,7 @@ export async function getSkills(req: Request, res: Response) {
     const skills = await getSkillCategoriesWithKeys(companyId);
     res.json(skills);
   } catch (error) {
-    handleError(res, error);
+    handleError({ res, error });
   }
 }
 
@@ -37,10 +37,10 @@ export async function createCategory(req: Request, res: Response) {
       res.status(400).json({ message: "Valid companyId is required." });
       return;
     }
-    const category = await createCategoryService(cId, name);
+    const category = await createCategoryService({ companyId: cId, rawName: name });
     res.status(201).json(category);
   } catch (error) {
-    handleError(res, error);
+    handleError({ res, error });
   }
 }
 
@@ -56,10 +56,10 @@ export async function updateCategory(req: Request, res: Response) {
       res.status(400).json({ message: "Category name is required." });
       return;
     }
-    const updated = await updateCategoryService(id, name);
+    const updated = await updateCategoryService({ id, rawName: name });
     res.json(updated);
   } catch (error) {
-    handleError(res, error);
+    handleError({ res, error });
   }
 }
 
@@ -76,7 +76,7 @@ export async function deleteCategory(req: Request, res: Response) {
       ...result,
     });
   } catch (error) {
-    handleError(res, error);
+    handleError({ res, error });
   }
 }
 
@@ -92,10 +92,10 @@ export async function createSkill(req: Request, res: Response) {
       res.status(400).json({ message: "Skill name is required." });
       return;
     }
-    const key = await createSkillKeyService(catId, name);
+    const key = await createSkillKeyService({ skillCategoryId: catId, rawName: name });
     res.status(201).json(key);
   } catch (error) {
-    handleError(res, error);
+    handleError({ res, error });
   }
 }
 
@@ -111,10 +111,10 @@ export async function updateSkill(req: Request, res: Response) {
       res.status(400).json({ message: "Skill name is required." });
       return;
     }
-    const updated = await updateSkillKeyService(id, name);
+    const updated = await updateSkillKeyService({ id, rawName: name });
     res.json(updated);
   } catch (error) {
-    handleError(res, error);
+    handleError({ res, error });
   }
 }
 
@@ -128,6 +128,6 @@ export async function deleteSkill(req: Request, res: Response) {
     await deleteSkillKeyService(id);
     res.json({ message: "Skill deleted successfully." });
   } catch (error) {
-    handleError(res, error);
+    handleError({ res, error });
   }
 }

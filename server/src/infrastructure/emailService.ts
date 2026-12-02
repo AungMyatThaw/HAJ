@@ -3,6 +3,11 @@ import dotenv from "dotenv";
 import { fileURLToPath } from "url";
 import path from "path";
 import tls from "tls";
+import type {
+  ExpirationNotificationParams,
+  Mailer,
+  RenewalSuccessParams,
+} from "../domain/ports/mailer.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, "../../.env.login") });
@@ -48,10 +53,13 @@ function senderAddress(): string {
 }
 
 /** Sends the mail and logs the message ID. Errors are thrown to the caller. */
-async function sendMailAndLog(
-  mailOptions: { from: string; to: string; subject: string; html: string },
-  successLabel: string
-): Promise<void> {
+async function sendMailAndLog({
+  mailOptions,
+  successLabel,
+}: {
+  mailOptions: { from: string; to: string; subject: string; html: string };
+  successLabel: string;
+}): Promise<void> {
   const info = await transporter.sendMail(mailOptions);
   console.log(`✉️ ${successLabel} successfully sent to ${mailOptions.to}`);
   console.log(`   Message ID: ${info.messageId}`);
@@ -65,7 +73,7 @@ function logGmailAuthHint(error: any): void {
 }
 
 /** Colored header for the expiration / renewal emails. */
-function noticeHeader(color: string, title: string): string {
+function noticeHeader({ color, title }: { color: string; title: string }): string {
   return `<div style="background: ${color}; padding: 28px 24px; text-align: center;">
           <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.5px;">JKT Recruit</h1>
           <p style="color: rgba(255,255,255,0.9); margin: 6px 0 0; font-size: 14px;">${title}</p>
@@ -73,7 +81,17 @@ function noticeHeader(color: string, title: string): string {
 }
 
 /** One "label: value" line inside a details card. The last line has no bottom border. */
-function detailRow(label: string, value: string, valueStyle: string, isLast = false): string {
+function detailRow({
+  label,
+  value,
+  valueStyle,
+  isLast = false,
+}: {
+  label: string;
+  value: string;
+  valueStyle: string;
+  isLast?: boolean;
+}): string {
   const rowStyle = isLast
     ? "display: flex; justify-content: space-between; align-items: center;"
     : "margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px;";
@@ -105,7 +123,13 @@ const transporter = nodemailer.createTransport({
  * Checks via Gmail IMAP whether Google's mailer-daemon returned
  * an "Address not found" bounce for the specified email.
  */
-export async function checkGmailDeliveryBounce(targetEmail: string, waitMs = BOUNCE_WAIT_MS): Promise<string | null> {
+export async function checkGmailDeliveryBounce({
+  targetEmail,
+  waitMs = BOUNCE_WAIT_MS,
+}: {
+  targetEmail: string;
+  waitMs?: number;
+}): Promise<string | null> {
   const user = process.env.EMAIL_USER;
   const pass = process.env.EMAIL_PASS;
   if (!user || !pass) return null;
@@ -214,7 +238,19 @@ export async function checkGmailDeliveryBounce(targetEmail: string, waitMs = BOU
  * @param otp      - 6-digit OTP code
  * @param sid      - optional register session ID to embed as a link back to Step 3
  */
-export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, packageLvl?: number | string, isResend?: boolean): Promise<void> {
+export async function sendOtpEmail({
+  toEmail,
+  otp,
+  sid,
+  packageLvl,
+  isResend,
+}: {
+  toEmail: string;
+  otp: string;
+  sid?: string;
+  packageLvl?: number | string;
+  isResend?: boolean;
+}): Promise<void> {
   // Always log OTP to server console for easy debugging/development testing
   console.log(`\n========================================`);
   console.log(`🔑 [OTP CODE] Target Email: ${toEmail}`);
@@ -288,13 +324,13 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, p
   };
 
   try {
-    await sendMailAndLog(mailOptions, "OTP email");
+    await sendMailAndLog({ mailOptions, successLabel: "OTP email" });
 
     // If recipient is a Gmail address and Gmail SMTP is used, verify deliverability against Google's bounce subsystem
     const host = (process.env.EMAIL_HOST || "").toLowerCase();
     if ((toEmail.toLowerCase().includes("@gmail.com") || toEmail.toLowerCase().includes("@googlemail.com")) && (host.includes("gmail") || host === "smtp.gmail.com")) {
       console.log(`🔍 Checking Google mail delivery bounce for ${toEmail}...`);
-      const bounceError = await checkGmailDeliveryBounce(toEmail);
+      const bounceError = await checkGmailDeliveryBounce({ targetEmail: toEmail });
       if (bounceError) {
         console.warn(`🚨 Mail delivery bounce detected for ${toEmail}:`, bounceError);
         throw new Error(bounceError);
@@ -313,7 +349,13 @@ export async function sendOtpEmail(toEmail: string, otp: string, sid?: string, p
  * @param toEmail  - recipient email
  * @param otp      - 6-digit OTP code
  */
-export async function sendPasswordResetOtpEmail(toEmail: string, otp: string): Promise<void> {
+export async function sendPasswordResetOtpEmail({
+  toEmail,
+  otp,
+}: {
+  toEmail: string;
+  otp: string;
+}): Promise<void> {
   console.log(`\n========================================`);
   console.log(`🔐 [PASSWORD RESET OTP] Target Email: ${toEmail}`);
   console.log(`🔐 [PASSWORD RESET OTP] Code: ${otp}`);
@@ -365,7 +407,7 @@ export async function sendPasswordResetOtpEmail(toEmail: string, otp: string): P
   };
 
   try {
-    await sendMailAndLog(mailOptions, "Password reset OTP email");
+    await sendMailAndLog({ mailOptions, successLabel: "Password reset OTP email" });
   } catch (error: any) {
     console.error(`❌ Failed to send password reset OTP email to ${toEmail}:`, error.message);
     logGmailAuthHint(error);
@@ -393,7 +435,13 @@ function formatEmailDate(dateStr: string): string {
 /**
  * Formats package plan display string (e.g. "Plan 2 ( 90 Days Package )")
  */
-function getPackagePlanDisplay(packageLvl: string, description?: string): string {
+function getPackagePlanDisplay({
+  packageLvl,
+  description,
+}: {
+  packageLvl: string;
+  description?: string;
+}): string {
   if (description) {
     return `${packageLvl} ( ${description} )`;
   }
@@ -403,17 +451,6 @@ function getPackagePlanDisplay(packageLvl: string, description?: string): string
   if (normalized === "plan 3" || normalized === "plan3") return `${packageLvl} ( 180 Days Package )`;
   if (normalized === "plan 4" || normalized === "plan4") return `${packageLvl} ( 360 Days Package )`;
   return packageLvl;
-}
-
-export interface ExpirationNotificationParams {
-  toEmail: string;
-  adminName?: string;
-  companyName: string;
-  packageLvl: string;
-  packageDescription?: string;
-  remainingDays: number;
-  milestone: 20 | 10 | 0;
-  endDate: string;
 }
 
 /**
@@ -430,7 +467,7 @@ export async function sendExpirationNotificationEmail(
   const isExpired = milestone === 0;
   const dayLeftText = String(milestone);
   const formattedEndDate = formatEmailDate(endDate);
-  const formattedPackagePlan = getPackagePlanDisplay(packageLvl, packageDescription);
+  const formattedPackagePlan = getPackagePlanDisplay({ packageLvl, description: packageDescription });
 
   let subject = "";
   let leadText = "";
@@ -468,7 +505,7 @@ export async function sendExpirationNotificationEmail(
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
         <!-- Header -->
-        ${noticeHeader(headerColor, headerTitle)}
+        ${noticeHeader({ color: headerColor, title: headerTitle })}
 
         <!-- Body -->
         <div style="padding: 28px 24px;">
@@ -481,11 +518,24 @@ export async function sendExpirationNotificationEmail(
 
           <!-- Plan Details Card -->
           <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 20px; margin-bottom: 20px;">
-            ${detailRow("Package Plan:", formattedPackagePlan, DETAIL_VALUE_STYLE)}
+            ${detailRow({
+              label: "Package Plan:",
+              value: formattedPackagePlan,
+              valueStyle: DETAIL_VALUE_STYLE,
+            })}
 
-            ${detailRow("Day Left:", `${dayLeftText} Days`, `font-size: 13px; font-weight: 600; color: ${headerColor};`)}
+            ${detailRow({
+              label: "Day Left:",
+              value: `${dayLeftText} Days`,
+              valueStyle: `font-size: 13px; font-weight: 600; color: ${headerColor};`,
+            })}
 
-            ${detailRow("Expiration Date:", formattedEndDate, DETAIL_VALUE_STYLE, true)}
+            ${detailRow({
+              label: "Expiration Date:",
+              value: formattedEndDate,
+              valueStyle: DETAIL_VALUE_STYLE,
+              isLast: true,
+            })}
           </div>
 
           <p style="color: #64748B; font-size: 13px; line-height: 1.5; margin: 0;">
@@ -503,24 +553,13 @@ export async function sendExpirationNotificationEmail(
   };
 
   try {
-    await sendMailAndLog(mailOptions, "Expiration notification email");
+    await sendMailAndLog({ mailOptions, successLabel: "Expiration notification email" });
   } catch (error: any) {
     console.error(`❌ Failed to send expiration notification email to ${toEmail}:`, error.message);
     // Throw again so the notifier knows the email was NOT sent and does not
     // mark it as done (it will try again on the next check).
     throw error;
   }
-}
-
-export interface RenewalSuccessParams {
-  toEmail: string;
-  adminName?: string;
-  companyName: string;
-  packageLvl: string;
-  addDays: number;
-  startDate: string;
-  endDate: string;
-  remainingDays: number;
 }
 
 /**
@@ -548,7 +587,7 @@ export async function sendPackageRenewalSuccessEmail(
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
         <!-- Header -->
-        ${noticeHeader(BRAND_GREEN, "Service Renewal Successful")}
+        ${noticeHeader({ color: BRAND_GREEN, title: "Service Renewal Successful" })}
 
         <!-- Body -->
         <div style="padding: 28px 24px;">
@@ -561,11 +600,24 @@ export async function sendPackageRenewalSuccessEmail(
 
           <!-- Renewal Details Card -->
           <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 20px; margin-bottom: 20px;">
-            ${detailRow("Renewed Package:", getPackagePlanDisplay(packageLvl), DETAIL_VALUE_STYLE)}
+            ${detailRow({
+              label: "Renewed Package:",
+              value: getPackagePlanDisplay({ packageLvl }),
+              valueStyle: DETAIL_VALUE_STYLE,
+            })}
 
-            ${detailRow("New Expiration Date:", formattedEndDate, DETAIL_VALUE_STYLE)}
+            ${detailRow({
+              label: "New Expiration Date:",
+              value: formattedEndDate,
+              valueStyle: DETAIL_VALUE_STYLE,
+            })}
 
-            ${detailRow("Total Days Remaining:", `${remainingDays} Days`, DETAIL_VALUE_STYLE, true)}
+            ${detailRow({
+              label: "Total Days Remaining:",
+              value: `${remainingDays} Days`,
+              valueStyle: DETAIL_VALUE_STYLE,
+              isLast: true,
+            })}
           </div>
 
           <p style="color: #64748B; font-size: 13px; line-height: 1.5; margin: 0;">
@@ -580,9 +632,16 @@ export async function sendPackageRenewalSuccessEmail(
   };
 
   try {
-    await sendMailAndLog(mailOptions, "Renewal success email");
+    await sendMailAndLog({ mailOptions, successLabel: "Renewal success email" });
   } catch (error: any) {
     console.error(`❌ Failed to send renewal success email to ${toEmail}:`, error.message);
   }
 }
 
+// The Mailer the core uses (plugged in by container.ts).
+export const emailMailer: Mailer = {
+  sendOtpEmail,
+  sendPasswordResetOtpEmail,
+  sendExpirationNotificationEmail,
+  sendPackageRenewalSuccessEmail,
+};

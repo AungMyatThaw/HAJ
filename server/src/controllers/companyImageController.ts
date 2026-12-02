@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
-import { AppError, handleError } from "../utils/errorResponse.js";
+import { handleError } from "./errorResponse.js";
+import { InvalidInputError } from "../domain/errors.js";
 import { addCompanyImages, deleteCompanyImage } from "../services/companyService.js";
 
 export async function uploadCompanyImagesController(req: Request, res: Response) {
@@ -8,12 +9,12 @@ export async function uploadCompanyImagesController(req: Request, res: Response)
 
         const files = req.files as Express.Multer.File[] | undefined;
         if (!files || files.length === 0) {
-            throw new AppError("At least one image is required.", 400);
+            throw new InvalidInputError("At least one image is required.");
         }
 
         const filePaths = files.map((file) => `/uploads/companies/${companyId}/${file.filename}`);
 
-        const updatedCompany = await addCompanyImages(companyId, filePaths);
+        const updatedCompany = await addCompanyImages({ id: companyId, filePaths });
 
         if (!updatedCompany) {
             res.status(404).json({ error: "Company not found." });
@@ -23,7 +24,7 @@ export async function uploadCompanyImagesController(req: Request, res: Response)
 
     }
     catch (error) {
-        handleError(res, error);
+        handleError({ res, error });
     }
 }
 
@@ -33,9 +34,9 @@ export async function deleteCompanyImageController(req: Request, res: Response) 
         const { imagePath } = req.body;
 
         if (!imagePath) {
-            throw new AppError("Image Path is required", 400);
+            throw new InvalidInputError("Image Path is required");
         }
-        const companyWithImages = await deleteCompanyImage(companyId, imagePath);
+        const companyWithImages = await deleteCompanyImage({ id: companyId, imagePath });
         if (!companyWithImages) {
             res.status(404).json({ error: "Company not found!" });
             return;
@@ -45,6 +46,6 @@ export async function deleteCompanyImageController(req: Request, res: Response) 
 
     }
     catch (error) {
-        handleError(res, error);
+        handleError({ res, error });
     }
 }

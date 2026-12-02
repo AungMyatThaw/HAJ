@@ -62,7 +62,7 @@ export async function handleReverseGeocode(req: Request, res: Response) {
   }
 
   try {
-    const result = await reverseGeocode(lat, lng, lang);
+    const result = await reverseGeocode({ latitude: lat, longitude: lng, language: lang });
     if (!result) return res.status(404).json({ error: "No address found for that location." });
     res.json(result);
   } catch {

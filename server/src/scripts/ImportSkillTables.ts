@@ -4,8 +4,8 @@
 //
 // Note: job skills live in the jobSkills table and are imported by ImportJobTables.ts.
 
-import { readTable } from "../utils/jsonDB.js";
-import { pool } from "../utils/db.js";
+import { readTable } from "../infrastructure/jsonDB.js";
+import { pool } from "../infrastructure/db.js";
 
 interface SkillCategoryJson {
   id: number;

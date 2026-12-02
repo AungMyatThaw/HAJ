@@ -1,4 +1,5 @@
 import "./env.js"; // must stay the first import
+import "./container.js"; // plugs the database, mail and files into the core
 import express from "express";
 import cors from "cors";
 import path from "path";
